@@ -7,7 +7,7 @@
       <p class="section-subtitle">{{ homepage.portfolio_subtitle }}</p>
     </div>
 
-    <div class="row q-col-gutter-lg justify-center">
+    <div class="row q-col-gutter-lg justify-center" v-if="homepage.portfolio_items && homepage.portfolio_items.length">
       <div
         class="col-12 col-sm-6 col-md-4"
         v-for="project in homepage.portfolio_items"
@@ -15,10 +15,12 @@
       >
         <q-card class="portfolio-card">
           <q-img
-            :src="project.image.image"
+            v-if="project.image"
+            :src="getImageUrl(project.image)"
             :alt="project.image.name"
             ratio="16/9"
             class="portfolio-image"
+            @error="handleImageError"
           >
             <div class="absolute-bottom text-subtitle2 text-center">
               {{ project.platform }}
@@ -27,8 +29,8 @@
 
         <q-card-section>
           <div class="row items-center q-mb-sm">
-            <q-avatar size="100px">
-              <img :src="project.client_logo.image">
+            <q-avatar size="100px" v-if="project.client_logo">
+              <img :src="getImageUrl(project.client_logo)" @error="handleImageError">
             </q-avatar>
             <div class="text-h6 q-ml-sm">{{ project.client }}</div>
           </div>
@@ -36,7 +38,7 @@
           <h3 class="text-h6 text-weight-bold q-mt-none">{{ project.name }}</h3>
           <p class="text-grey-7" v-html="project.description"></p>
 
-          <div class="q-mt-md row q-gutter-sm">
+          <div class="q-mt-md row q-gutter-sm" v-if="project.technologies && project.technologies.length">
             <q-chip
               v-for="(tech, techIndex) in project.technologies"
               :key="techIndex"
@@ -98,13 +100,18 @@
 
 import { storeToRefs } from 'pinia';
 import { useHomePageStore } from '../../stores/homepage-store';
+import { getImageUrl } from '../../utils/imageUtils';
 
 defineOptions({
-  name: 'EditorComponent',
+  name: 'PortfolioComponent',
 });
 
 const homePageStore = useHomePageStore();
 const { homepage } = storeToRefs(homePageStore);
+
+const handleImageError = (event) => {
+  console.error('Image failed to load:', event.target.src);
+};
 
 </script>
 

@@ -15,7 +15,16 @@ const routes = [
       { path: 'password-reset', name: 'password_reset', component: () => import('pages/Auth/ForgotPasswordPage.vue') },
     ],
   },
-
+  {
+    path: '/blog',
+    component: () => import('layouts/BlogLayout.vue'),
+    children: [
+      { path: '', name: 'blog-index', component: () => import('pages/Blog/BlogPage.vue') },
+      { path: 'post/:slug', name: 'blog-post', component: () => import('pages/Blog/BlogDetailPage.vue') },
+      { path: 'category/:slug', name: 'blog-category', component: () => import('pages/Blog/CategoryPage.vue') },
+      { path: 'tag/:slug', name: 'blog-tag', component: () => import('pages/Blog/TagPage.vue') },
+    ],
+  },
   {
     path: '/dashboard',
     component: () => import('layouts/DashboardLayout.vue'),

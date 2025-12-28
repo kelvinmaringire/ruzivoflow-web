@@ -68,12 +68,12 @@
             </div>
           </q-card-section>
 
-          <q-card-section class="text-h6 q-pb-lg">
+          <q-card-section class="text-h6 q-pb-lg" v-if="homepage.social_media_items && homepage.social_media_items.length">
             <div class="row">
               <div class="col"
               v-for="(social_media, index) in homepage.social_media_items" :key="index">
-                <a :href="social_media.link" target="_blank">
-                  <img :src="social_media.image.image" :alt="social_media.image.name" />
+                <a :href="social_media.link" target="_blank" v-if="social_media.image">
+                  <img :src="getImageUrl(social_media.image)" :alt="social_media.image.name" @error="handleImageError" />
                 </a>
               </div>
             </div>
@@ -90,6 +90,7 @@ import { storeToRefs } from 'pinia';
 import { useQuasar } from 'quasar';
 import { useAuthStore } from '../../stores/auth-store';
 import { useHomePageStore } from '../../stores/homepage-store';
+import { getImageUrl } from '../../utils/imageUtils';
 
 const authStore = useAuthStore();
 const $q = useQuasar();
@@ -134,6 +135,10 @@ async function onContact() {
     }
   }
 }
+
+const handleImageError = (event) => {
+  console.error('Image failed to load:', event.target.src);
+};
 </script>
 
 <style scoped>

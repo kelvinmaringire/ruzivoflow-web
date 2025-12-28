@@ -38,11 +38,12 @@
       <!-- Right Column: Hero Image -->
       <div class="col-12 col-md-6 flex flex-center q-mt-md q-mt-none-md">
         <q-img
-          v-if="homepage.heroImage"
-          :src="homepage.heroImage.image"
+          v-if="homepage.heroImage && homepage.heroImage.image"
+          :src="getImageUrl(homepage.heroImage)"
           :alt="homepage.heroImage.name"
           class="animated"
           style="max-width: 100%; height: auto;"
+          @error="handleImageError"
         />
       </div>
     </div>
@@ -52,11 +53,16 @@
 <script setup>
 import { storeToRefs } from 'pinia';
 import { useHomePageStore } from '../../stores/homepage-store';
+import { getImageUrl } from '../../utils/imageUtils';
 
 defineOptions({ name: 'HeroComponent' });
 
 const homePageStore = useHomePageStore();
 const { homepage } = storeToRefs(homePageStore);
+
+const handleImageError = (event) => {
+  console.error('Image failed to load:', event.target.src);
+};
 </script>
 
 <style scoped>

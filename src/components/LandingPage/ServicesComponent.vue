@@ -9,19 +9,21 @@
       </p>
     </div>
 
-    <div class="row q-col-gutter-lg justify-center">
+    <div class="row q-col-gutter-lg justify-center" v-if="homepage.services && homepage.services.length">
       <div
         class="col-12 col-sm-6 col-md-4"
         v-for="service in homepage.services"
         :key="service.id"
       >
         <q-card
+          v-if="service.value"
           class="service-card cursor-pointer"
           bordered
           flat
         >
           <q-card-section class="text-center">
             <q-icon
+              v-if="service.value.icon"
               :name="service.value.icon"
               size="lg"
               class="service-icon"

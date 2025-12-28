@@ -28,6 +28,9 @@
           <q-btn flat rounded label="Contact" class="q-mr-sm"
           :class="{ 'active': activeTab === 'contact' }" @click="scrollTo('contact')" />
 
+          <q-btn outline rounded label="Blog" :to="{name: 'blog-index'}"
+          class="q-mx-xs" icon="article" />
+
           <q-btn outline rounded label="Login" :to="{name: 'login'}"
           class="q-mx-xs" icon="login" v-if="!isAuthenticated" />
 
@@ -99,6 +102,8 @@
       <q-separator />
 
       <div class="flex flex-center q-mt-md">
+        <q-btn outline rounded label="Blog" :to="{name: 'blog-index'}"
+          class="q-mx-xs" icon="article" />
       <q-btn outline rounded label="Login" :to="{name: 'login'}"
           class="q-mx-xs" icon="login" v-if="!isAuthenticated" />
         <q-btn outline rounded label="Dashboard" :to="{name: 'dashboard'}"
