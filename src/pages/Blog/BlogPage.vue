@@ -81,9 +81,9 @@
 
 <script setup>
 import { onMounted, computed } from 'vue';
+import { useMeta } from 'quasar';
 import { useBlogStore } from '../../stores/blog-store';
 import PostCard from '../../components/Blog/PostCard.vue';
-import { useMeta } from 'quasar';
 
 const blogStore = useBlogStore();
 
@@ -94,9 +94,7 @@ useMeta({
   },
 });
 
-const displayedPosts = computed(() => {
-  return blogStore.posts || [];
-});
+const displayedPosts = computed(() => blogStore.posts || []);
 
 const loadPosts = async () => {
   try {

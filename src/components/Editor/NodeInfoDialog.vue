@@ -36,8 +36,8 @@
 import { defineProps, defineEmits, ref } from 'vue';
 import ReadCSV from 'src/components/Editor/DataManipulation/ReadCSV.vue';
 import ReadExcel from 'src/components/Editor/DataManipulation/ReadExcel.vue';
-import RestAPI from 'src/components/Editor/DataManipulation/RestAPI.vue';
 import ReadJSON from 'src/components/Editor/DataManipulation/ReadJSON.vue';
+import API from 'src/components/Editor/DataManipulation/API.vue';
 
 const props = defineProps({
   modelValue: Boolean,
@@ -52,7 +52,7 @@ const componentMap = {
   'Read JSON': ReadJSON,
   'Read CSV': ReadCSV,
   'Read Excel': ReadExcel,
-  'Rest API': RestAPI,
+  API,
   // Add more mappings as needed
 };
 

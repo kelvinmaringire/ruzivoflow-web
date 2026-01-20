@@ -76,9 +76,9 @@
 <script setup>
 import { onMounted, computed, watch } from 'vue';
 import { useRoute } from 'vue-router';
+import { useMeta } from 'quasar';
 import { useBlogStore } from '../../stores/blog-store';
 import PostCard from '../../components/Blog/PostCard.vue';
-import { useMeta } from 'quasar';
 
 const route = useRoute();
 const blogStore = useBlogStore();
@@ -103,7 +103,7 @@ useMeta(() => ({
 }));
 
 const loadPosts = async () => {
-  const slug = route.params.slug;
+  const { slug } = route.params;
   if (slug) {
     try {
       await blogStore.fetchPostsByCategory(slug);

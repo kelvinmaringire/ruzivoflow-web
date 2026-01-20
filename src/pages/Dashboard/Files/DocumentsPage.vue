@@ -106,6 +106,7 @@ import { ref, computed, onMounted } from 'vue';
 import { useQuasar, date } from 'quasar';
 import { useAuthStore } from '../../../stores/auth-store';
 import { useContentapiStore } from '../../../stores/contentapi-store';
+import { api } from '../../../boot/axios';
 
 const $q = useQuasar();
 const authStore = useAuthStore();
@@ -132,12 +133,11 @@ onMounted(() => {
 
 const userId = computed(() => authStore.userId);
 const documents = computed(() => contentapiStore.documents);
-const collections = computed(() => contentapiStore.collections);
-const ruzivoflowCollection = computed(() => collections.value.find((col) => col.name === 'Ruzivoflow'));
+const currentUserId = computed(() => Number(userId.value));
 
 const filteredDocuments = computed(() => documents.value.filter(
-  (doc) => doc.uploaded_by_user === userId.value
-      && doc.collection === ruzivoflowCollection.value?.id,
+  (doc) => doc.uploaded_by_user === currentUserId.value
+      && doc.collection === 4,
 ));
 
 const columns = [
@@ -204,7 +204,6 @@ const confirmDelete = () => {
 const deleteSelected = async () => {
   loading.value = true;
   const ids = selected.value.map((item) => item.id);
-  console.log('Deleting IDs:', ids);
 
   try {
     await contentapiStore.deleteDocuments(ids);
@@ -212,7 +211,6 @@ const deleteSelected = async () => {
     selected.value = [];
     showDeleteDialog.value = false;
   } catch (error) {
-    console.error(error);
     $q.notify({ type: 'negative', message: 'Error deleting documents' });
   } finally {
     loading.value = false;
@@ -222,11 +220,11 @@ const deleteSelected = async () => {
 // Factory function to handle file upload with custom headers
 // Simplified factory function - only sends collection ID
 const factoryFn = () => ({
-  url: 'http://127.0.0.1:8000/content_api/documents/',
+  url: `${api.defaults.baseURL}content_api/documents/`,
   method: 'POST',
   fieldName: 'file',
   formFields: [
-    { name: 'collection', value: ruzivoflowCollection.value?.id },
+    { name: 'collection', value: 4 },
   ],
   headers: [
     { name: 'Authorization', value: `Bearer ${authStore.token.access}` },

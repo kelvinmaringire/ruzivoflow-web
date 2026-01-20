@@ -295,6 +295,8 @@ async function handleDelete(item) {
   jsPlumbInstance.value.setSuspendDrawing(false, true);
 
   contextMenu.value = false;
+
+  window.location.reload();
 }
 </script>
 

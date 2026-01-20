@@ -95,10 +95,10 @@
 <script setup>
 import { onMounted, computed, watch } from 'vue';
 import { useRoute } from 'vue-router';
+import { useMeta } from 'quasar';
 import { useBlogStore } from '../../stores/blog-store';
 import PostMeta from '../../components/Blog/PostMeta.vue';
 import TagList from '../../components/Blog/TagList.vue';
-import { useMeta } from 'quasar';
 
 const route = useRoute();
 const blogStore = useBlogStore();
@@ -141,7 +141,7 @@ const convertYouTubeUrlToEmbed = (url) => {
 const processedContent = computed(() => {
   if (!post.value?.content) return '';
 
-  let content = post.value.content;
+  let { content } = post.value;
 
   // Check if content already has YouTube iframes wrapped
   if (content.includes('youtube-embed-wrapper')) {
@@ -244,7 +244,7 @@ useMeta(() => ({
 }));
 
 const loadPost = async () => {
-  const slug = route.params.slug;
+  const { slug } = route.params;
   if (slug) {
     try {
       await blogStore.fetchPostBySlug(slug);
