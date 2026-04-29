@@ -123,7 +123,7 @@
                     <q-icon :name="getFileIcon(file.file)" size="md" />
                   </q-item-section>
                   <q-item-section>
-                    <q-item-label>{{ file.title }}</q-item-label>
+                    <q-item-label class="text-white">{{ file.title }}</q-item-label>
                     <q-item-label caption>
                       {{ formatFileSize(file.file_size) }} • {{ formatDate(file.created_at) }}
                     </q-item-label>

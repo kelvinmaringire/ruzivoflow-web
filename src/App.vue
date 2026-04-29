@@ -29,6 +29,24 @@ defineOptions({
   name: 'App',
 });
 
+function loadTawkTo() {
+  const scriptId = 'tawkto-widget';
+  if (document.getElementById(scriptId)) return;
+
+  window.Tawk_API = window.Tawk_API || {};
+  window.Tawk_LoadStart = new Date();
+
+  const s1 = document.createElement('script');
+  s1.id = scriptId;
+  s1.async = true;
+  s1.src = 'https://embed.tawk.to/69ef786dfac2aa1c33941ce2/1jn7msrj6';
+  s1.charset = 'UTF-8';
+  s1.setAttribute('crossorigin', '*');
+
+  const s0 = document.getElementsByTagName('script')[0];
+  (s0?.parentNode || document.head || document.body).insertBefore(s1, s0 || null);
+}
+
 // Ensure store initialization
 async function initStore() {
   try {
@@ -59,6 +77,7 @@ async function initStore() {
 }
 
 onMounted(() => {
+  loadTawkTo();
   initStore();
 });
 </script>

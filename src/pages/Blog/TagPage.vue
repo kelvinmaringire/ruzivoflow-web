@@ -1,5 +1,5 @@
 <template>
-  <q-page class="q-pa-md">
+  <q-page class="q-pa-md blog-surface">
     <div class="container q-mx-auto" style="max-width: 1200px">
       <!-- Loading State -->
       <div v-if="blogStore.loading && !blogStore.posts.length" class="flex flex-center q-pa-xl">
@@ -128,6 +128,11 @@ onMounted(() => {
 </script>
 
 <style scoped>
+.blog-surface {
+  background: transparent;
+  color: rgba(255, 255, 255, 0.9);
+}
+
 .container {
   width: 100%;
 }

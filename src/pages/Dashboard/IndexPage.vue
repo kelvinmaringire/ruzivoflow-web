@@ -1,273 +1,314 @@
 <template>
-  <q-page class="dashboard-page q-pa-md">
-    <!-- Hero Section with Gradient Background -->
-    <div class="hero-section text-white q-pa-xl text-center rounded-borders">
-      <div class="hero-content">
-        <h1 class="text-h3 q-mb-sm">Welcome back!</h1>
-        <p class="text-h5 q-mb-lg">Ready to create something amazing with your data?</p>
-        <q-btn
-          unelevated
-          color="accent"
-          label="Launch Workflow Editor"
-          :to="{name: 'workflows'}"
-          size="lg"
-          icon-right="rocket"
-          class="q-mt-md animate-pop"
-          padding="12px 24px"
-        />
-      </div>
-    </div>
+  <q-page class="dash-home q-pa-md">
+    <div class="dash-hero rounded-borders">
+      <div class="row items-center justify-between q-col-gutter-md">
+        <div class="col-12 col-md">
+          <div class="text-overline text-grey-4">Dashboard</div>
+          <div class="text-h4 text-weight-bold text-white">
+            Welcome back<span v-if="displayName">, {{ displayName }}</span>.
+          </div>
+          <div class="text-body1 text-grey-4 q-mt-sm">
+            Jump back into your workflows or manage your saved documents.
+          </div>
 
-    <!-- Dashboard Grid Layout -->
-    <div class="dashboard-grid q-mt-lg">
-      <!-- Quick Actions Card -->
-      <q-card class="quick-actions-card">
-        <q-card-section>
-          <h2 class="text-h6 q-mb-md">Quick Actions</h2>
-          <div class="row q-col-gutter-md">
-            <div class="col-6" v-for="action in quickActions" :key="action.label">
+          <div class="row q-col-gutter-sm q-mt-md">
+            <div class="col-12 col-sm-auto">
               <q-btn
-                :icon="action.icon"
-                :label="action.label"
-                :color="action.color"
-                :to="action.to"
-                class="full-width"
-                stack
+                unelevated
+                rounded
+                color="primary"
+                icon-right="rocket_launch"
+                label="Open Workflow Editor"
+                :to="{ name: 'workflows' }"
+                class="dash-cta full-width"
+              />
+            </div>
+            <div class="col-12 col-sm-auto">
+              <q-btn
+                outline
+                rounded
+                color="grey-4"
+                icon="folder"
+                label="Documents"
+                :to="{ name: 'documents' }"
+                class="full-width dash-ghost"
               />
             </div>
           </div>
-        </q-card-section>
-      </q-card>
+        </div>
 
-      <!-- Stats Overview Card -->
-      <q-card class="stats-card">
-        <q-card-section>
-          <h2 class="text-h6 q-mb-md">Your Data at a Glance</h2>
-          <div class="row">
-            <div class="col-4" v-for="stat in stats" :key="stat.title">
-              <div class="text-center q-pa-sm">
-                <div class="text-h4 text-weight-bold" :class="`text-${stat.color}`">
-                  {{ stat.value }}
+        <div class="col-12 col-md-5">
+          <q-card class="dash-mini-card">
+            <q-card-section class="q-pb-sm">
+              <div class="row items-center justify-between">
+                <div class="text-subtitle1 text-weight-bold">Workspace overview</div>
+                <q-btn
+                  flat
+                  dense
+                  round
+                  icon="refresh"
+                  class="dash-icon"
+                  :loading="loading"
+                  @click="refresh"
+                />
+              </div>
+              <div class="text-caption text-grey-5 q-mt-xs">
+                Counts are loaded from your existing editor data.
+              </div>
+            </q-card-section>
+
+            <q-separator dark />
+
+            <q-card-section>
+              <div class="row q-col-gutter-md">
+                <div class="col-4">
+                  <div class="dash-kpi">
+                    <div class="dash-kpi__value">
+                      <q-skeleton v-if="loading" type="text" width="48px" />
+                      <span v-else>{{ workflowsCount }}</span>
+                    </div>
+                    <div class="dash-kpi__label">Workflows</div>
+                  </div>
                 </div>
-                <div class="text-caption text-grey-7">{{ stat.title }}</div>
+                <div class="col-4">
+                  <div class="dash-kpi">
+                    <div class="dash-kpi__value">
+                      <q-skeleton v-if="loading" type="text" width="48px" />
+                      <span v-else>{{ nodesCount }}</span>
+                    </div>
+                    <div class="dash-kpi__label">Nodes</div>
+                  </div>
+                </div>
+                <div class="col-4">
+                  <div class="dash-kpi">
+                    <div class="dash-kpi__value">
+                      <q-skeleton v-if="loading" type="text" width="48px" />
+                      <span v-else>{{ categoriesCount }}</span>
+                    </div>
+                    <div class="dash-kpi__label">Categories</div>
+                  </div>
+                </div>
+              </div>
+            </q-card-section>
+          </q-card>
+        </div>
+      </div>
+    </div>
+
+    <div class="row q-col-gutter-md q-mt-md">
+      <div class="col-12 col-md-6">
+        <q-card class="dash-card">
+          <q-card-section>
+            <div class="row items-center justify-between">
+              <div class="text-subtitle1 text-weight-bold">Quick actions</div>
+              <q-btn flat dense round icon="more_vert" class="dash-icon" />
+            </div>
+            <div class="text-caption text-grey-5 q-mt-xs">
+              Shortcuts to areas that already exist in this dashboard.
+            </div>
+          </q-card-section>
+
+          <q-separator dark />
+
+          <q-card-section class="q-pt-md">
+            <div class="row q-col-gutter-sm">
+              <div class="col-12 col-sm-6">
+                <q-btn
+                  unelevated
+                  rounded
+                  icon="insights"
+                  label="Ruzivoflow"
+                  :to="{ name: 'workflows' }"
+                  class="full-width dash-action"
+                  color="primary"
+                />
+              </div>
+              <div class="col-12 col-sm-6">
+                <q-btn
+                  outline
+                  rounded
+                  icon="folder"
+                  label="Documents"
+                  :to="{ name: 'documents' }"
+                  class="full-width dash-action dash-action--outline"
+                  color="grey-4"
+                />
               </div>
             </div>
-          </div>
-        </q-card-section>
-      </q-card>
+          </q-card-section>
+        </q-card>
+      </div>
 
-      <!-- Recent Activity Card -->
-      <q-card class="activity-card">
-        <q-card-section>
-          <div class="row items-center justify-between">
-            <h2 class="text-h6 q-mb-none">Recent Activity</h2>
-            <q-btn flat dense icon="more_vert" round />
-          </div>
-          <q-separator class="q-my-md" />
-          <q-timeline color="secondary">
-            <q-timeline-entry
-              v-for="(event, index) in recentActivity"
-              :key="index"
-              :title="event.title"
-              :subtitle="event.time"
-              :icon="event.icon"
-              :color="event.color"
-            >
-              <div>{{ event.description }}</div>
-            </q-timeline-entry>
-          </q-timeline>
-        </q-card-section>
-      </q-card>
-
-      <!-- Workflow Templates Card -->
-      <q-card class="templates-card">
-        <q-card-section>
-          <h2 class="text-h6 q-mb-md">Suggested Templates</h2>
-          <div class="row q-col-gutter-md">
-            <div class="col-6 col-md-3" v-for="template in templates" :key="template.name">
-              <q-card class="template-card cursor-pointer" @click="useTemplate(template)">
-                <q-img :src="template.image" ratio="1">
-                  <div class="absolute-bottom template-label">
-                    {{ template.name }}
-                  </div>
-                </q-img>
-              </q-card>
+      <div class="col-12 col-md-6">
+        <q-card class="dash-card">
+          <q-card-section>
+            <div class="text-subtitle1 text-weight-bold">Getting started</div>
+            <div class="text-caption text-grey-5 q-mt-xs">
+              Use the editor to create and connect nodes, then save your results to documents.
             </div>
-          </div>
-        </q-card-section>
-      </q-card>
+          </q-card-section>
+
+          <q-separator dark />
+
+          <q-card-section class="q-pt-md">
+            <q-list dense class="dash-list">
+              <q-item clickable v-ripple :to="{ name: 'workflows' }" class="dash-list__item">
+                <q-item-section avatar><q-icon name="edit_note" /></q-item-section>
+                <q-item-section>
+                  <q-item-label>Open the editor</q-item-label>
+                    <q-item-label caption class="text-grey-5">
+                      Build a workflow with nodes
+                    </q-item-label>
+                </q-item-section>
+                <q-item-section side><q-icon name="chevron_right" /></q-item-section>
+              </q-item>
+
+              <q-item clickable v-ripple :to="{ name: 'documents' }" class="dash-list__item">
+                <q-item-section avatar><q-icon name="description" /></q-item-section>
+                <q-item-section>
+                  <q-item-label>View documents</q-item-label>
+                  <q-item-label caption class="text-grey-5">Manage saved files</q-item-label>
+                </q-item-section>
+                <q-item-section side><q-icon name="chevron_right" /></q-item-section>
+              </q-item>
+            </q-list>
+          </q-card-section>
+        </q-card>
+      </div>
     </div>
   </q-page>
 </template>
 
 <script setup>
-import { ref } from 'vue';
-import { useRouter } from 'vue-router';
+import { computed, onMounted, ref } from 'vue';
+import { storeToRefs } from 'pinia';
+import { useAuthStore } from 'src/stores/auth-store';
+import { useEditorStore } from 'src/stores/editor-store';
 
-const router = useRouter();
+const authStore = useAuthStore();
+const editorStore = useEditorStore();
+const { profile } = storeToRefs(authStore);
 
-// Sample data - replace with real data from your store
-const quickActions = ref([
-  {
-    label: 'New Workflow', icon: 'add', color: 'primary', to: { name: 'workflow-new' },
-  },
-  {
-    label: 'Import Data', icon: 'upload', color: 'info', to: { name: 'data-import' },
-  },
-  {
-    label: 'Scheduled Jobs', icon: 'schedule', color: 'warning', to: { name: 'schedules' },
-  },
-  {
-    label: 'Team Members', icon: 'people', color: 'positive', to: { name: 'team' },
-  },
-]);
+const loading = ref(false);
 
-const stats = ref([
-  { title: 'Active Workflows', value: '8', color: 'primary' },
-  { title: 'Data Sources', value: '5', color: 'info' },
-  { title: 'Processed Today', value: '1.2K', color: 'positive' },
-  { title: 'Errors', value: '3', color: 'negative' },
-]);
+const displayName = computed(() => profile.value?.username
+  || profile.value?.email
+  || profile.value?.first_name
+  || '');
 
-const recentActivity = ref([
-  {
-    title: 'Workflow Completed',
-    description: 'Customer Data Pipeline finished processing',
-    time: '10 minutes ago',
-    icon: 'check_circle',
-    color: 'positive',
-  },
-  {
-    title: 'New Workflow Created',
-    description: 'You started "Monthly Sales Report"',
-    time: '2 hours ago',
-    icon: 'create',
-    color: 'info',
-  },
-  {
-    title: 'Data Source Added',
-    description: 'Connected to Shopify API',
-    time: 'Yesterday',
-    icon: 'cloud',
-    color: 'primary',
-  },
-]);
+const workflowsCount = computed(() => editorStore.workflows?.length || 0);
+const nodesCount = computed(() => editorStore.nodes?.length || 0);
+const categoriesCount = computed(() => editorStore.node_categories?.length || 0);
 
-const templates = ref([
-  {
-    name: 'ETL Pipeline',
-    image: 'https://cdn.quasar.dev/img/etl-pipeline.jpg',
-    description: 'Extract, transform and load data from multiple sources',
-  },
-  {
-    name: 'Web Scraper',
-    image: 'https://cdn.quasar.dev/img/web-scraper.jpg',
-    description: 'Collect data from websites automatically',
-  },
-  {
-    name: 'Data Dashboard',
-    image: 'https://cdn.quasar.dev/img/data-dashboard.jpg',
-    description: 'Visualize your processed data',
-  },
-  {
-    name: 'API Integrator',
-    image: 'https://cdn.quasar.dev/img/api-integrator.jpg',
-    description: 'Connect multiple APIs together',
-  },
-]);
+async function refresh() {
+  loading.value = true;
+  try {
+    await Promise.all([
+      editorStore.fetchWorkflows(),
+      editorStore.fetchNodes(),
+      editorStore.fetchNodeCategories(),
+    ]);
 
-function useTemplate(template) {
-  // In a real app, this would create a new workflow from the template
-  console.log('Using template:', template.name);
-  router.push({ name: 'workflow-new', query: { template: template.name } });
+    // Optional: only fetch users if not already loaded, to avoid extra requests.
+    if (!authStore.users?.length) {
+      await authStore.fetchUsers();
+    }
+  } finally {
+    loading.value = false;
+  }
 }
+
+onMounted(() => {
+  refresh();
+});
 </script>
 
 <style lang="scss" scoped>
-.dashboard-page {
-  max-width: 1400px;
+.dash-home {
+  max-width: 1200px;
   margin: 0 auto;
 }
 
-.hero-section {
-  background: linear-gradient(135deg, var(--q-primary) 0%, #3a7bd5 100%);
-  margin-bottom: 24px;
-
-  .hero-content {
-    max-width: 800px;
-    margin: 0 auto;
-  }
+.dash-hero {
+  padding: 18px 18px;
+  background:
+    radial-gradient(900px 420px at 12% 0%, rgba(255, 152, 0, 0.16), transparent 56%),
+    radial-gradient(760px 440px at 88% 20%, rgba(0, 188, 212, 0.14), transparent 58%),
+    rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-.dashboard-grid {
-  display: grid;
-  grid-template-columns: repeat(12, 1fr);
-  gap: 16px;
-
-  .quick-actions-card {
-    grid-column: span 12;
-    grid-row: 1;
-  }
-
-  .stats-card {
-    grid-column: span 12;
-    grid-row: 2;
-  }
-
-  .activity-card {
-    grid-column: span 12;
-    grid-row: 3;
-  }
-
-  .templates-card {
-    grid-column: span 12;
-    grid-row: 4;
-  }
-
-  @media (min-width: $breakpoint-md) {
-    .quick-actions-card {
-      grid-column: span 6;
-      grid-row: 1;
-    }
-
-    .stats-card {
-      grid-column: span 6;
-      grid-row: 1;
-    }
-
-    .activity-card {
-      grid-column: span 8;
-      grid-row: 2;
-    }
-
-    .templates-card {
-      grid-column: span 4;
-      grid-row: 2;
-    }
-  }
+.dash-cta {
+  font-weight: 750;
+  text-transform: none;
 }
 
-.template-card {
-  transition: transform 0.2s;
-
-  &:hover {
-    transform: translateY(-4px);
-  }
-
-  .template-label {
-    background: rgba(0, 0, 0, 0.6);
-    padding: 8px;
-    color: white;
-  }
+.dash-ghost {
+  text-transform: none;
+  border-color: rgba(255, 255, 255, 0.28);
 }
 
-.animate-pop {
-  animation: pop 0.3s ease;
+.dash-mini-card,
+.dash-card {
+  background: rgba(11, 15, 23, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.88);
 }
 
-@keyframes pop {
-  0% { transform: scale(1); }
-  50% { transform: scale(1.05); }
-  100% { transform: scale(1); }
+.dash-icon {
+  color: rgba(255, 255, 255, 0.76);
+}
+
+.dash-kpi {
+  text-align: center;
+}
+
+.dash-kpi__value {
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+  color: #ff9800;
+  line-height: 1.05;
+}
+
+.dash-kpi__label {
+  margin-top: 6px;
+  font-size: 12px;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.64);
+}
+
+.dash-action {
+  text-transform: none;
+  font-weight: 700;
+}
+
+.dash-action--outline {
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+.dash-list {
+  padding: 0;
+}
+
+.dash-list__item {
+  border-radius: 14px;
+  margin: 6px 0;
+  color: rgba(255, 255, 255, 0.84);
+}
+
+.dash-list__item :deep(.q-icon) {
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.dash-list__item:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+@media (max-width: 599px) {
+  .dash-hero {
+    padding: 14px 14px;
+  }
 }
 </style>

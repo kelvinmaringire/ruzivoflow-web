@@ -23,6 +23,11 @@ const routes = [
       { path: 'post/:slug', name: 'blog-post', component: () => import('pages/Blog/BlogDetailPage.vue') },
       { path: 'category/:slug', name: 'blog-category', component: () => import('pages/Blog/CategoryPage.vue') },
       { path: 'tag/:slug', name: 'blog-tag', component: () => import('pages/Blog/TagPage.vue') },
+      {
+        path: 'knowledgebase',
+        name: 'blog-knowledgebase',
+        component: () => import('pages/Dashboard/Knowledgebase/KnowledgebasePage.vue'),
+      },
     ],
   },
   {
@@ -34,6 +39,8 @@ const routes = [
       { path: 'editor', name: 'workflows', component: () => import('pages/Dashboard/Editor/WorkFlows.vue') },
       { path: 'documents', name: 'documents', component: () => import('pages/Dashboard/Files/DocumentsPage.vue') },
       { path: 'editor/:id', name: 'editor', component: () => import('pages/Dashboard/Editor/NodeEditor.vue') },
+      { path: 'knowledgebase', name: 'knowledgebase', component: () => import('pages/Dashboard/Knowledgebase/KnowledgebasePage.vue') },
+      { path: 'profile', name: 'profile', component: () => import('pages/Dashboard/Profile/ProfilePage.vue') },
     ],
   },
 

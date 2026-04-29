@@ -1,12 +1,49 @@
 <template>
-  <q-page>
-    <div class="row">
-      <div class="col-md-3">
-        <div class="text-h4 text-weight-bold text-blue-grey-3 q-pa-md"
-        v-if="workflowNodeItems && workflowNodeItems.name">
-          {{ workflowNodeItems.name }}
+  <q-page class="node-editor-page">
+    <div v-if="isMobile" class="mobile-block">
+      <q-card class="mobile-block-card" flat bordered>
+        <q-card-section>
+          <div class="text-h6 text-weight-bold">Desktop only</div>
+          <div class="text-body2 text-grey-4 q-mt-xs">
+            The workflow node editor is not available on mobile yet.
           </div>
-        <q-list bordered class="rounded-borders bg-dark flowchart-demo">
+        </q-card-section>
+        <q-card-actions align="right">
+          <q-btn
+            unelevated
+            rounded
+            color="primary"
+            icon="arrow_back"
+            label="Back to workflows"
+            @click="router.push({ name: 'workflows' })"
+          />
+        </q-card-actions>
+      </q-card>
+    </div>
+    <div class="row q-col-gutter-md editor-shell">
+      <div class="col-md-3 col-12 library-column">
+        <div
+          v-if="workflowNodeItems && workflowNodeItems.name"
+          class="workflow-header q-px-sm q-pt-sm q-pb-xs"
+        >
+          <q-btn
+            dense
+            unelevated
+            rounded
+            size="md"
+            icon="keyboard_backspace"
+            class="workflow-back-btn"
+            @click="router.push({ name: 'workflows' })"
+            aria-label="Back to workflows"
+          >
+            <q-tooltip class="bg-grey-10 text-grey-2">Back to workflows</q-tooltip>
+          </q-btn>
+          <div class="workflow-header-text">
+            <div class="workflow-header-kicker">Workflow</div>
+            <div class="workflow-title">{{ workflowNodeItems.name }}</div>
+          </div>
+        </div>
+        <q-list bordered class="rounded-borders bg-dark flowchart-demo node-library">
           <q-expansion-item
             group="somegroup"
             :default-opened="index === 0"
@@ -28,7 +65,7 @@
                     <div
                       v-if="node.show"
                       :id="node.html_id"
-                      class="window jtk-node relative"
+                      class="window jtk-node relative library-node"
                       draggable="true"
                       @dragstart="onDragStart($event)"
                     >
@@ -47,14 +84,18 @@
           </q-expansion-item>
         </q-list>
       </div>
-      <div class="col-md-9">
+      <div class="col-md-9 col-12">
         <div
           v-if="workflowNodeItems && workflowNodeItems.node_items"
           @dragover="onDragOver($event)"
+          @dragenter="onDragEnter($event)"
+          @dragleave="onDragLeave($event)"
           @drop="onDrop($event)"
+          :class="{ 'is-drag-over': isCanvasDragOver }"
           class="jtk-demo-canvas canvas-wide flowchart-demo jtk-surface jtk-surface-nopan"
           id="canvas"
         >
+          <div v-if="!hasCanvasNodes" class="canvas-drop-hint">Drop nodes here</div>
           <div
             class="window jtk-node absolute"
             v-for="(node_item, index) in workflowNodeItems.node_items"
@@ -89,6 +130,7 @@ import {
   ref, computed, onMounted, nextTick,
 } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { useQuasar } from 'quasar';
 import {
   EVENT_DRAG_STOP, EVENT_CONNECTION, EVENT_CONNECTION_DETACHED, newInstance,
 } from '@jsplumb/browser-ui';
@@ -98,6 +140,7 @@ import { useEditorStore } from '../../../stores/editor-store';
 import { api } from '../../../boot/axios';
 
 const editorStore = useEditorStore();
+const $q = useQuasar();
 
 const jsPlumbInstance = ref(null);
 const contextMenu = ref(false);
@@ -105,9 +148,12 @@ const contextMenuNodeItem = ref({});
 
 const nodeInfoDialog = ref(false);
 const nodeItemInfo = ref({});
+const isCanvasDragOver = ref(false);
+const dragDepth = ref(0);
 
 const router = useRouter();
 const route = useRoute();
+const isMobile = computed(() => $q.screen.lt.md);
 
 const workflowNodeItems = computed(() => {
   if (!route.params.id || !editorStore.workflow_node_items) {
@@ -119,6 +165,11 @@ const workflowNodeItems = computed(() => {
   const workflow = workflows.find((wf) => wf.id === workflowId);
 
   return workflow || null;
+});
+
+const hasCanvasNodes = computed(() => {
+  const items = workflowNodeItems.value?.node_items;
+  return Array.isArray(items) && items.length > 0;
 });
 
 function addEndpointsToNode(nodeElement, type) {
@@ -140,6 +191,16 @@ function addEndpointsToNode(nodeElement, type) {
 }
 
 onMounted(async () => {
+  if (isMobile.value) {
+    $q.notify({
+      type: 'warning',
+      message: 'Node editor is desktop-only for now.',
+      position: 'top',
+    });
+    router.replace({ name: 'workflows' });
+    return;
+  }
+
   await nextTick();
 
   const container = document.getElementById('canvas');
@@ -233,7 +294,23 @@ function onDragOver(event) {
   event.preventDefault();
 }
 
+function onDragEnter(event) {
+  event.preventDefault();
+  dragDepth.value += 1;
+  isCanvasDragOver.value = true;
+}
+
+function onDragLeave(event) {
+  event.preventDefault();
+  dragDepth.value = Math.max(0, dragDepth.value - 1);
+  if (dragDepth.value === 0) {
+    isCanvasDragOver.value = false;
+  }
+}
+
 async function onDrop(event) {
+  isCanvasDragOver.value = false;
+  dragDepth.value = 0;
   const OriginalId = event.dataTransfer.getData('text');
   const node = editorStore.nodes.find((nod) => nod.html_id === OriginalId);
   const newNodeItem = {
@@ -301,10 +378,163 @@ async function handleDelete(item) {
 </script>
 
 <style>
+.node-editor-page {
+  background: radial-gradient(circle at top right, #1f2937 0%, #111827 40%, #0b1220 100%);
+  min-height: 100%;
+}
+
+.mobile-block {
+  padding: 16px;
+}
+
+.mobile-block-card {
+  max-width: 520px;
+  margin: 0 auto;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(10px);
+}
+
+.editor-shell {
+  padding: 12px;
+}
+
+.library-column {
+  position: relative;
+}
+
+.workflow-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+  border-radius: 14px;
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  background: rgba(2, 6, 23, 0.38);
+  backdrop-filter: blur(10px);
+}
+
+.workflow-back-btn {
+  color: #e2e8f0;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: rgba(2, 6, 23, 0.35);
+}
+
+.workflow-back-btn:hover {
+  color: #38bdf8;
+  border-color: rgba(56, 189, 248, 0.45);
+  background: rgba(56, 189, 248, 0.10);
+}
+
+.workflow-back-btn:active {
+  transform: translateY(1px);
+}
+
+.workflow-header-text {
+  min-width: 0;
+  padding-right: 8px;
+  flex: 1;
+}
+
+.workflow-header-kicker {
+  font-size: 11px;
+  line-height: 1.1;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(226, 232, 240, 0.65);
+}
+
+.workflow-title {
+  color: #e5e7eb;
+  letter-spacing: 0.01em;
+  text-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+  font-weight: 700;
+  line-height: 1.2;
+  font-size: 15px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 #canvas {
   height: calc(100vh - 100px);
-  background-color: #121212;
   position: relative;
+  border: 1px solid rgba(147, 197, 253, 0.25);
+  border-radius: 16px;
+  background-color: #0f172a;
+  background-image:
+    linear-gradient(rgba(148, 163, 184, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+  background-size: 24px 24px;
+  box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.6), 0 10px 30px rgba(2, 6, 23, 0.35);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+#canvas.is-drag-over {
+  border-color: #38bdf8;
+  background-color: #0a192f;
+  box-shadow: inset 0 0 0 2px rgba(56, 189, 248, 0.45), 0 0 0 4px rgba(56, 189, 248, 0.15);
+}
+
+.canvas-drop-hint {
+  position: absolute;
+  left: 50%;
+  top: 16px;
+  transform: translateX(-50%);
+  z-index: 5;
+  pointer-events: none;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px dashed rgba(125, 211, 252, 0.65);
+  background: rgba(2, 6, 23, 0.7);
+  color: #cbd5e1;
+  font-size: 12px;
+  letter-spacing: 0.03em;
+}
+
+.node-library {
+  border-radius: 14px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.85) 0%, rgba(15, 23, 42, 0.65) 100%);
+  box-shadow: 0 10px 30px rgba(2, 6, 23, 0.25);
+  backdrop-filter: blur(10px);
+  overflow: hidden;
+}
+
+.node-library .q-item__label,
+.node-library .q-expansion-item__toggle-icon,
+.node-library .q-item__section--main {
+  color: #e2e8f0;
+}
+
+.node-library .q-expansion-item__container > .q-item {
+  background: rgba(2, 6, 23, 0.25);
+}
+
+.node-library .q-expansion-item__container > .q-item:hover {
+  background: rgba(56, 189, 248, 0.08);
+}
+
+.node-library .q-expansion-item__container {
+  border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+}
+
+.node-library .q-expansion-item__content {
+  background: rgba(15, 23, 42, 0.75);
+}
+
+.library-node {
+  border-color: rgba(148, 163, 184, 0.35);
+  box-shadow: 0 6px 16px rgba(2, 6, 23, 0.35);
+}
+
+.library-node:hover {
+  border-color: rgba(56, 189, 248, 0.65);
+}
+
+#canvas {
+  overflow: hidden;
 }
 
 .demo {
@@ -314,45 +544,43 @@ async function handleDelete(item) {
 
 .node-title {
   position: absolute;
-  top: 50px;
+  top: 48px;
+  left: 50%;
+  transform: translateX(-50%);
   font-size: 10px;
-  color: white;
-  font-weight: bold;
-  width: 200%;
+  color: #e2e8f0;
+  font-weight: 600;
+  text-align: center;
+  width: 78px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
 }
 
 .node-icon {
-  position: absolute;
+  position: relative;
   height: 24px;
   width: 24px;
 }
 
 .flowchart-demo .window {
-  border: 1px solid #346789;
-  box-shadow: 2px 2px 19px #aaa;
-  -o-box-shadow: 2px 2px 19px #aaa;
-  -webkit-box-shadow: 2px 2px 19px #aaa;
-  -moz-box-shadow: 2px 2px 19px #aaa;
-  -moz-border-radius: 50%;
+  border: 1px solid rgba(148, 163, 184, 0.45);
+  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.35);
   border-radius: 50%;
-  opacity: 0.8;
-  width: 48px;
-  height: 48px;
+  width: 46px;
+  height: 46px;
   display: flex;
   justify-content: center;
   align-items: center;
   cursor: pointer;
   text-align: center;
   z-index: 20;
-  background-color: #ffffff;
-  color: black;
-  font-family: helvetica, sans-serif;
-  padding: 0.5em;
+  background: linear-gradient(180deg, #ffffff 0%, #e2e8f0 100%);
+  color: #0f172a;
+  font-family: Inter, Helvetica, sans-serif;
+  padding: 0.25em;
   font-size: 0.9em;
-  -webkit-transition: -webkit-box-shadow 0.15s ease-in;
-  -moz-transition: -moz-box-shadow 0.15s ease-in;
-  -o-transition: -o-box-shadow 0.15s ease-in;
-  transition: box-shadow 0.15s ease-in;
+  transition: box-shadow 0.15s ease-in, transform 0.15s ease-in, border-color 0.15s ease-in;
 }
 
 /* Relative positioning */
@@ -366,11 +594,9 @@ async function handleDelete(item) {
 }
 
 .flowchart-demo .window:hover {
-  box-shadow: 2px 2px 19px #444;
-  -o-box-shadow: 2px 2px 19px #444;
-  -webkit-box-shadow: 2px 2px 19px #444;
-  -moz-box-shadow: 2px 2px 19px #444;
-  opacity: 0.6;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.5);
+  border-color: rgba(56, 189, 248, 0.75);
+  transform: translateY(-1px);
 }
 
 .flowchart-demo .active {
@@ -383,6 +609,7 @@ async function handleDelete(item) {
 
 .flowchart-demo .jtk-connector {
   z-index: 4;
+  stroke: #38bdf8;
 }
 
 .flowchart-demo .jtk-endpoint,
@@ -390,6 +617,7 @@ async function handleDelete(item) {
 .endpointSourceLabel {
   z-index: 21;
   cursor: pointer;
+  filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.65));
 }
 
 .flowchart-demo .aLabel {
@@ -410,11 +638,12 @@ async function handleDelete(item) {
 }
 
 .window.jtk-connected {
-  border: 1px solid green;
+  border: 1px solid #34d399;
 }
 
 .jtk-drag {
-  outline: 4px solid pink !important;
+  outline: 3px solid rgba(56, 189, 248, 0.8) !important;
+  outline-offset: 1px;
 }
 
 path,

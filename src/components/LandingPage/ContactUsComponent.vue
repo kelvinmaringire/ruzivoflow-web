@@ -1,147 +1,217 @@
 <template>
   <section id="contact" class="q-pa-lg">
     <div class="text-center q-mb-xl">
-      <h2 class="section-title text-h4 text-weight-bold q-mb-md">
-        {{ homepage.contact_title }}
-      </h2>
-      <p class="section-subtitle">
-        {{ homepage.contact_subtitle }}
-      </p>
+      <h2 class="section-title text-h4 text-weight-bold q-mb-md">Contact Us</h2>
     </div>
 
-    <div class="row q-col-gutter-md">
+    <div class="flex flex-center">
+      <q-card class="contact-card">
 
-      <!-- Contact Form -->
-      <div class="col-12 col-md">
-        <q-card>
-          <q-card-section>
-            <q-avatar color="primary" size="103px"
-              class="absolute-center shadow-2" icon="contact_mail">
-            </q-avatar>
-          </q-card-section>
-
-          <q-card-section>
-            <q-form class="q-gutter-md q-pa-lg" @submit.prevent="onContact">
-              <q-input label="Fullname" v-model="contactForm.fullname" />
-              <q-input label="Email" type="email" v-model="contactForm.email" />
-              <q-input label="Message" type="textarea" v-model="contactForm.message" />
-              <div>
-                <q-btn class="full-width" color="primary"
-                  label="Send" type="submit" icon-right="send" rounded />
-              </div>
-            </q-form>
-          </q-card-section>
-        </q-card>
-      </div>
-
-      <!-- Contact Info -->
-      <div class="col-12 col-md">
-        <q-card class="my-card">
-          <q-card-section>
-            <div class="text-h4">
-              {{ homepage.contact_box_title }}
+        <q-card-section class="q-pt-md">
+          <div class="contact-row">
+            <q-icon size="md" color="cyan-4" name="email" class="q-mr-sm" />
+            <div>
+              <div class="contact-value">ruzivoflow@gmail.com</div>
             </div>
-          </q-card-section>
+          </div>
 
-          <q-card-section class="text-h6 text-weight-light">
-            <q-icon size="md" color="primary" name="place" class="q-mr-sm" />
-            {{ homepage.contact_location }}
-          </q-card-section>
+          <div class="contact-row">
+            <q-icon size="md" color="green-5" name="phone" class="q-mr-sm" />
+            <div>
+              <div class="contact-value">065 826 1000</div>
+            </div>
+          </div>
 
-          <q-card-section class="text-h6 text-weight-light">
-            <q-icon size="md" color="primary" name="email" class="q-mr-sm" />
-            {{ homepage.contact_email }}
-          </q-card-section>
+          <div class="contact-row">
+            <q-icon size="md" color="orange-5" name="chat_bubble" class="q-mr-sm" />
+            <div>
+              <div class="contact-value">
+                <q-btn
+                  class="message-cta"
+                  unelevated
+                  rounded
+                  color="orange-5"
+                  text-color="black"
+                  label="Leave us a message"
+                  type="a"
+                  :href="tawkChatUrl"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                />
+              </div>
+            </div>
+          </div>
 
-          <q-card-section class="text-h6 text-weight-light">
-            <q-icon size="md" color="primary" name="call" class="q-mr-sm" />
-            {{ homepage.contact_phone_number }}
-          </q-card-section>
+          <div class="contact-row">
+            <q-icon size="md" color="negative" name="location_on" class="q-mr-sm" />
+            <div>
+              <div class="contact-value">
+                Beach Club, Hermanus, Western Cape, South Africa
+              </div>
+            </div>
+          </div>
+        </q-card-section>
 
           <q-separator class="q-my-md" />
 
-          <q-card-section class="q-pb-md">
-            <div class="text-h5">
-              Social Media Links
-              <q-icon color="warning" name="share" class="q-mr-xs" />
-              <q-icon color="warning" name="thumb_up_alt" />
+          <q-card-section class="q-pb-sm">
+            <div class="social-title-row">
+              <div class="social-title text-h5">Social Media</div>
+              <div class="social-title-icons">
+                <q-icon color="warning" name="share" class="q-mr-xs" />
+                <q-icon color="warning" name="thumb_up_alt" />
+              </div>
             </div>
           </q-card-section>
 
-          <q-card-section class="text-h6 q-pb-lg" v-if="homepage.social_media_items && homepage.social_media_items.length">
-            <div class="row">
-              <div class="col"
-              v-for="(social_media, index) in homepage.social_media_items" :key="index">
-                <a :href="social_media.link" target="_blank" v-if="social_media.image">
-                  <img :src="getImageUrl(social_media.image)" :alt="social_media.image.name" @error="handleImageError" />
+          <q-card-section
+            class="q-pt-sm q-pb-lg"
+            v-if="homepage.social_media_items && homepage.social_media_items.length"
+          >
+            <div class="social-grid">
+              <div
+                class="social-item"
+                v-for="(social_media, index) in homepage.social_media_items"
+                :key="index"
+              >
+                <a
+                  class="social-link"
+                  :href="social_media.link"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  v-if="social_media.image"
+                >
+                  <img
+                    class="social-img"
+                    :src="getImageUrl(social_media.image)"
+                    :alt="social_media.image.name"
+                    @error="handleImageError"
+                  />
                 </a>
               </div>
             </div>
           </q-card-section>
-        </q-card>
-      </div>
+      </q-card>
     </div>
   </section>
 </template>
 
 <script setup>
-import { ref } from 'vue';
 import { storeToRefs } from 'pinia';
-import { useQuasar } from 'quasar';
-import { useAuthStore } from '../../stores/auth-store';
 import { useHomePageStore } from '../../stores/homepage-store';
 import { getImageUrl } from '../../utils/imageUtils';
 
-const authStore = useAuthStore();
-const $q = useQuasar();
 const homePageStore = useHomePageStore();
 const { homepage } = storeToRefs(homePageStore);
 
-const contactForm = ref({
-  fullname: '',
-  email: '',
-  message: '',
-});
-
-async function onContact() {
-  if (!contactForm.value.fullname || !contactForm.value.email || !contactForm.value.message) {
-    $q.notify({
-      type: 'negative',
-      message: 'The provided data is invalid.',
-      position: 'top',
-    });
-  } else {
-    try {
-      await authStore.doContact(contactForm.value);
-
-      $q.notify({
-        type: 'positive',
-        message: "Thank you for reaching out. We'll be in touch shortly.",
-        position: 'top',
-      });
-
-      contactForm.value = {
-        fullname: '',
-        email: '',
-        message: '',
-      };
-    } catch (err) {
-      const detail = err?.response?.data?.detail || 'Something went wrong.';
-      $q.notify({
-        type: 'negative',
-        message: detail,
-        position: 'top',
-      });
-    }
-  }
-}
+const tawkChatUrl = 'https://tawk.to/chat/69ef786dfac2aa1c33941ce2/1jn7msrj6';
 
 const handleImageError = (event) => {
-  console.error('Image failed to load:', event.target.src);
+  event.target.style.display = 'none';
 };
 </script>
 
 <style scoped>
+.contact-card {
+  width: 100%;
+  max-width: 720px;
+}
+
+.contact-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 0;
+}
+
+.contact-value {
+  font-size: 1.05rem;
+}
+
+.message-cta {
+  letter-spacing: 0.2px;
+  text-transform: none;
+  font-weight: 800;
+}
+
+.message-cta:hover {
+  filter: brightness(1.05);
+}
+
+.social-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.social-title {
+  position: relative;
+  display: inline-block;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+}
+
+.social-title::after {
+  content: '';
+  position: absolute;
+  bottom: -8px;
+  left: 0;
+  width: 56px;
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(to right, #FF9800, #FFC107);
+}
+
+.social-title-icons {
+  display: inline-flex;
+  align-items: center;
+  opacity: 0.9;
+}
+
+.social-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+}
+
+.social-item {
+  flex: 0 0 auto;
+}
+
+.social-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  transition: transform 160ms ease, background 160ms ease, border-color 160ms ease;
+  text-decoration: none;
+}
+
+.social-link:hover {
+  transform: translateY(-2px);
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(255, 152, 0, 0.35);
+}
+
+.social-link:focus-visible {
+  outline: 2px solid rgba(255, 152, 0, 0.9);
+  outline-offset: 3px;
+}
+
+.social-img {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  /* keep original brand colors */
+  filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.25));
+}
+
 .section-title {
   position: relative;
   display: inline-block;

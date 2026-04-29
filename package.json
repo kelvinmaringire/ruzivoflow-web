@@ -9,22 +9,30 @@
     "lint": "eslint --ext .js,.vue ./",
     "test": "echo \"No test specified\" && exit 0",
     "dev": "quasar dev",
-    "build": "quasar build"
+    "build": "quasar build",
+    "dev:electron": "cross-env NODE_OPTIONS=--max-old-space-size=8192 quasar dev -m electron",
+    "build:electron": "cross-env NODE_OPTIONS=--max-old-space-size=8192 quasar build -m electron",
+    "build:electron:debug": "cross-env NODE_OPTIONS=--max-old-space-size=8192 quasar build -m electron --debug"
   },
   "dependencies": {
     "@jsplumb/browser-ui": "^6.2.10",
     "@quasar/extras": "^1.16.12",
     "axios": "^1.2.1",
     "dompurify": "^3.2.6",
+    "glightbox": "^3.3.1",
     "moment-timezone": "^0.5.45",
+    "monaco-editor": "^0.55.1",
     "pinia": "^2.0.11",
     "quasar": "^2.16.6",
     "vue": "^3.4.18",
     "vue-router": "^4.0.12"
   },
   "devDependencies": {
+    "@electron/packager": "^18.3.2",
     "@quasar/app-vite": "^1.9.3",
     "autoprefixer": "^10.4.2",
+    "cross-env": "^10.1.0",
+    "electron": "^41.3.0",
     "eslint": "^8.11.0",
     "eslint-config-airbnb-base": "^15.0.0",
     "eslint-plugin-import": "^2.20.1",
@@ -33,7 +41,7 @@
     "vite-plugin-checker": "^0.6.4"
   },
   "engines": {
-    "node": "^20 || ^18 || ^16",
+    "node": "^22 || ^20 || ^18 || ^16",
     "npm": ">= 6.13.4",
     "yarn": ">= 1.21.1"
   }

@@ -1,53 +1,51 @@
 <template>
-  <div class="q-pa-xl bg-dark text-white" id="hero-section" v-if="homepage">
-    <div class="row q-col-gutter-xl items-center">
+  <section class="hero" id="hero-section" v-if="homepage">
+    <div class="hero__wrap">
+      <div class="hero__grid">
+        <div class="hero__copy">
 
-      <!-- Left Column: Text Content -->
-      <div class="col-12 col-md-6 flex flex-center">
-        <div class="text-content q-px-md" style="max-width: 600px;">
-          <div class="hero-title text-md-h2 q-mb-md">
+          <h1 class="hero__title">
             {{ homepage.heroTitle }}
-          </div>
-          <div class="hero-subtitle text-subtitle1 text-weight-light q-mb-lg"
-          v-html="homepage.heroSubtitle"></div>
+          </h1>
 
-          <div class="q-gutter-sm q-mt-md">
+          <div class="hero__subtitle" v-html="homepage.heroSubtitle"></div>
+
+          <div class="hero__ctaRow">
             <q-btn
               rounded
               outline
               glossy
               color="primary"
-              class="full-width full-width-sm"
+              class="hero__cta hero__cta--primary"
               :label="homepage.heroOutlineButtonTitle"
               :href="homepage.heroOutlineButtonHref"
             />
             <q-btn
-              flat
               rounded
-              unelevated
-              icon="arrow_forward"
-              color="info"
-              class="full-width full-width-sm"
+              flat
+              color="grey-3"
+              icon-right="arrow_forward"
+              class="hero__cta hero__cta--secondary"
               :label="homepage.heroFlatButtonTitle"
               :href="homepage.heroFlatButtonHref"
             />
           </div>
         </div>
-      </div>
 
-      <!-- Right Column: Hero Image -->
-      <div class="col-12 col-md-6 flex flex-center q-mt-md q-mt-none-md">
-        <q-img
-          v-if="homepage.heroImage && homepage.heroImage.image"
-          :src="getImageUrl(homepage.heroImage)"
-          :alt="homepage.heroImage.name"
-          class="animated"
-          style="max-width: 100%; height: auto;"
-          @error="handleImageError"
-        />
+        <div class="hero__visual">
+          <q-img
+            v-if="homepage.heroImage && homepage.heroImage.image"
+            :src="getImageUrl(homepage.heroImage)"
+            :alt="homepage.heroImage.name"
+            class="hero__img hero__img--bounce"
+            fit="contain"
+            loading="eager"
+            @error="handleImageError"
+          />
+        </div>
       </div>
     </div>
-  </div>
+  </section>
 </template>
 
 <script setup>
@@ -61,47 +59,126 @@ const homePageStore = useHomePageStore();
 const { homepage } = storeToRefs(homePageStore);
 
 const handleImageError = (event) => {
-  console.error('Image failed to load:', event.target.src);
+  event.target.style.display = 'none';
 };
 </script>
 
 <style scoped>
-.hero-title {
-  font-weight: 800;
-  background-image: linear-gradient(to bottom, #FF9800, #e3dcd3);
+.hero {
+  background: transparent;
+  color: rgba(255, 255, 255, 0.9);
+  padding: 56px 16px;
+}
+
+.hero__wrap {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.hero__grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 28px;
+  align-items: center;
+}
+
+.hero__copy {
+  max-width: 640px;
+  margin: 0;
+  text-align: left;
+}
+
+.hero__title {
+  margin: 12px 0 0;
+  font-weight: 950;
+  letter-spacing: 0.2px;
+  line-height: 1.05;
+  font-size: clamp(2rem, 5.2vw, 3.5rem);
+  background-image: linear-gradient(to bottom, #FF9800, rgba(255, 255, 255, 0.88));
   color: transparent;
   background-clip: text;
   -webkit-background-clip: text;
-  line-height: 1.2;
-  font-size: 30px; /* Mobile default (h4) */
 }
 
-@media (min-width: 1024px) {
-  .hero-title {
-    font-size: 60px; /* Desktop (h2) */
-  }
+.hero__subtitle {
+  margin-top: 14px;
+  font-size: 1.05rem;
+  line-height: 1.7;
+  color: rgba(255, 255, 255, 0.72);
 }
 
-.animated {
-  animation: up-down 2s ease-in-out infinite alternate-reverse both;
+.hero__ctaRow {
+  margin-top: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.hero__cta {
+  text-transform: none;
+  font-weight: 850;
+  letter-spacing: 0.2px;
+  padding: 10px 14px;
+}
+
+.hero__cta--primary {
+  box-shadow: 0 12px 28px rgba(255, 152, 0, 0.18);
+}
+
+.hero__cta--secondary {
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.hero__visual {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hero__img {
+  width: min(520px, 92vw);
+}
+
+.hero__img--bounce {
+  animation: up-down 2.2s ease-in-out infinite alternate-reverse both;
+  will-change: transform;
 }
 
 @keyframes up-down {
   0% {
-    transform: translateY(10px);
+    transform: translateY(8px);
   }
   100% {
-    transform: translateY(-10px);
+    transform: translateY(-8px);
   }
 }
 
-/* Responsive button styling */
-.full-width-sm {
-  width: 100%;
+@media (min-width: 900px) {
+  .hero {
+    padding: 76px 18px;
+  }
+
+  .hero__grid {
+    grid-template-columns: 1.1fr 0.9fr;
+    gap: 36px;
+  }
+
+  .hero__ctaRow {
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .hero__cta {
+    padding: 10px 16px;
+  }
 }
-@media (min-width: 600px) {
-  .full-width-sm {
-    width: auto;
+
+@media (prefers-reduced-motion: reduce) {
+  .hero__img--bounce {
+    animation: none;
   }
 }
 </style>

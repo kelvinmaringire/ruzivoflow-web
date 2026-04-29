@@ -1,6 +1,6 @@
 <template>
-  <q-page class="q-pa-md">
-    <div class="container q-mx-auto" style="max-width: 900px">
+  <q-page class="q-pa-md blog-surface">
+    <div class="container q-mx-auto blog-shell">
       <!-- Loading State -->
       <div v-if="blogStore.loading" class="flex flex-center q-pa-xl">
         <q-spinner color="primary" size="3em" />
@@ -23,55 +23,73 @@
 
       <!-- Post Content -->
       <article v-else-if="post">
-        <!-- Featured Image -->
-        <q-img
-          v-if="post.featured_image_url"
-          :src="post.featured_image_url"
-          :alt="post.title"
-          class="q-mb-lg"
-          style="max-height: 500px"
-          loading="lazy"
-        />
-
-        <!-- Post Header -->
-        <div class="q-mb-lg">
-          <h1 class="text-h3 q-mb-md">{{ post.title }}</h1>
-          <PostMeta
-            :author="post.author"
-            :created-at="post.created_at"
-            :published-at="post.published_at"
-            :category="post.category"
-            :views="post.views"
+        <div class="row items-center justify-between q-mb-md">
+          <q-btn
+            outline
+            color="primary"
+            icon="arrow_back"
+            label="Back to Blog"
+            no-caps
+            :to="{ name: 'blog-index' }"
           />
         </div>
 
-        <!-- Tags -->
-        <div v-if="post.tags && post.tags.length > 0" class="q-mb-lg">
-          <TagList :tags="post.tags" />
-        </div>
+        <header class="post-hero q-mb-lg">
+          <div class="post-hero__media" v-if="post.featured_image_url">
+            <q-img
+              :src="post.featured_image_url"
+              :alt="post.title"
+              class="post-hero__img"
+              fit="cover"
+              loading="lazy"
+              no-native-menu
+            />
+            <div class="post-hero__scrim" />
+          </div>
 
-        <!-- Excerpt -->
-        <div
-          v-if="post.excerpt"
-          class="text-h6 text-grey-7 q-mb-lg"
-          v-html="post.excerpt"
-        />
+          <div class="post-hero__body">
+            <h1 class="post-title q-mb-sm">{{ post.title }}</h1>
 
-        <!-- Content -->
-        <div
-          v-if="post.content"
-          class="post-content q-mb-xl"
-          v-html="processedContent"
-        />
+            <PostMeta
+              :author="post.author"
+              :created-at="post.created_at"
+              :published-at="post.published_at"
+              :category="post.category"
+              :views="post.views"
+              class="q-mb-sm"
+            />
+
+            <div v-if="post.tags && post.tags.length > 0" class="q-mt-sm">
+              <TagList :tags="post.tags" />
+            </div>
+
+            <div
+              v-if="post.excerpt"
+              class="post-excerpt q-mt-md"
+              v-html="post.excerpt"
+            />
+          </div>
+        </header>
+
+        <q-card flat bordered class="post-card q-mb-xl">
+          <q-card-section>
+            <div
+              v-if="post.content"
+              class="post-content"
+              v-html="processedContent"
+            />
+          </q-card-section>
+        </q-card>
 
         <!-- Back Button -->
-        <div class="q-mt-xl">
+        <div class="q-mt-md">
           <q-btn
             outline
             color="primary"
             icon="arrow_back"
             label="Back to Blog"
             :to="{ name: 'blog-index' }"
+            no-caps
           />
         </div>
       </article>
@@ -105,13 +123,6 @@ const blogStore = useBlogStore();
 
 const post = computed(() => blogStore.post);
 
-// Check if post contains YouTube content
-const hasYouTubeContent = computed(() => {
-  if (!post.value?.content) return false;
-  const content = post.value.content.toLowerCase();
-  return content.includes('youtube.com') || content.includes('youtu.be');
-});
-
 // Helper function to extract YouTube video ID from URL
 const getYouTubeVideoId = (url) => {
   const patterns = [
@@ -119,22 +130,11 @@ const getYouTubeVideoId = (url) => {
     /youtube\.com\/.*[?&]v=([^&\s?#]+)/i,
   ];
 
-  for (const pattern of patterns) {
-    const match = url.match(pattern);
-    if (match && match[1]) {
-      return match[1];
-    }
-  }
+  const match = patterns
+    .map((pattern) => url.match(pattern))
+    .find((m) => m && m[1]);
+  if (match && match[1]) return match[1];
   return null;
-};
-
-// Helper function to convert YouTube URL to embed iframe
-const convertYouTubeUrlToEmbed = (url) => {
-  const videoId = getYouTubeVideoId(url);
-  if (!videoId) return url;
-
-  const embedUrl = `https://www.youtube.com/embed/${videoId}`;
-  return `<div class="youtube-embed-wrapper"><iframe src="${embedUrl}" frameborder="0" allowfullscreen allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe></div>`;
 };
 
 // Process content to ensure YouTube iframes are properly formatted
@@ -152,7 +152,7 @@ const processedContent = computed(() => {
   // Handle YouTube URLs in anchor tags: <a href="...youtube...">...</a>
   content = content.replace(
     /<a([^>]*href=["']([^"']*(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)[^"']*)["'][^>]*)>([^<]*)<\/a>/gi,
-    (match, attrs, url, linkText) => {
+    (match, attrs, url) => {
       const videoId = getYouTubeVideoId(url);
       if (videoId) {
         const embedUrl = `https://www.youtube.com/embed/${videoId}`;
@@ -191,7 +191,7 @@ const processedContent = computed(() => {
   // Format 1: <iframe ...></iframe>
   content = content.replace(
     /<iframe([^>]*src=["']([^"']*(?:youtube\.com|youtu\.be)[^"']*)["'][^>]*)>[\s\S]*?<\/iframe>/gi,
-    (match, attrs, src) => {
+    (match, attrs) => {
       // Skip if already wrapped
       if (match.includes('youtube-embed-wrapper')) {
         return match;
@@ -211,7 +211,7 @@ const processedContent = computed(() => {
   // Format 2: <iframe ... />
   content = content.replace(
     /<iframe([^>]*src=["']([^"']*(?:youtube\.com|youtu\.be)[^"']*)["'][^>]*)\s*\/>/gi,
-    (match, attrs, src) => {
+    (match, attrs) => {
       // Skip if already wrapped
       if (match.includes('youtube-embed-wrapper')) {
         return match;
@@ -268,12 +268,88 @@ onMounted(() => {
 </script>
 
 <style scoped>
+.blog-surface {
+  background: transparent;
+  color: rgba(255, 255, 255, 0.9);
+}
+
 .container {
   width: 100%;
 }
 
+.blog-shell {
+  max-width: 1050px;
+}
+
+.post-hero {
+  position: relative;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.03);
+  backdrop-filter: blur(12px);
+}
+
+.post-hero__media {
+  position: relative;
+}
+
+.post-hero__img {
+  width: 100%;
+  height: min(56vw, 420px);
+}
+
+.post-hero__scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(11, 15, 23, 0.15),
+    rgba(11, 15, 23, 0.85) 70%,
+    rgba(11, 15, 23, 0.98)
+  );
+}
+
+.post-hero__body {
+  position: relative;
+  padding: 18px 18px 20px;
+}
+
+@media (min-width: 600px) {
+  .post-hero__body {
+    padding: 22px 24px 24px;
+  }
+}
+
+.post-title {
+  margin: 0;
+  font-weight: 950;
+  letter-spacing: 0.2px;
+  line-height: 1.08;
+  font-size: clamp(1.85rem, 2.8vw, 3rem);
+  background-image: linear-gradient(to bottom, #ff9800, rgba(255, 255, 255, 0.9));
+  color: transparent;
+  background-clip: text;
+  -webkit-background-clip: text;
+}
+
+.post-excerpt {
+  color: rgba(255, 255, 255, 0.74);
+  font-size: 1.05rem;
+  line-height: 1.7;
+}
+
+.post-card {
+  border-radius: 18px;
+  border-color: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.03);
+  backdrop-filter: blur(12px);
+}
+
 .post-content {
   line-height: 1.8;
+  font-size: 1.02rem;
+  color: rgba(255, 255, 255, 0.84);
 }
 
 .post-content :deep(h1),
@@ -284,18 +360,32 @@ onMounted(() => {
 .post-content :deep(h6) {
   margin-top: 1.5em;
   margin-bottom: 0.5em;
-  font-weight: 600;
+  font-weight: 850;
+  letter-spacing: 0.2px;
+  line-height: 1.25;
+  color: rgba(255, 255, 255, 0.92);
 }
 
 .post-content :deep(p) {
   margin-bottom: 1em;
 }
 
+.post-content :deep(a) {
+  color: rgba(255, 152, 0, 0.98);
+  text-decoration: none;
+  border-bottom: 1px solid rgba(255, 152, 0, 0.35);
+}
+
+.post-content :deep(a:hover) {
+  border-bottom-color: rgba(255, 152, 0, 0.9);
+}
+
 .post-content :deep(img) {
   max-width: 100%;
   height: auto;
-  border-radius: 4px;
+  border-radius: 12px;
   margin: 1em 0;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
 }
 
 .post-content :deep(iframe) {
@@ -329,6 +419,9 @@ onMounted(() => {
   overflow: hidden;
   max-width: 100%;
   margin: 1em 0;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .post-content :deep(.embed-responsive iframe),
@@ -352,24 +445,30 @@ onMounted(() => {
 }
 
 .post-content :deep(blockquote) {
-  border-left: 4px solid #1976d2;
+  border-left: 4px solid rgba(255, 152, 0, 0.8);
+  background: rgba(255, 152, 0, 0.08);
+  border-radius: 12px;
   padding-left: 1em;
   margin: 1em 0;
   font-style: italic;
-  color: #666;
+  color: rgba(255, 255, 255, 0.78);
+  padding: 14px 14px;
 }
 
 .post-content :deep(code) {
-  background-color: #f5f5f5;
-  padding: 0.2em 0.4em;
-  border-radius: 3px;
-  font-size: 0.9em;
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 0.18em 0.45em;
+  border-radius: 8px;
+  font-size: 0.92em;
+  color: rgba(255, 255, 255, 0.86);
 }
 
 .post-content :deep(pre) {
-  background-color: #f5f5f5;
-  padding: 1em;
-  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  padding: 14px 16px;
+  border-radius: 12px;
   overflow-x: auto;
   margin: 1em 0;
 }
@@ -377,5 +476,6 @@ onMounted(() => {
 .post-content :deep(pre code) {
   background-color: transparent;
   padding: 0;
+  border: 0;
 }
 </style>
