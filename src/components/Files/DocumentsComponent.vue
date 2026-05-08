@@ -204,7 +204,6 @@ const confirmDelete = () => {
 const deleteSelected = async () => {
   loading.value = true;
   const ids = selected.value.map((item) => item.id);
-  console.log('Deleting IDs:', ids);
 
   try {
     await contentapiStore.deleteDocuments(ids);
@@ -212,8 +211,11 @@ const deleteSelected = async () => {
     selected.value = [];
     showDeleteDialog.value = false;
   } catch (error) {
-    console.error(error);
-    $q.notify({ type: 'negative', message: 'Error deleting documents' });
+    $q.notify({
+      type: 'negative',
+      message: 'Error deleting documents',
+      caption: error?.response?.data?.detail || error?.message || undefined,
+    });
   } finally {
     loading.value = false;
   }

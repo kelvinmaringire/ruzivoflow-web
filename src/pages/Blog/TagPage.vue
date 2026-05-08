@@ -73,11 +73,12 @@
 <script setup>
 import { onMounted, computed, watch } from 'vue';
 import { useRoute } from 'vue-router';
-import { useMeta } from 'quasar';
+import { useMeta, useQuasar } from 'quasar';
 import { useBlogStore } from '../../stores/blog-store';
 import PostCard from '../../components/Blog/PostCard.vue';
 
 const route = useRoute();
+const $q = useQuasar();
 const blogStore = useBlogStore();
 
 const tag = computed(() => {
@@ -101,7 +102,11 @@ const loadPosts = async () => {
     try {
       await blogStore.fetchPostsByTag(slug);
     } catch (error) {
-      console.error('Failed to load posts by tag:', error);
+      $q.notify({
+        type: 'negative',
+        message: 'Failed to load posts for this tag.',
+        caption: error?.message || undefined,
+      });
     }
   }
 };
@@ -110,7 +115,11 @@ const loadTags = async () => {
   try {
     await blogStore.fetchTags();
   } catch (error) {
-    console.error('Failed to load tags:', error);
+    $q.notify({
+      type: 'negative',
+      message: 'Failed to load tags.',
+      caption: error?.message || undefined,
+    });
   }
 };
 

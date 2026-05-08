@@ -13,11 +13,13 @@
 
 <script setup>
 import { ref, onMounted } from 'vue';
+import { useQuasar } from 'quasar';
 import { useHomePageStore } from './stores/homepage-store';
 import { useAuthStore } from './stores/auth-store';
 import { useEditorStore } from './stores/editor-store';
 import { useContentapiStore } from './stores/contentapi-store';
 
+const $q = useQuasar();
 const homepageStore = useHomePageStore();
 const authStore = useAuthStore();
 const editorStore = useEditorStore();
@@ -69,8 +71,13 @@ async function initStore() {
 
     ]);
   } catch (error) {
-    console.error('Error initializing app:', error);
-    // You might want to show an error notification here
+    $q.notify({
+      type: 'negative',
+      message: 'Could not load all application data. Some features may be unavailable.',
+      caption: error?.message || undefined,
+      position: 'top',
+      timeout: 8000,
+    });
   } finally {
     isLoading.value = false;
   }

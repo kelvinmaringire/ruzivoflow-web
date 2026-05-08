@@ -42,6 +42,7 @@
         :author="post.author"
         :created-at="post.created_at"
         :published-at="post.published_at"
+        :updated-at="post.updated_at"
         :category="post.category"
         :views="post.views"
       />

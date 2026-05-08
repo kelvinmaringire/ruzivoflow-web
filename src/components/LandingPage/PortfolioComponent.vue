@@ -253,7 +253,8 @@ function fileExt(url) {
 function downloadColor(url) {
   const ext = fileExt(url);
   if (ext === 'apk') return 'green-8';
-  if (ext === 'exe') return 'blue-8';
+  // Match Desktop App platform chip (platformColor for desktop/windows)
+  if (ext === 'exe') return 'teal-8';
   return 'grey-8';
 }
 

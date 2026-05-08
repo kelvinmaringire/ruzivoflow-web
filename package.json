@@ -12,7 +12,8 @@
     "build": "quasar build",
     "dev:electron": "cross-env NODE_OPTIONS=--max-old-space-size=8192 quasar dev -m electron",
     "build:electron": "cross-env NODE_OPTIONS=--max-old-space-size=8192 quasar build -m electron",
-    "build:electron:debug": "cross-env NODE_OPTIONS=--max-old-space-size=8192 quasar build -m electron --debug"
+    "build:electron:debug": "cross-env NODE_OPTIONS=--max-old-space-size=8192 quasar build -m electron --debug",
+    "update:browserslist": "npx update-browserslist-db@latest"
   },
   "dependencies": {
     "@jsplumb/browser-ui": "^6.2.10",
@@ -33,6 +34,7 @@
     "autoprefixer": "^10.4.2",
     "cross-env": "^10.1.0",
     "electron": "^41.3.0",
+    "electron-builder": "^26.8.1",
     "eslint": "^8.11.0",
     "eslint-config-airbnb-base": "^15.0.0",
     "eslint-plugin-import": "^2.20.1",

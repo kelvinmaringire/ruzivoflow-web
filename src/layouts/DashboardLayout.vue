@@ -25,7 +25,7 @@
             icon="home"
             label="Home"
             class="dash-action-btn gt-xs"
-            :to="{ name: 'homepage' }"
+            :to="publicHomeRoute"
           />
 
           <q-btn
@@ -34,7 +34,7 @@
             round
             icon="home"
             class="dash-icon-btn lt-sm"
-            :to="{ name: 'homepage' }"
+            :to="publicHomeRoute"
           >
             <q-tooltip class="bg-primary">Homepage</q-tooltip>
           </q-btn>
@@ -48,7 +48,7 @@
             label="Account"
           >
             <q-list class="dash-menu">
-              <q-item clickable v-close-popup :to="{ name: 'homepage' }">
+              <q-item clickable v-close-popup :to="publicHomeRoute">
                 <q-item-section avatar><q-icon name="public" /></q-item-section>
                 <q-item-section>Homepage</q-item-section>
               </q-item>
@@ -129,14 +129,21 @@
 
 <script setup>
 import {
-  ref, onMounted, onBeforeUnmount,
+  ref, onMounted, onBeforeUnmount, computed,
 } from 'vue';
-import { useRouter, useRoute } from 'vue-router';
+import { useRouter } from 'vue-router';
+import { Platform } from 'quasar';
 import { useAuthStore } from '../stores/auth-store';
+import { useEditorStore } from '../stores/editor-store';
+import { useDashboardNav } from '../composables/use-dashboard-nav';
 
 const authStore = useAuthStore();
+const editorStore = useEditorStore();
 const router = useRouter();
-const route = useRoute();
+const { menuList, isMenuItemActive } = useDashboardNav();
+
+/** Marketing site home on web; desktop app has no landing page. */
+const publicHomeRoute = computed(() => (Platform.is.electron ? { name: 'dashboard' } : { name: 'homepage' }));
 
 const leftDrawerOpen = ref(false);
 function toggleLeftDrawer() {
@@ -145,7 +152,8 @@ function toggleLeftDrawer() {
 
 function logout() {
   authStore.logout();
-  router.push({ name: 'homepage' });
+  void editorStore.fetchWorkflows();
+  router.push(Platform.is.electron ? { name: 'login' } : { name: 'homepage' });
 }
 
 function onNavClick() {
@@ -180,64 +188,6 @@ onMounted(() => {
 onBeforeUnmount(() => {
   window.removeEventListener('scroll', updateHeaderSolid);
 });
-
-const menuList = [
-  {
-    icon: 'dashboard',
-    label: 'Dashboard',
-    separator: true,
-    path: 'dashboard',
-  },
-  {
-    icon: 'insights',
-    label: 'Ruzivoflow',
-    path: 'workflows',
-  },
-  {
-    icon: 'folder',
-    label: 'Documents',
-    separator: true,
-    path: 'documents',
-  },
-  {
-    icon: 'school',
-    iconColor: 'primary',
-    label: 'Knowledge',
-    separator: false,
-    path: 'knowledgebase',
-  },
-  {
-    icon: 'person',
-    label: 'Profile',
-    separator: false,
-    path: 'profile',
-  },
-];
-
-function isMenuItemActive(menuItem) {
-  const current = route?.name;
-  if (!current) return false;
-
-  // Keep a parent menu item active on deep routes.
-  // Example: /dashboard/editor/:id (name: 'editor') should keep "Ruzivoflow" active.
-  const activeRouteGroups = {
-    workflows: ['workflows', 'editor'],
-    profile: ['profile'],
-    knowledgebase: ['knowledgebase'],
-    documents: ['documents'],
-    dashboard: ['dashboard'],
-  };
-
-  const normalizedCurrent = String(current);
-  const isActive = (menuPath) => {
-    const group = activeRouteGroups[menuPath];
-    if (Array.isArray(group)) return group.includes(normalizedCurrent);
-    return menuPath === normalizedCurrent;
-  };
-
-  const firstMatchIdx = menuList.findIndex((m) => isActive(m.path));
-  return firstMatchIdx >= 0 && menuList.indexOf(menuItem) === firstMatchIdx;
-}
 
 </script>
 

@@ -60,6 +60,12 @@
     <div class="section-title q-mb-sm">Python Code</div>
     <div class="monaco-wrapper q-mb-md">
       <div ref="monacoContainerRef" class="monaco-editor-container" />
+      <div
+        v-if="monacoLoading"
+        class="monaco-editor-loading flex flex-center text-grey-5 text-caption"
+      >
+        Loading editor…
+      </div>
     </div>
     <div class="row items-center q-gutter-sm q-mb-md">
       <q-btn
@@ -163,7 +169,6 @@ import {
 } from 'vue';
 import { useQuasar } from 'quasar';
 import DOMPurify from 'dompurify';
-import * as monaco from 'monaco-editor';
 import { useEditorStore } from 'src/stores/editor-store';
 
 const props = defineProps({
@@ -175,7 +180,9 @@ const editorStore = useEditorStore();
 
 const monacoContainerRef = ref(null);
 const logsPreRef = ref(null);
+const monacoLoading = ref(true);
 let monacoEditor = null;
+let monacoLoadCancelled = false;
 
 const running = ref(false);
 const executionLogs = ref('');
@@ -317,23 +324,37 @@ async function handleRun() {
   }
 }
 
-onMounted(() => {
+onMounted(async () => {
   if (!monacoContainerRef.value) return;
 
   const initialCode = nodeItem.value?.formData?.code || DEFAULT_CODE;
 
-  monacoEditor = monaco.editor.create(monacoContainerRef.value, {
-    value: initialCode,
-    language: 'python',
-    theme: 'vs-dark',
-    automaticLayout: true,
-    minimap: { enabled: false },
-    fontSize: 14,
-    scrollBeyondLastLine: false,
-  });
+  try {
+    const monaco = await import('monaco-editor');
+    if (monacoLoadCancelled || !monacoContainerRef.value) return;
+
+    monacoEditor = monaco.editor.create(monacoContainerRef.value, {
+      value: initialCode,
+      language: 'python',
+      theme: 'vs-dark',
+      automaticLayout: true,
+      minimap: { enabled: false },
+      fontSize: 14,
+      scrollBeyondLastLine: false,
+    });
+  } catch {
+    if (!monacoLoadCancelled) {
+      $q.notify({ type: 'negative', message: 'Failed to load code editor' });
+    }
+  } finally {
+    if (!monacoLoadCancelled) {
+      monacoLoading.value = false;
+    }
+  }
 });
 
 onUnmounted(() => {
+  monacoLoadCancelled = true;
   if (monacoEditor) {
     monacoEditor.dispose();
     monacoEditor = null;
@@ -343,11 +364,11 @@ onUnmounted(() => {
 watch(
   () => nodeItem.value?.formData?.code,
   (code) => {
-    if (monacoEditor && code != null && code !== monacoEditor.getValue()) {
+    if (!monacoEditor || code == null) return;
+    if (code !== monacoEditor.getValue()) {
       monacoEditor.setValue(code);
     }
   },
-  { immediate: true },
 );
 
 watch(
@@ -391,6 +412,7 @@ watch(
 }
 
 .monaco-wrapper {
+  position: relative;
   border: 1px solid #455a64;
   border-radius: 4px;
   overflow: hidden;
@@ -399,6 +421,13 @@ watch(
 .monaco-editor-container {
   min-height: 200px;
   height: 250px;
+}
+
+.monaco-editor-loading {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background-color: #1e272e;
 }
 
 .table-container {

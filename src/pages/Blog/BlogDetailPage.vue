@@ -36,13 +36,12 @@
 
         <header class="post-hero q-mb-lg">
           <div class="post-hero__media" v-if="post.featured_image_url">
-            <q-img
+            <img
               :src="post.featured_image_url"
               :alt="post.title"
               class="post-hero__img"
-              fit="cover"
               loading="lazy"
-              no-native-menu
+              decoding="async"
             />
             <div class="post-hero__scrim" />
           </div>
@@ -149,6 +148,20 @@ const processedContent = computed(() => {
   }
 
   // First, convert plain YouTube URLs to embed iframes
+  // Handle oEmbed tags (common from WYSIWYG editors like CKEditor):
+  // <oembed url="https://www.youtube.com/watch?v=..."></oembed>
+  content = content.replace(
+    /<oembed[^>]*\surl=["']([^"']*(?:youtube\.com|youtu\.be)[^"']*)["'][^>]*>\s*<\/oembed>/gi,
+    (match, url) => {
+      const videoId = getYouTubeVideoId(url);
+      if (videoId) {
+        const embedUrl = `https://www.youtube.com/embed/${videoId}`;
+        return `<div class="youtube-embed-wrapper"><iframe src="${embedUrl}" frameborder="0" allowfullscreen allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe></div>`;
+      }
+      return match;
+    },
+  );
+
   // Handle YouTube URLs in anchor tags: <a href="...youtube...">...</a>
   content = content.replace(
     /<a([^>]*href=["']([^"']*(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)[^"']*)["'][^>]*)>([^<]*)<\/a>/gi,
@@ -164,11 +177,12 @@ const processedContent = computed(() => {
 
   // Handle standalone YouTube URLs (not in tags)
   const youtubeUrlPattern = /(?:https?:\/\/)?(?:www\.)?(?:youtube\.com\/(?:watch\?v=|embed\/)|youtu\.be\/)([^&\s?#<"'>]+)/gi;
-  content = content.replace(youtubeUrlPattern, (match, videoId) => {
-    // Check if this URL is already inside an iframe or anchor tag
-    const matchIndex = content.indexOf(match);
-    const beforeMatch = content.substring(0, matchIndex);
-    const afterMatch = content.substring(matchIndex + match.length);
+  content = content.replace(youtubeUrlPattern, (match, videoId, offset, fullString) => {
+    // Check if this URL is already inside an iframe or anchor tag.
+    // Use the provided offset (content may contain repeated URLs).
+    const safeOffset = typeof offset === 'number' ? offset : fullString.indexOf(match);
+    const beforeMatch = fullString.substring(0, safeOffset);
+    const afterMatch = fullString.substring(safeOffset + match.length);
 
     // Skip if already inside an iframe
     if (beforeMatch.includes('<iframe') && afterMatch.includes('</iframe>')) {
@@ -295,8 +309,10 @@ onMounted(() => {
 }
 
 .post-hero__img {
+  display: block;
   width: 100%;
-  height: min(56vw, 420px);
+  max-width: 100%;
+  height: auto;
 }
 
 .post-hero__scrim {

@@ -24,9 +24,15 @@
         />
       </div>
 
-      <div v-if="publishedAt || createdAt" class="col-auto text-caption text-grey-7">
+      <div v-if="publishedAt || createdAt || updatedAt" class="col-auto text-caption text-grey-7">
         <q-icon name="schedule" size="xs" class="q-mr-xs" />
-        {{ formattedDate }}
+        <span v-if="formattedPublishedDate">Published: {{ formattedPublishedDate }}</span>
+        <span
+          v-if="formattedPublishedDate && formattedUpdatedDate"
+          class="q-mx-xs"
+          aria-hidden="true"
+        >·</span>
+        <span v-if="formattedUpdatedDate">Updated: {{ formattedUpdatedDate }}</span>
       </div>
 
       <div v-if="views !== null && views !== undefined" class="col-auto text-caption text-grey-7">
@@ -53,6 +59,10 @@ const props = defineProps({
     type: String,
     default: null,
   },
+  updatedAt: {
+    type: String,
+    default: null,
+  },
   category: {
     type: Object,
     default: null,
@@ -67,19 +77,17 @@ const categoryIcon = 'category';
 
 const authorFullName = computed(() => {
   if (!props.author) return '';
-  const { first_name, last_name, username } = props.author;
-  if (first_name && last_name) {
-    return `${first_name} ${last_name}`.trim();
+  const { first_name: firstName, last_name: lastName, username } = props.author;
+  if (firstName && lastName) {
+    return `${firstName} ${lastName}`.trim();
   }
-  if (first_name) return first_name;
-  if (last_name) return last_name;
+  if (firstName) return firstName;
+  if (lastName) return lastName;
   return username || '';
 });
 
-const formattedDate = computed(() => {
-  const dateStr = props.publishedAt || props.createdAt;
+const formatDate = (dateStr) => {
   if (!dateStr) return '';
-
   try {
     const date = new Date(dateStr);
     return date.toLocaleDateString('en-US', {
@@ -90,7 +98,10 @@ const formattedDate = computed(() => {
   } catch (error) {
     return dateStr;
   }
-});
+};
+
+const formattedPublishedDate = computed(() => formatDate(props.publishedAt || props.createdAt));
+const formattedUpdatedDate = computed(() => formatDate(props.updatedAt));
 </script>
 
 <style scoped>

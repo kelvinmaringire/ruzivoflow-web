@@ -2,6 +2,7 @@ import { route } from 'quasar/wrappers';
 import {
   createRouter, createMemoryHistory, createWebHistory, createWebHashHistory,
 } from 'vue-router';
+import { Platform } from 'quasar';
 import routes from './routes';
 import { useAuthStore } from '../stores/auth-store';
 
@@ -32,13 +33,17 @@ export default route((/* { store, ssrContext } */) => {
   Router.beforeEach((to, from, next) => {
     const authStore = useAuthStore();
 
-    const { isAuthenticated } = authStore;
-
-    if (to.matched.some((record) => record.meta.requiresAuth) && !isAuthenticated) {
-      next({ name: 'homepage' });
-    } else {
-      next();
+    if (to.matched.some((record) => record.meta.requiresAuth) && !authStore.isAuthenticated) {
+      next({ name: Platform.is.electron ? 'login' : 'homepage' });
+      return;
     }
+
+    if (Platform.is.electron && to.name === 'dashboard') {
+      next({ name: 'workflows', replace: true });
+      return;
+    }
+
+    next();
   });
 
   return Router;

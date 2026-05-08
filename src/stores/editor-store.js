@@ -1,5 +1,16 @@
 import { defineStore } from 'pinia';
 import { api } from '../boot/axios.js';
+import { useAuthStore } from './auth-store.js';
+
+/** Backend FK as `user`, `user_id`, or nested `{ id }`. */
+function workflowOwnerUserId(workflow) {
+  if (!workflow || typeof workflow !== 'object') return undefined;
+  if (workflow.user_id != null) return workflow.user_id;
+  const u = workflow.user;
+  if (u == null) return undefined;
+  if (typeof u === 'object') return u.id ?? u.pk;
+  return u;
+}
 
 export const useEditorStore = defineStore('editor', {
   state: () => ({
@@ -60,7 +71,17 @@ export const useEditorStore = defineStore('editor', {
     },
     async fetchWorkflows() {
       const response = await api.get('node_editor/');
-      this.workflows = response.data;
+      const rows = Array.isArray(response.data) ? response.data : [];
+      const uid = useAuthStore().userId;
+      if (uid == null || uid === '') {
+        this.workflows = [];
+        return;
+      }
+      const uidKey = String(uid);
+      this.workflows = rows.filter((wf) => {
+        const owner = workflowOwnerUserId(wf);
+        return owner !== undefined && owner !== null && String(owner) === uidKey;
+      });
     },
     async fetchNodeItems() {
       const response = await api.get('node_editor/node_item/');

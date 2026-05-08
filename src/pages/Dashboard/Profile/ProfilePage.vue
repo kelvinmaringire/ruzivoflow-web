@@ -29,7 +29,7 @@
                 color="primary"
                 icon="save"
                 label="Save changes"
-                :disable="!isDirty || saving"
+                :disable="isDemoUser || !isDirty || saving"
                 :loading="saving"
                 @click="saveAll"
               />
@@ -59,6 +59,7 @@
                       outlined
                       dense
                       class="profile-input"
+                      :disable="isDemoUser"
                     />
                   </div>
                   <div class="col-12 col-sm-6">
@@ -68,6 +69,7 @@
                       outlined
                       dense
                       class="profile-input"
+                      :disable="isDemoUser"
                     />
                   </div>
                   <div class="col-12 col-sm-6">
@@ -77,7 +79,7 @@
                       outlined
                       dense
                       class="profile-input"
-                      :disable="true"
+                      disable
                     />
                   </div>
                   <div class="col-12 col-sm-6">
@@ -88,6 +90,7 @@
                       dense
                       class="profile-input"
                       type="email"
+                      :disable="isDemoUser"
                     />
                   </div>
                 </div>
@@ -107,6 +110,7 @@
                       outlined
                       dense
                       class="profile-input"
+                      :disable="isDemoUser"
                     />
                   </div>
                   <div class="col-12 col-sm-6">
@@ -116,6 +120,7 @@
                       outlined
                       dense
                       class="profile-input"
+                      :disable="isDemoUser"
                     />
                   </div>
                   <div class="col-12 col-sm-6">
@@ -127,6 +132,7 @@
                       dense
                       class="profile-input"
                       clearable
+                      :disable="isDemoUser"
                     />
                   </div>
                   <div class="col-12 col-sm-6">
@@ -137,6 +143,7 @@
                       dense
                       class="profile-input"
                       placeholder="YYYY-MM-DD"
+                      :disable="isDemoUser"
                       :rules="[
                         (val) => !val || /^\d{4}-\d{2}-\d{2}$/.test(val) || 'Use YYYY-MM-DD',
                       ]"
@@ -151,6 +158,7 @@
                       type="textarea"
                       autogrow
                       class="profile-input"
+                      :disable="isDemoUser"
                     />
                   </div>
                 </div>
@@ -178,6 +186,7 @@
                   dense
                   class="profile-input"
                   :type="showOld ? 'text' : 'password'"
+                  :disable="isDemoUser"
                   :rules="[val => !!val || 'Required']"
                 >
                   <template #append>
@@ -186,6 +195,7 @@
                       dense
                       round
                       :icon="showOld ? 'visibility_off' : 'visibility'"
+                      :disable="isDemoUser"
                       @click="showOld = !showOld"
                       aria-label="Toggle password visibility"
                     />
@@ -199,6 +209,7 @@
                   dense
                   class="profile-input q-mt-sm"
                   :type="showNew ? 'text' : 'password'"
+                  :disable="isDemoUser"
                   :rules="[val => (val && val.length >= 8) || 'Min 8 characters']"
                 >
                   <template #append>
@@ -207,6 +218,7 @@
                       dense
                       round
                       :icon="showNew ? 'visibility_off' : 'visibility'"
+                      :disable="isDemoUser"
                       @click="showNew = !showNew"
                       aria-label="Toggle password visibility"
                     />
@@ -220,6 +232,7 @@
                   dense
                   class="profile-input q-mt-sm"
                   :type="showNew ? 'text' : 'password'"
+                  :disable="isDemoUser"
                   :rules="[val => val === passwordForm.new_password || 'Passwords do not match']"
                 />
 
@@ -231,6 +244,7 @@
                     icon="lock_reset"
                     label="Update password"
                     type="submit"
+                    :disable="isDemoUser"
                     :loading="changingPassword"
                   />
                   <q-btn
@@ -238,6 +252,7 @@
                     rounded
                     color="grey-4"
                     label="Clear"
+                    :disable="isDemoUser"
                     @click="resetPasswordForm"
                   />
                 </div>
@@ -270,10 +285,6 @@ const authStore = useAuthStore();
 const userId = computed(() => authStore.userId);
 const profile = computed(() => authStore.profile);
 
-const loading = ref(false);
-const saving = ref(false);
-const changingPassword = ref(false);
-
 const extRecordId = ref(null);
 
 const formUser = ref({
@@ -282,6 +293,16 @@ const formUser = ref({
   username: '',
   email: '',
 });
+
+/** Demo account: profile is read-only (case-insensitive username). */
+const isDemoUser = computed(() => {
+  const name = String(formUser.value.username || profile.value?.username || '').trim();
+  return name.toLowerCase() === 'demo';
+});
+
+const loading = ref(false);
+const saving = ref(false);
+const changingPassword = ref(false);
 
 const formExt = ref({
   company_name: '',
@@ -399,6 +420,7 @@ async function saveExtended() {
 }
 
 async function saveAll() {
+  if (isDemoUser.value) return;
   saving.value = true;
   try {
     await Promise.all([
@@ -434,6 +456,7 @@ function resetPasswordForm() {
 }
 
 async function changePassword() {
+  if (isDemoUser.value) return;
   if (passwordForm.value.new_password !== passwordForm.value.confirm_password) {
     $q.notify({ type: 'warning', message: 'Passwords do not match' });
     return;
@@ -452,8 +475,6 @@ async function changePassword() {
       new_password: passwordForm.value.new_password,
     };
 
-    console.log('[ProfilePage] change_password payload', payload);
-
     await api.post(
       'accounts/change_password/',
       payload,
@@ -464,7 +485,6 @@ async function changePassword() {
         },
       },
     );
-    console.log('[ProfilePage] change_password success');
     $q.notify({ type: 'positive', message: 'Password updated successfully' });
     resetPasswordForm();
   } catch (err) {

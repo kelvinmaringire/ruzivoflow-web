@@ -35,6 +35,27 @@
           <div class="col-12 col-sm-auto">
             <div class="row items-center justify-start justify-sm-end q-gutter-sm">
               <q-btn
+                v-if="Platform.is.electron"
+                flat
+                rounded
+                no-caps
+                color="grey-4"
+                icon="refresh"
+                label="Reload app"
+                class="gt-xs"
+                @click="reloadApp"
+              />
+              <q-btn
+                v-if="Platform.is.electron"
+                flat
+                rounded
+                color="grey-4"
+                icon="refresh"
+                class="lt-sm"
+                aria-label="Reload app"
+                @click="reloadApp"
+              />
+              <q-btn
                 v-show="!showForm"
                 unelevated
                 rounded
@@ -176,7 +197,10 @@
             <q-tr :props="props">
               <q-td key="name" :props="props">
                 <div class="text-body1 text-weight-medium">{{ props.row.name }}</div>
-                <div v-if="props.row.description" class="text-caption text-grey-5 ellipsis-2-lines q-mt-xs">
+                <div
+                  v-if="props.row.description"
+                  class="text-caption text-grey-5 ellipsis-2-lines q-mt-xs"
+                >
                   {{ props.row.description }}
                 </div>
               </q-td>
@@ -238,7 +262,10 @@
                   <div class="text-subtitle1 text-weight-bold ellipsis">
                     {{ props.row.name }}
                   </div>
-                  <div v-if="props.row.description" class="text-caption text-grey-5 ellipsis-3-lines q-mt-xs">
+                  <div
+                    v-if="props.row.description"
+                    class="text-caption text-grey-5 ellipsis-3-lines q-mt-xs"
+                  >
                     {{ props.row.description }}
                   </div>
                 </q-card-section>
@@ -344,7 +371,15 @@
         </q-card-section>
 
         <q-card-actions align="right">
-          <q-btn label="Save" type="submit" color="primary" unelevated rounded no-caps @click="editWorkflowFunction"/>
+          <q-btn
+            label="Save"
+            type="submit"
+            color="primary"
+            unelevated
+            rounded
+            no-caps
+            @click="editWorkflowFunction"
+          />
           <q-btn flat rounded no-caps label="Close" color="primary" v-close-popup />
         </q-card-actions>
       </q-card>
@@ -362,12 +397,20 @@
             <span class="text-negative text-weight-bold">{{ currentWorkflow.name }}</span>?
           </div>
           <div class="q-mt-sm text-caption text-grey-5">
-            This will permanently remove all associated nodes, data, and connections. This action is irreversible.
+            This will permanently remove all associated nodes, data, and connections.
+            This action is irreversible.
           </div>
         </q-card-section>
 
         <q-card-actions align="right">
-          <q-btn label="Delete" color="negative" unelevated rounded no-caps @click="deleteWorkflowFunction" />
+          <q-btn
+            label="Delete"
+            color="negative"
+            unelevated
+            rounded
+            no-caps
+            @click="deleteWorkflowFunction"
+          />
           <q-btn flat rounded no-caps label="Cancel" color="primary" v-close-popup />
         </q-card-actions>
       </q-card>
@@ -378,7 +421,7 @@
 
 <script setup>
 import { ref, computed } from 'vue';
-import { useQuasar } from 'quasar';
+import { useQuasar, Platform } from 'quasar';
 import { useEditorStore } from '../../../stores/editor-store';
 import { useAuthStore } from '../../../stores/auth-store';
 
@@ -386,6 +429,10 @@ const authStore = useAuthStore();
 const editorStore = useEditorStore();
 const $q = useQuasar();
 const isMobile = computed(() => $q.screen.lt.md);
+
+function reloadApp() {
+  window.location.reload();
+}
 const filter = ref('');
 const newWorkflow = ref({
   name: '',
@@ -492,7 +539,6 @@ async function editWorkflowFunction() {
 
     showEditWorkflow.value = false;
   } catch (err) {
-    console.log(err);
     if (err.response.data.detail) {
       $q.notify({
         type: 'negative',
@@ -521,7 +567,6 @@ async function deleteWorkflowFunction() {
 
     showDeleteWorkflow.value = false;
   } catch (err) {
-    console.log(err);
     if (err.response.data.detail) {
       $q.notify({
         type: 'negative',

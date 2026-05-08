@@ -2,18 +2,18 @@
   <q-page class="q-pa-md blog-surface">
     <div class="container q-mx-auto" style="max-width: 1200px">
       <div
-        v-if="!blogStore.loading && !blogStore.error && latestPost"
+        v-if="!blogStore.loading && !blogStore.error && featuredPost"
         class="latest-hero q-mb-lg"
       >
         <q-card flat bordered class="latest-hero__card">
           <router-link
             class="latest-hero__mediaLink"
-            :to="{ name: 'blog-post', params: { slug: latestPost.slug } }"
+            :to="{ name: 'blog-post', params: { slug: featuredPost.slug } }"
           >
             <q-img
-              v-if="latestPost.featured_image_url"
-              :src="latestPost.featured_image_url"
-              :alt="latestPost.title"
+              v-if="featuredPost.featured_image_url"
+              :src="featuredPost.featured_image_url"
+              :alt="featuredPost.title"
               :ratio="16 / 9"
               class="latest-hero__img"
               loading="lazy"
@@ -24,19 +24,19 @@
           </router-link>
 
           <q-card-section class="q-pb-none">
-            <div class="latest-hero__kicker">Latest</div>
+            <div class="latest-hero__kicker">Featured</div>
             <router-link
               class="latest-hero__titleLink"
-              :to="{ name: 'blog-post', params: { slug: latestPost.slug } }"
+              :to="{ name: 'blog-post', params: { slug: featuredPost.slug } }"
             >
               <div class="latest-hero__title">
-                {{ latestPost.title }}
+                {{ featuredPost.title }}
               </div>
             </router-link>
           </q-card-section>
 
-          <q-card-section v-if="latestPost.excerpt" class="q-pt-sm">
-            <div class="latest-hero__excerpt" v-html="latestPost.excerpt" />
+          <q-card-section v-if="featuredPost.excerpt" class="q-pt-sm">
+            <div class="latest-hero__excerpt" v-html="featuredPost.excerpt" />
           </q-card-section>
 
           <q-card-actions align="right" class="q-pt-none">
@@ -44,8 +44,8 @@
               unelevated
               rounded
               color="primary"
-              :to="{ name: 'blog-post', params: { slug: latestPost.slug } }"
-              label="Read the latest"
+              :to="{ name: 'blog-post', params: { slug: featuredPost.slug } }"
+              label="Read article"
               icon-right="arrow_forward"
             />
           </q-card-actions>
@@ -93,12 +93,12 @@
       </div>
 
       <!-- Categories Sidebar (Optional) -->
-      <div v-if="blogStore.categories.length > 0" class="q-mt-xl">
+      <div v-if="visibleCategories.length > 0" class="q-mt-xl">
         <q-separator class="q-mb-md" />
         <div class="text-h6 q-mb-md">Categories</div>
         <div class="row q-col-gutter-sm">
           <div
-            v-for="category in blogStore.categories"
+            v-for="category in visibleCategories"
             :key="category.id"
             class="col-auto"
           >
@@ -125,12 +125,15 @@
 </template>
 
 <script setup>
-import { onMounted, computed } from 'vue';
+import { onMounted, computed, ref } from 'vue';
 import { useMeta } from 'quasar';
 import { useBlogStore } from '../../stores/blog-store';
 import PostCard from '../../components/Blog/PostCard.vue';
 
 const blogStore = useBlogStore();
+
+/** Picked once per successful load so the hero does not reshuffle on re-renders */
+const featuredPost = ref(null);
 
 useMeta({
   title: 'Blog | Ruzivoflow',
@@ -140,11 +143,26 @@ useMeta({
 });
 
 const displayedPosts = computed(() => blogStore.posts || []);
-const latestPost = computed(() => (displayedPosts.value?.length ? displayedPosts.value[0] : null));
+
+const HIDDEN_CATEGORY_SLUGS = new Set(['our-products']);
+const visibleCategories = computed(() => (blogStore.categories || []).filter(
+  (c) => !HIDDEN_CATEGORY_SLUGS.has(c.slug),
+));
+
+const pickFeaturedPost = (posts) => {
+  if (!posts?.length) {
+    featuredPost.value = null;
+    return;
+  }
+  const idx = Math.floor(Math.random() * posts.length);
+  featuredPost.value = posts[idx];
+};
 
 const loadPosts = async () => {
+  featuredPost.value = null;
   try {
     await blogStore.fetchPosts();
+    pickFeaturedPost(blogStore.posts || []);
   } catch (error) {
     // errors are exposed via blogStore.error and rendered in the UI
   }

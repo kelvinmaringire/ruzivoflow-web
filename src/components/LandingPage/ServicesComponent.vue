@@ -9,7 +9,8 @@
       </p>
     </div>
 
-    <div class="row q-col-gutter-lg justify-center" v-if="homepage.services && homepage.services.length">
+    <div class="row q-col-gutter-lg justify-center"
+    v-if="homepage.services && homepage.services.length">
       <div
         class="col-12 col-sm-6 col-md-4"
         v-for="service in homepage.services"

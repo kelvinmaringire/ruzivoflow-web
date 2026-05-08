@@ -10,9 +10,10 @@
 
 /* eslint func-names: 0 */
 /* eslint global-require: 0 */
+const path = require('path');
 const { configure } = require('quasar/wrappers');
 
-module.exports = configure((/* ctx */) => ({
+module.exports = configure((ctx) => ({
   // https://v2.quasar.dev/quasar-cli-vite/prefetch-feature
   // preFetch: true,
 
@@ -20,8 +21,8 @@ module.exports = configure((/* ctx */) => ({
   // --> boot files are part of "main.js"
   // https://v2.quasar.dev/quasar-cli-vite/boot-files
   boot: [
-
     'axios',
+    'electron-menu',
   ],
 
   // https://v2.quasar.dev/quasar-cli-vite/quasar-config-js#css
@@ -46,8 +47,18 @@ module.exports = configure((/* ctx */) => ({
   // Full list of options: https://v2.quasar.dev/quasar-cli-vite/quasar-config-js#build
   build: {
     target: {
-      browser: ['es2019', 'edge88', 'firefox78', 'chrome87', 'safari13.1'],
+      // Electron ships a current Chromium; Monaco editor CSS uses nesting that esbuild
+      // warns on when the target is chrome87-era (see `quasar build -m electron`).
+      browser: ctx.modeName === 'electron'
+        ? ['es2020', 'edge112', 'firefox115', 'chrome112', 'safari16.4']
+        : ['es2019', 'edge88', 'firefox78', 'chrome87', 'safari13.1'],
       node: 'node20',
+    },
+
+    extendViteConf(viteConf) {
+      if (ctx.modeName === 'electron') {
+        viteConf.build.chunkSizeWarningLimit = 1400;
+      }
     },
 
     vueRouterMode: 'history', // available values: 'hash', 'history'
@@ -66,13 +77,13 @@ module.exports = configure((/* ctx */) => ({
     // polyfillModulePreload: true,
     // distDir
 
-    // extendViteConf (viteConf) {},
     // viteVuePluginOptions: {},
 
     vitePlugins: [
       ['vite-plugin-checker', {
         eslint: {
-          lintCommand: 'eslint "./**/*.{js,mjs,cjs}"',
+          // Same as `yarn lint` — avoids heavy globs that can exhaust the checker worker heap.
+          lintCommand: 'eslint --ext .js,.vue ./',
         },
       }, { server: false }],
     ],
@@ -180,25 +191,38 @@ module.exports = configure((/* ctx */) => ({
     // specify the debugging port to use for the Electron app when running in development mode
     inspectPort: 5858,
 
-    bundler: 'packager', // 'packager' or 'builder'
-
-    packager: {
-      // https://github.com/electron-userland/electron-packager/blob/master/docs/api.md#options
-
-      // OS X / Mac App Store
-      // appBundleId: '',
-      // appCategoryType: '',
-      // osxSign: '',
-      // protocol: 'myapp://path',
-
-      // Windows only
-      // win32metadata: { ... }
-    },
+    bundler: 'builder', // 'packager' or 'builder'
 
     builder: {
       // https://www.electron.build/configuration/configuration
 
-      appId: 'thedatamine.io',
+      appId: 'com.ruzivoflow.app',
+      productName: 'Ruzivoflow',
+      icon: path.join(__dirname, 'src/assets/logo/favicon.png'),
+
+      // Unsigned Windows: skip rcedit/sign so app-builder does not download winCodeSign.
+      // Without symlink privileges, extracting that cache fails (electron-builder issue #8149).
+      // Set true again when code-signing or after Developer Mode / admin / pre-seeded cache.
+      win: {
+        signAndEditExecutable: false,
+
+        target: [
+          {
+            target: 'nsis',
+            arch: ['x64'],
+          },
+          {
+            target: 'portable',
+            arch: ['x64'],
+          },
+        ],
+      },
+
+      nsis: {
+        oneClick: true,
+        perMachine: false,
+        allowToChangeInstallationDirectory: false,
+      },
     },
   },
 

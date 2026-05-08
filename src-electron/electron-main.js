@@ -1,4 +1,7 @@
-import { app, BrowserWindow } from 'electron';
+import {
+  app, BrowserWindow, Menu,
+} from 'electron';
+import fs from 'fs';
 import path from 'path';
 import os from 'os';
 
@@ -7,12 +10,140 @@ const platform = process.platform || os.platform();
 
 let mainWindow;
 
+function windowIconPath() {
+  const nextToMain = path.resolve(__dirname, 'icons/icon.png');
+  if (fs.existsSync(nextToMain)) {
+    return nextToMain;
+  }
+  // Quasar dev serves main from .quasar/electron/ without copying icons there
+  return path.resolve(process.cwd(), 'src/assets/logo/favicon.png');
+}
+
+function sendToRenderer(channel, payload) {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send(channel, payload);
+  }
+}
+
+function buildApplicationMenu() {
+  const isMac = process.platform === 'darwin';
+
+  const navigateSubmenu = [
+    {
+      label: 'Workflows',
+      click: () => sendToRenderer('ruzivo:navigate', 'workflows'),
+    },
+    {
+      label: 'Documents',
+      click: () => sendToRenderer('ruzivo:navigate', 'documents'),
+    },
+    {
+      label: 'Knowledge',
+      click: () => sendToRenderer('ruzivo:navigate', 'knowledgebase'),
+    },
+    {
+      label: 'Profile',
+      click: () => sendToRenderer('ruzivo:navigate', 'profile'),
+    },
+  ];
+
+  /** @type {import('electron').MenuItemConstructorOptions[]} */
+  const template = [
+    ...(isMac
+      ? [{
+        label: app.name,
+        submenu: [
+          { role: 'about' },
+          { type: 'separator' },
+          { role: 'services' },
+          { type: 'separator' },
+          { role: 'hide' },
+          { role: 'hideOthers' },
+          { role: 'unhide' },
+          { type: 'separator' },
+          { role: 'quit' },
+        ],
+      }]
+      : []),
+    {
+      label: 'File',
+      submenu: [
+        {
+          label: 'Log out',
+          click: () => sendToRenderer('ruzivo:menu', { action: 'logout' }),
+        },
+        { type: 'separator' },
+        {
+          label: 'Reload app',
+          accelerator: 'F5',
+          click: () => sendToRenderer('ruzivo:menu', { action: 'reload' }),
+        },
+        ...(!isMac
+          ? [
+            { type: 'separator' },
+            { role: 'quit' },
+          ]
+          : []),
+      ],
+    },
+    {
+      label: 'Navigate',
+      submenu: navigateSubmenu,
+    },
+    {
+      label: 'Edit',
+      submenu: [
+        { role: 'undo' },
+        { role: 'redo' },
+        { type: 'separator' },
+        { role: 'cut' },
+        { role: 'copy' },
+        { role: 'paste' },
+        ...(isMac
+          ? [
+            { role: 'pasteAndMatchStyle' },
+            { role: 'delete' },
+            { role: 'selectAll' },
+          ]
+          : [
+            { role: 'delete' },
+            { type: 'separator' },
+            { role: 'selectAll' },
+          ]),
+      ],
+    },
+    {
+      label: 'View',
+      submenu: [
+        { role: 'reload' },
+        { role: 'forceReload' },
+        { role: 'toggleDevTools' },
+        { type: 'separator' },
+        { role: 'resetZoom' },
+        { role: 'zoomIn' },
+        { role: 'zoomOut' },
+        { type: 'separator' },
+        { role: 'togglefullscreen' },
+      ],
+    },
+    {
+      label: 'Window',
+      submenu: [
+        { role: 'minimize' },
+        { role: 'close' },
+      ],
+    },
+  ];
+
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+}
+
 function createWindow() {
   /**
    * Initial window options
    */
   mainWindow = new BrowserWindow({
-    icon: path.resolve(__dirname, 'icons/icon.png'), // tray icon
+    icon: windowIconPath(),
     width: 1000,
     height: 600,
     useContentSize: true,
@@ -38,6 +169,8 @@ function createWindow() {
   mainWindow.on('closed', () => {
     mainWindow = null;
   });
+
+  buildApplicationMenu();
 }
 
 app.whenReady().then(createWindow);

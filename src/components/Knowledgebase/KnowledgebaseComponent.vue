@@ -304,14 +304,7 @@
       </q-card>
     </section>
 
-    <!-- Desktop detail column -->
-    <section v-if="selectedDetail && $q.screen.gt.sm" class="q-mt-lg" aria-live="polite">
-      <q-card flat bordered class="kb-card kb-detail-card">
-        <NodeDetailPanel :detail="selectedDetail" @close="clearSelection" />
-      </q-card>
-    </section>
-
-    <!-- Mobile / small: dialog -->
+    <!-- Node documentation (dialog for all breakpoints) -->
     <q-dialog
       v-model="detailDialog"
       :position="$q.screen.gt.xs ? 'right' : 'bottom'"
@@ -418,13 +411,7 @@ const selectedDetail = computed(() => {
 
 function selectNode(n) {
   selectedId.value = n.id;
-  if ($q.screen.lt.md) {
-    detailDialog.value = true;
-  }
-}
-
-function clearSelection() {
-  selectedId.value = null;
+  detailDialog.value = true;
 }
 
 function scrollToCatalog() {
@@ -432,7 +419,7 @@ function scrollToCatalog() {
 }
 
 watch(detailDialog, (open) => {
-  if (!open && $q.screen.lt.md) {
+  if (!open) {
     selectedId.value = null;
   }
 });
@@ -555,13 +542,9 @@ watch(detailDialog, (open) => {
   overflow: hidden;
 }
 
-.kb-detail-card {
-  border-radius: 18px;
-}
-
 .kb-dialog-card {
   width: 100%;
-  max-width: 440px;
+  max-width: min(94vw, 720px);
   border-radius: 18px 0 0 18px;
   background: rgba(11, 15, 23, 0.96);
   border: 1px solid rgba(255, 255, 255, 0.08);

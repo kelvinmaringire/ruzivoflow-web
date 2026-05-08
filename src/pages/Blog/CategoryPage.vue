@@ -75,13 +75,16 @@
 
 <script setup>
 import { onMounted, computed, watch } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { useMeta } from 'quasar';
 import { useBlogStore } from '../../stores/blog-store';
 import PostCard from '../../components/Blog/PostCard.vue';
 
 const route = useRoute();
+const router = useRouter();
 const blogStore = useBlogStore();
+
+const REMOVED_CATEGORY_SLUG = 'our-products';
 
 const category = computed(() => {
   const categorySlug = route.params.slug;
@@ -104,6 +107,10 @@ useMeta(() => ({
 
 const loadPosts = async () => {
   const { slug } = route.params;
+  if (slug === REMOVED_CATEGORY_SLUG) {
+    await router.replace({ name: 'blog-index' });
+    return;
+  }
   if (slug) {
     try {
       await blogStore.fetchPostsByCategory(slug);

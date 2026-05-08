@@ -118,6 +118,7 @@
     @delete="handleDelete"
   />
   <NodeInfoDialog
+    v-if="nodeInfoDialogShellMounted"
     v-model="nodeInfoDialog"
     :nodeItem="nodeItemInfo"
   />
@@ -127,7 +128,7 @@
 
 <script setup>
 import {
-  ref, computed, onMounted, nextTick,
+  ref, computed, onMounted, nextTick, watch, defineAsyncComponent,
 } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useQuasar } from 'quasar';
@@ -135,9 +136,12 @@ import {
   EVENT_DRAG_STOP, EVENT_CONNECTION, EVENT_CONNECTION_DETACHED, newInstance,
 } from '@jsplumb/browser-ui';
 import NodeContextMenu from 'src/components/Editor/NodeContextMenu.vue';
-import NodeInfoDialog from 'src/components/Editor/NodeInfoDialog.vue';
 import { useEditorStore } from '../../../stores/editor-store';
 import { api } from '../../../boot/axios';
+
+const NodeInfoDialog = defineAsyncComponent(
+  () => import('src/components/Editor/NodeInfoDialog.vue'),
+);
 
 const editorStore = useEditorStore();
 const $q = useQuasar();
@@ -148,6 +152,11 @@ const contextMenuNodeItem = ref({});
 
 const nodeInfoDialog = ref(false);
 const nodeItemInfo = ref({});
+/** Mount node panel after first open; keeps Monaco out of initial editor bundle. */
+const nodeInfoDialogShellMounted = ref(false);
+watch(nodeInfoDialog, (open) => {
+  if (open) nodeInfoDialogShellMounted.value = true;
+});
 const isCanvasDragOver = ref(false);
 const dragDepth = ref(0);
 
@@ -186,7 +195,11 @@ function addEndpointsToNode(nodeElement, type) {
       js.addEndpoint(nodeElement, { anchor: 'Left', target: true });
       break;
     default:
-      alert('Something is wrong with the node, please contact the dev team');
+      $q.notify({
+        type: 'negative',
+        message: 'Something is wrong with this node. Please contact the dev team.',
+        position: 'top',
+      });
   }
 }
 
@@ -259,8 +272,12 @@ onMounted(async () => {
           .then((response) => {
             editorStore.editNodeItem(response.data);
           })
-          .catch((err) => {
-            console.error('Error saving position:', err);
+          .catch(() => {
+            $q.notify({
+              type: 'warning',
+              message: 'Could not save node position.',
+              position: 'top',
+            });
           });
       }
     });
@@ -339,7 +356,12 @@ async function onDrop(event) {
     const nod = document.getElementById(nodeItem.html_id);
     addEndpointsToNode(nod, nodeItem.type);
   } catch (err) {
-    console.log(err);
+    $q.notify({
+      type: 'negative',
+      message: 'Could not add node.',
+      caption: err?.response?.data?.detail || err?.message || undefined,
+      position: 'top',
+    });
   }
 }
 function onNodeDoubleClick(nodeItem) {
@@ -350,8 +372,8 @@ function onNodeRightClick(evt, nodeItem) {
   contextMenuNodeItem.value = nodeItem;
   contextMenu.value = true;
 }
-function handleRename(item) {
-  console.log('Rename clicked:', item);
+function handleRename() {
+  // Reserved for future rename flow
 }
 
 async function handleDelete(item) {

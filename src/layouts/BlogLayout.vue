@@ -4,7 +4,7 @@
     <q-header class="main-header" :class="{ 'main-header--solid': headerSolid }">
       <q-toolbar>
         <q-toolbar-title>
-          <router-link class="logo-link" :to="{ name: 'homepage' }">
+          <router-link class="logo-link" :to="publicHomeRoute">
             <q-img style="width: 300px" src="../assets/logo/logo.png"></q-img>
           </router-link>
         </q-toolbar-title>
@@ -16,7 +16,7 @@
             rounded
             label="Home"
             class="q-mr-sm nav-btn"
-            :to="{ name: 'homepage' }"
+            :to="publicHomeRoute"
             active-class="nav-active"
           />
 
@@ -55,15 +55,6 @@
             class="q-mr-sm nav-btn"
             :to="{ name: 'blog-category', params: { slug: 'devops-cloud-computing' } }"
             :class="{ 'nav-active': isCategoryActive('devops-cloud-computing') }"
-          />
-
-          <q-btn
-            flat
-            rounded
-            label="Our Products"
-            class="q-mr-sm nav-btn"
-            :to="{ name: 'blog-category', params: { slug: 'our-products' } }"
-            :class="{ 'nav-active': isCategoryActive('our-products') }"
           />
 
           <q-btn
@@ -113,7 +104,7 @@
     <q-drawer v-model="leftDrawerOpen" :width="280" bordered class="app-drawer">
 
       <q-toolbar-title>
-        <router-link class="logo-link" :to="{ name: 'homepage' }">
+        <router-link class="logo-link" :to="publicHomeRoute">
           <q-img style="width: 200px" src="../assets/logo/logo.png"></q-img>
         </router-link>
       </q-toolbar-title>
@@ -125,7 +116,7 @@
         <q-item
           clickable
           v-ripple
-          :to="{ name: 'homepage' }"
+          :to="publicHomeRoute"
           class="drawer-item"
           active-class="drawer-active"
           @click="leftDrawerOpen = false"
@@ -207,23 +198,6 @@
             <q-item-label>DevOps</q-item-label>
           </q-item-section>
         </q-item>
-
-        <q-item
-          clickable
-          v-ripple
-          :to="{ name: 'blog-category', params: { slug: 'our-products' } }"
-          class="drawer-item"
-          :active="isCategoryActive('our-products')"
-          active-class="drawer-active"
-          @click="leftDrawerOpen = false"
-        >
-          <q-item-section avatar>
-            <q-icon name="apps" />
-          </q-item-section>
-          <q-item-section>
-            <q-item-label>Our Products</q-item-label>
-          </q-item-section>
-        </q-item>
       </q-list>
 
       <q-separator />
@@ -278,11 +252,14 @@ import {
 } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { storeToRefs } from 'pinia';
+import { Platform } from 'quasar';
 import { useAuthStore } from '../stores/auth-store';
 import AppFooter from '../components/LandingPage/AppFooter.vue';
 
 const authStore = useAuthStore();
 const { isAuthenticated } = storeToRefs(authStore);
+
+const publicHomeRoute = computed(() => (Platform.is.electron ? { name: 'login' } : { name: 'homepage' }));
 
 // Define reactive variable for left drawer state
 const leftDrawerOpen = ref(false);
