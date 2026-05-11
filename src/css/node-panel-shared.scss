@@ -1,0 +1,338 @@
+/**
+ * Node editor panel theme — matches `pages/Dashboard/Editor/NodeEditor.vue`.
+ *
+ * Import from an editor SFC (wrap root with class `editor-node-panel`):
+ *   @import '../../../css/node-panel-shared.scss';
+ * Paths above work from `components/Editor/DataManipulation/` and
+ * `components/Editor/MiscellaneousData/`. From `components/Editor/`:
+ *   @import '../../css/node-panel-shared.scss';
+ */
+
+// -----------------------------------------------------------------------------
+// Tokens
+// -----------------------------------------------------------------------------
+
+$enp-canvas: #0f172a;
+$enp-text: #e2e8f0;
+$enp-text-bright: #e5e7eb;
+$enp-text-heading: #f1f5f9;
+$enp-code: #cbd5e1;
+$enp-muted: rgba(203, 213, 225, 0.72);
+$enp-accent: #38bdf8;
+$enp-accent-soft: rgba(56, 189, 248, 0.12);
+$enp-accent-dashed: rgba(125, 211, 252, 0.4);
+$enp-icon-muted: rgba(148, 163, 184, 0.9);
+$enp-border: rgba(147, 197, 253, 0.22);
+$enp-border-soft: rgba(148, 163, 184, 0.16);
+$enp-border-fine: rgba(148, 163, 184, 0.12);
+$enp-border-cell: rgba(148, 163, 184, 0.2);
+$enp-border-nested: rgba(148, 163, 184, 0.14);
+$enp-border-chip: rgba(148, 163, 184, 0.22);
+
+$enp-deep-22: rgba(2, 6, 23, 0.22);
+$enp-deep-35: rgba(2, 6, 23, 0.35);
+$enp-deep-38: rgba(2, 6, 23, 0.38);
+$enp-deep-40: rgba(2, 6, 23, 0.4);
+$enp-deep-45: rgba(2, 6, 23, 0.45);
+$enp-deep-50: rgba(2, 6, 23, 0.5);
+$enp-deep-55: rgba(2, 6, 23, 0.55);
+
+$enp-slate-32: rgba(30, 41, 59, 0.32);
+$enp-slate-45: rgba(15, 23, 42, 0.45);
+$enp-slate-55: rgba(15, 23, 42, 0.55);
+$enp-slate-58: rgba(15, 23, 42, 0.58);
+$enp-slate-60: rgba(15, 23, 42, 0.6);
+$enp-slate-92: rgba(15, 23, 42, 0.92);
+$enp-slate-98: rgba(15, 23, 42, 0.98);
+$enp-slate-head: rgba(30, 41, 59, 0.95);
+
+$enp-shadow-drop: rgba(2, 6, 23, 0.2);
+$enp-shadow-dialog: rgba(2, 6, 23, 0.55);
+$enp-inset-line: rgba(15, 23, 42, 0.55);
+
+$enp-radius: 14px;
+$enp-radius-sm: 10px;
+$enp-radius-dialog: 16px;
+$enp-radius-nested: 12px;
+
+// Consistent “medium” panel height in NodeInfoDialog (empty or full)
+$enp-panel-min: min(440px, 58vh);
+
+// -----------------------------------------------------------------------------
+// Panel shell (wrapper on node config content)
+// -----------------------------------------------------------------------------
+
+.editor-node-panel {
+  --enp-surface: #{$enp-slate-92};
+  --enp-surface-2: #{$enp-deep-50};
+  --enp-border: #{$enp-border};
+  --enp-border-soft: #{$enp-border-soft};
+  --enp-text: #{$enp-text};
+  --enp-text-muted: #{$enp-muted};
+  --enp-accent: #{$enp-accent};
+  --enp-accent-soft: #{$enp-accent-soft};
+  --enp-radius: #{$enp-radius};
+  --enp-radius-sm: #{$enp-radius-sm};
+
+  // Fill NodeInfoDialog body (flex parent) and scroll when content is tall
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: $enp-panel-min;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+
+  padding: 12px;
+  color: var(--enp-text);
+  border-radius: var(--enp-radius);
+  border: 1px solid var(--enp-border-soft);
+  background: linear-gradient(160deg, $enp-slate-58 0%, rgba(15, 23, 42, 0.32) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 8px 28px $enp-shadow-drop;
+
+  // --- Quasar: fields ---
+  :deep(.q-field--filled .q-field__control) {
+    background: var(--enp-surface-2);
+    border-radius: var(--enp-radius-sm);
+    border: 1px solid $enp-border-fine;
+  }
+
+  :deep(.q-field--filled .q-field__control:before) {
+    border: none;
+  }
+
+  :deep(.q-field__native),
+  :deep(.q-field__input) {
+    color: var(--enp-text);
+  }
+
+  :deep(.q-field__label) {
+    color: var(--enp-text-muted);
+  }
+
+  :deep(.q-icon) {
+    color: $enp-icon-muted;
+  }
+
+  :deep(.q-chip) {
+    border-radius: 999px;
+  }
+
+  // --- Quasar: expansion / cards / buttons ---
+  :deep(.q-expansion-item) {
+    border-radius: var(--enp-radius-sm);
+    border: 1px solid var(--enp-border-soft);
+    background: $enp-deep-38;
+    overflow: hidden;
+  }
+
+  :deep(.q-expansion-item__container > .q-item) {
+    background: $enp-deep-22;
+    color: var(--enp-text);
+  }
+
+  :deep(.q-expansion-item__container > .q-item:hover) {
+    background: var(--enp-accent-soft);
+  }
+
+  :deep(.q-expansion-item__content) {
+    background: $enp-slate-45;
+  }
+
+  :deep(.q-card) {
+    background: $enp-slate-55;
+    border: 1px solid var(--enp-border-soft);
+    border-radius: var(--enp-radius-sm);
+  }
+
+  :deep(.q-btn.q-btn--rectangle:not(.q-btn--round)) {
+    border-radius: var(--enp-radius-sm);
+  }
+
+  :deep(.q-btn.bg-primary) {
+    background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 100%) !important;
+  }
+
+  :deep(.q-btn.bg-positive) {
+    background: linear-gradient(180deg, #34d399 0%, #059669 100%) !important;
+  }
+
+  :deep(.q-btn--flat.text-primary) {
+    color: var(--enp-accent) !important;
+  }
+
+  // --- Read* file metadata chips ---
+  .file-metadata {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+
+    :deep(.q-chip) {
+      background: $enp-deep-55 !important;
+      border: 1px solid $enp-border-chip;
+      color: var(--enp-text) !important;
+    }
+  }
+
+  // --- Data preview table ---
+  .table-container {
+    overflow-x: auto;
+    max-width: 100%;
+    margin-top: 8px;
+    border-radius: var(--enp-radius-sm);
+    border: 1px solid var(--enp-border);
+    background: $enp-canvas;
+    color: var(--enp-text);
+    box-shadow: inset 0 0 0 1px $enp-inset-line;
+  }
+
+  .table-container :deep(table) {
+    width: 100%;
+    border-collapse: collapse;
+    background: $enp-canvas;
+    color: var(--enp-text);
+  }
+
+  .table-container :deep(th),
+  .table-container :deep(td) {
+    padding: 8px 12px;
+    border: 1px solid $enp-border-cell;
+  }
+
+  .table-container :deep(thead) {
+    background: $enp-slate-head;
+    color: $enp-text-heading;
+  }
+
+  .table-container :deep(tr:nth-child(even)) {
+    background: $enp-slate-32;
+  }
+
+  // --- Stats list ---
+  .stats-container :deep(.q-list) {
+    border-radius: var(--enp-radius-sm);
+    border: 1px solid var(--enp-border-soft);
+    background: $enp-deep-38;
+  }
+
+  .stats-container :deep(.q-item) {
+    color: var(--enp-text);
+  }
+
+  .stats-container :deep(.q-item-label--caption) {
+    color: var(--enp-text-muted);
+  }
+
+  // --- Empty state (e.g. Select Columns, unknown node) ---
+  .editor-node-empty {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    min-height: min(260px, 36vh);
+    border-radius: var(--enp-radius-sm);
+    border: 1px dashed $enp-accent-dashed;
+    background: $enp-deep-35;
+    color: var(--enp-text-muted);
+
+    .q-icon {
+      color: rgba(56, 189, 248, 0.65);
+    }
+  }
+
+  // --- Inline “no data yet” (below forms; grows to balance layout) ---
+  .editor-node-placeholder {
+    flex: 1 1 auto;
+    min-height: min(200px, 28vh);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    border-radius: var(--enp-radius-sm);
+    border: 1px dashed $enp-accent-dashed;
+    background: $enp-deep-35;
+    color: var(--enp-text-muted);
+    padding: 20px 16px;
+
+    .q-icon {
+      color: rgba(56, 189, 248, 0.65);
+    }
+  }
+
+  // --- Get API response viewer ---
+  .response-body-container {
+    background: $enp-canvas;
+    border: 1px solid var(--enp-border);
+    border-radius: var(--enp-radius-sm);
+    padding: 12px;
+    max-height: 500px;
+    overflow: auto;
+  }
+
+  .response-body-pretty,
+  .response-body-raw {
+    margin: 0;
+    color: $enp-code;
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 12px;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+  }
+
+  .response-status-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+}
+
+// -----------------------------------------------------------------------------
+// File-picker dialog shell (ReadCSV / ReadExcel / ReadJSON)
+// -----------------------------------------------------------------------------
+
+.editor-node-dialog-card {
+  border-radius: $enp-radius-dialog !important;
+  border: 1px solid $enp-border !important;
+  background: linear-gradient(165deg, $enp-slate-98 0%, $enp-slate-92 100%) !important;
+  box-shadow: 0 24px 48px $enp-shadow-dialog !important;
+}
+
+.editor-node-dialog-card :deep(.text-h6) {
+  color: $enp-text-bright;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.editor-node-dialog-card :deep(.text-subtitle2) {
+  color: rgba(226, 232, 240, 0.85);
+  font-weight: 600;
+}
+
+.editor-node-dialog-card :deep(.q-card) {
+  background: $enp-deep-40 !important;
+  border: 1px solid $enp-border-nested !important;
+  border-radius: $enp-radius-nested !important;
+}
+
+.editor-node-dialog-card :deep(.q-list) {
+  background: $enp-slate-45;
+  border-radius: $enp-radius-nested;
+}
+
+.editor-node-dialog-card :deep(.q-item) {
+  color: $enp-text;
+}
+
+.editor-node-dialog-card :deep(.q-item:hover) {
+  background: $enp-accent-soft;
+}
+
+.editor-node-dialog-card :deep(.q-item.q-item--active) {
+  background: rgba(56, 189, 248, 0.18) !important;
+}

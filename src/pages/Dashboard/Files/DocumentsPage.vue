@@ -239,12 +239,15 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue';
-import { useQuasar, date } from 'quasar';
+import { useQuasar, date, useMeta } from 'quasar';
 import { useAuthStore } from '../../../stores/auth-store';
 import { useContentapiStore } from '../../../stores/contentapi-store';
 import { api } from '../../../boot/axios';
 
 const $q = useQuasar();
+
+useMeta({ title: 'Documents' });
+
 const authStore = useAuthStore();
 const contentapiStore = useContentapiStore();
 

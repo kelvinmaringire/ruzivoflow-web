@@ -182,8 +182,11 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
 import { storeToRefs } from 'pinia';
+import { useMeta } from 'quasar';
 import { useAuthStore } from 'src/stores/auth-store';
 import { useEditorStore } from 'src/stores/editor-store';
+
+useMeta({ title: 'Dashboard' });
 
 const authStore = useAuthStore();
 const editorStore = useEditorStore();

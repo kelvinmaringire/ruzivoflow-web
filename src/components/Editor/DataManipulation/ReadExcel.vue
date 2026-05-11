@@ -1,5 +1,5 @@
 <template>
-  <div class="read-excel-container">
+  <div class="editor-node-panel read-excel-container">
     <!-- Compact File Picker Section -->
     <div class="row items-center q-gutter-sm q-mb-sm">
       <q-input
@@ -73,7 +73,7 @@
 
     <!-- File Picker Dialog -->
     <q-dialog v-model="showFileDialog" maximized>
-      <q-card dark class="file-picker-dialog">
+      <q-card dark class="file-picker-dialog editor-node-dialog-card">
         <q-card-section class="row items-center q-pb-none">
           <div class="text-h6">Select or Upload Excel File</div>
           <q-space />
@@ -196,6 +196,20 @@
           </q-item-section>
         </q-item>
       </q-list>
+    </div>
+
+    <div
+      v-if="!nodeItem?.response_data?.html_table && !nodeItem?.response_data?.stats"
+      class="editor-node-placeholder q-mt-md"
+    >
+      <q-icon
+        name="table_rows"
+        size="2.5em"
+        class="q-mb-sm"
+      />
+      <div class="text-body2">
+        Select an Excel file and send to load a preview and statistics here.
+      </div>
     </div>
   </div>
 </template>
@@ -408,59 +422,11 @@ onMounted(() => {
 });
 </script>
 
-<style scoped>
-.read-excel-container {
-  padding: 8px;
-}
-
-.file-metadata {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-
-.table-container {
-  overflow-x: auto;
-  max-width: 100%;
-  margin-top: 8px;
-  background-color: #273238;
-  color: white;
-  border-radius: 4px;
-}
-
-/* Style the table to match your dark theme */
-.table-container :deep(table) {
-  width: 100%;
-  border-collapse: collapse;
-  background-color: #273238;
-  color: white;
-}
-
-.table-container :deep(th),
-.table-container :deep(td) {
-  padding: 8px 12px;
-  border: 1px solid #465a65;
-}
-
-.table-container :deep(thead) {
-  background-color: #36474f;
-  color: white;
-}
-
-.table-container :deep(tr:nth-child(even)) {
-  background-color: #2e3a41;
-}
-
-.stats-container {
-  margin-top: 8px;
-}
+<style scoped lang="scss">
+@import '../../../css/node-panel-shared.scss';
 
 .file-picker-dialog {
   min-width: 600px;
   max-width: 800px;
-}
-
-.file-picker-dialog .q-card {
-  background-color: #2d2d2d;
 }
 </style>

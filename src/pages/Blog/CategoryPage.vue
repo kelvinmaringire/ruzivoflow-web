@@ -93,8 +93,8 @@ const category = computed(() => {
 
 useMeta(() => ({
   title: category.value
-    ? `${category.value.name} | Blog | Ruzivoflow`
-    : 'Category | Blog | Ruzivoflow',
+    ? `${category.value.name} · Blog`
+    : 'Blog category',
   meta: {
     description: {
       name: 'description',

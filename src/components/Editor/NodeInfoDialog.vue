@@ -6,8 +6,11 @@
     transition-show="slide-up"
     transition-hide="slide-down"
   >
-    <q-card class="bg-grey-9 text-white">
-      <q-bar class="bg-dark-page text-white">
+    <q-card
+      class="node-info-dialog"
+      :class="{ 'node-info-dialog--maximized': maximizedToggle }"
+    >
+      <q-bar class="node-info-dialog__bar">
         <q-space />
         <q-btn dense flat icon="minimize" @click="maximizedToggle = false"
         :disable="!maximizedToggle">
@@ -22,24 +25,53 @@
         </q-btn>
       </q-bar>
 
-      <q-card-section>
-        <div class="text-h6">{{ nodeItem.name }}</div>
+      <q-card-section class="node-info-dialog__head">
+        <div class="node-info-dialog__kicker">Configuration</div>
+        <div class="text-h6 node-info-dialog__title">{{ nodeItem.name }}</div>
       </q-card-section>
 
-      <component :is="getComponent()" :nodeItemId="nodeItem.id"/>
+      <q-card-section class="node-info-dialog__body">
+        <component
+          v-if="panelComponent"
+          :is="panelComponent"
+          :nodeItemId="nodeItem.id"
+        />
+        <div
+          v-else-if="nodeItem"
+          class="editor-node-panel node-info-dialog__unknown"
+        >
+          <div class="editor-node-empty text-center q-pa-xl">
+            <q-icon
+              name="extension_off"
+              size="3em"
+              class="q-mb-md"
+            />
+            <div class="text-body1">
+              No configuration panel is available for this node type
+              ({{ nodeItem.original_name || nodeItem.original_id || 'unknown' }}).
+            </div>
+          </div>
+        </div>
+      </q-card-section>
 
     </q-card>
   </q-dialog>
 </template>
 
 <script setup>
-import { defineProps, defineEmits, ref } from 'vue';
+import {
+  defineProps, defineEmits, ref, computed,
+} from 'vue';
 import ReadCSV from 'src/components/Editor/DataManipulation/ReadCSV.vue';
 import ReadExcel from 'src/components/Editor/DataManipulation/ReadExcel.vue';
 import ReadJSON from 'src/components/Editor/DataManipulation/ReadJSON.vue';
 import SelectColumns from 'src/components/Editor/DataManipulation/SelectColumns.vue';
+import Filter from 'src/components/Editor/DataManipulation/Filter.vue';
+import Aggregation from 'src/components/Editor/DataManipulation/Aggregation.vue';
+import Cleaning from 'src/components/Editor/DataManipulation/Cleaning.vue';
 import SaveFile from 'src/components/Editor/DataManipulation/SaveFile.vue';
-import API from 'src/components/Editor/DataManipulation/API.vue';
+import GetApi from 'src/components/Editor/DataManipulation/GetApi.vue';
+import RestAPI from 'src/components/Editor/MiscellaneousData/RestAPI.vue';
 import PythonCode from 'src/components/Editor/MiscellaneousData/PythonCode.vue';
 
 const props = defineProps({
@@ -56,10 +88,114 @@ const componentMap = {
   'Read CSV': ReadCSV,
   'Read Excel': ReadExcel,
   'Select Columns': SelectColumns,
+  Filter,
+  Aggregation,
+  Cleaning,
   'Save File': SaveFile,
-  API,
+  'Get API': GetApi,
+  'Rest API': RestAPI,
   'Python Code': PythonCode,
 };
 
-const getComponent = () => componentMap[props.nodeItem.original_name] || null;
+/** Backend may send snake_case or legacy labels; normalize to `componentMap` keys. */
+const PANEL_ALIASES = {
+  get_api: 'Get API',
+  API: 'Get API',
+  api: 'Get API',
+  rest_api: 'Rest API',
+  REST_API: 'Rest API',
+  filter: 'Filter',
+  aggregation: 'Aggregation',
+  cleaning: 'Cleaning',
+};
+
+function resolvePanelKey(raw) {
+  if (raw == null || raw === '') return null;
+  return PANEL_ALIASES[raw] ?? raw;
+}
+
+const panelComponent = computed(() => {
+  const item = props.nodeItem;
+  if (!item) return null;
+  const byName = resolvePanelKey(item.original_name) ?? item.original_name;
+  const byId = resolvePanelKey(item.original_id) ?? item.original_id;
+  return componentMap[byName] || componentMap[byId] || null;
+});
 </script>
+
+<style scoped lang="scss">
+@import '../../css/node-panel-shared.scss';
+
+.node-info-dialog {
+  width: 100%;
+  max-width: min(960px, 96vw);
+  max-height: min(90vh, 100dvh - 24px);
+  border-radius: $enp-radius-dialog;
+  border: 1px solid $enp-border;
+  background: linear-gradient(165deg, $enp-slate-98 0%, $enp-slate-92 100%);
+  box-shadow: 0 24px 48px $enp-shadow-dialog;
+  overflow: hidden;
+  color: $enp-text;
+  display: flex;
+  flex-direction: column;
+}
+
+.node-info-dialog--maximized {
+  max-width: none;
+  max-height: none;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  border-radius: 0;
+}
+
+.node-info-dialog__bar {
+  flex-shrink: 0;
+  border-bottom: 1px solid $enp-border-soft;
+  background: $enp-deep-38;
+  min-height: 40px;
+  color: $enp-text;
+}
+
+.node-info-dialog :deep(.node-info-dialog__bar .q-btn) {
+  color: rgba(226, 232, 240, 0.92);
+}
+
+.node-info-dialog :deep(.node-info-dialog__bar .q-btn:hover) {
+  color: $enp-accent;
+  background: $enp-accent-soft;
+}
+
+.node-info-dialog__head {
+  flex-shrink: 0;
+  padding-top: 16px;
+  padding-bottom: 8px;
+  background: rgba(2, 6, 23, 0.2);
+  border-bottom: 1px solid $enp-border-soft;
+}
+
+.node-info-dialog__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 8px 8px 12px;
+}
+
+.node-info-dialog__kicker {
+  font-size: 11px;
+  line-height: 1.2;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(226, 232, 240, 0.6);
+  margin-bottom: 6px;
+}
+
+.node-info-dialog__title {
+  color: $enp-text-bright;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.25;
+}
+</style>

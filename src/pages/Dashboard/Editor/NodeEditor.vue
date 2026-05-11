@@ -43,46 +43,49 @@
             <div class="workflow-title">{{ workflowNodeItems.name }}</div>
           </div>
         </div>
-        <q-list bordered class="rounded-borders bg-dark flowchart-demo node-library">
-          <q-expansion-item
-            group="somegroup"
-            :default-opened="index === 0"
-            expand-separator
-            :icon="cat.icon"
-            :label="cat.name"
-            :header-class="cat.header_class"
-            v-for="(cat, index) in editorStore.node_categories_chunk"
-            :key="cat.id"
-          >
-            <q-card>
-              <q-card-section>
-                <div
-                  v-for="(chunk, chunkIndex) in cat.chunk_nodes"
-                  :key="chunkIndex"
-                  class="row q-mb-lg"
-                >
-                  <div v-for="node in chunk" :key="node.id" class="col-3">
-                    <div
-                      v-if="node.show"
-                      :id="node.html_id"
-                      class="window jtk-node relative library-node"
-                      draggable="true"
-                      @dragstart="onDragStart($event)"
-                    >
-                      <img
-                        ondragstart="event.preventDefault();"
-                        draggable="false"
-                        class="node-icon"
-                        :src="node.icon_url"
-                      />
-                      <span class="node-title">{{ node.name }}</span>
+
+        <div class="node-library-shell flowchart-demo">
+          <q-list class="node-library" separator>
+            <q-expansion-item
+              group="somegroup"
+              :default-opened="index === 0"
+              expand-separator
+              :icon="cat.icon"
+              :label="cat.name"
+              :header-class="cat.header_class"
+              v-for="(cat, index) in editorStore.node_categories_chunk"
+              :key="cat.id"
+            >
+              <q-card flat class="node-library-card">
+                <q-card-section class="node-library-card__body q-pt-sm q-pb-md">
+                  <div
+                    v-for="(chunk, chunkIndex) in cat.chunk_nodes"
+                    :key="chunkIndex"
+                    class="row q-mb-md"
+                  >
+                    <div v-for="node in chunk" :key="node.id" class="col-3">
+                      <div
+                        v-if="node.show"
+                        :id="node.html_id"
+                        class="window jtk-node relative library-node"
+                        draggable="true"
+                        @dragstart="onDragStart($event)"
+                      >
+                        <img
+                          ondragstart="event.preventDefault();"
+                          draggable="false"
+                          class="node-icon"
+                          :src="node.icon_url"
+                        />
+                        <span class="node-title">{{ node.name }}</span>
+                      </div>
                     </div>
                   </div>
-                </div>
-              </q-card-section>
-            </q-card>
-          </q-expansion-item>
-        </q-list>
+                </q-card-section>
+              </q-card>
+            </q-expansion-item>
+          </q-list>
+        </div>
       </div>
       <div class="col-md-9 col-12">
         <div
@@ -131,7 +134,7 @@ import {
   ref, computed, onMounted, nextTick, watch, defineAsyncComponent,
 } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { useQuasar } from 'quasar';
+import { useQuasar, useMeta } from 'quasar';
 import {
   EVENT_DRAG_STOP, EVENT_CONNECTION, EVENT_CONNECTION_DETACHED, newInstance,
 } from '@jsplumb/browser-ui';
@@ -175,6 +178,10 @@ const workflowNodeItems = computed(() => {
 
   return workflow || null;
 });
+
+useMeta(() => ({
+  title: workflowNodeItems.value?.name || 'Node editor',
+}));
 
 const hasCanvasNodes = computed(() => {
   const items = workflowNodeItems.value?.node_items;
@@ -330,6 +337,8 @@ async function onDrop(event) {
   dragDepth.value = 0;
   const OriginalId = event.dataTransfer.getData('text');
   const node = editorStore.nodes.find((nod) => nod.html_id === OriginalId);
+  // Catalog fields: node.name (e.g. "Get API"), node.html_id (e.g. get_api)
+  //  — see NodeInfoDialog componentMap.
   const newNodeItem = {
     node: node.id,
     original_name: node.name,
@@ -424,17 +433,23 @@ async function handleDelete(item) {
 
 .library-column {
   position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  max-height: calc(100vh - 100px);
 }
 
 .workflow-header {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-bottom: 8px;
-  border-radius: 14px;
-  border: 1px solid rgba(148, 163, 184, 0.16);
-  background: rgba(2, 6, 23, 0.38);
+  flex-shrink: 0;
+  border-radius: 16px;
+  border: 1px solid rgba(147, 197, 253, 0.22);
+  background: rgba(2, 6, 23, 0.42);
   backdrop-filter: blur(10px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
 .workflow-back-btn {
@@ -479,6 +494,24 @@ async function handleDelete(item) {
   text-overflow: ellipsis;
 }
 
+.node-library-shell {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  border: 1px solid rgba(147, 197, 253, 0.25);
+  border-radius: 16px;
+  background-color: #0f172a;
+  background-image:
+    linear-gradient(rgba(148, 163, 184, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+  background-size: 24px 24px;
+  box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.6), 0 10px 30px rgba(2, 6, 23, 0.35);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  -webkit-overflow-scrolling: touch;
+}
+
 #canvas {
   height: calc(100vh - 100px);
   position: relative;
@@ -516,12 +549,8 @@ async function handleDelete(item) {
 }
 
 .node-library {
-  border-radius: 14px;
-  border: 1px solid rgba(148, 163, 184, 0.2);
-  background: linear-gradient(180deg, rgba(15, 23, 42, 0.85) 0%, rgba(15, 23, 42, 0.65) 100%);
-  box-shadow: 0 10px 30px rgba(2, 6, 23, 0.25);
-  backdrop-filter: blur(10px);
-  overflow: hidden;
+  background: transparent;
+  padding: 4px 6px 10px;
 }
 
 .node-library .q-item__label,
@@ -531,19 +560,39 @@ async function handleDelete(item) {
 }
 
 .node-library .q-expansion-item__container > .q-item {
-  background: rgba(2, 6, 23, 0.25);
+  border-radius: 12px;
+  margin: 4px 2px;
+  background: rgba(2, 6, 23, 0.45);
+  border: 1px solid rgba(148, 163, 184, 0.12);
 }
 
 .node-library .q-expansion-item__container > .q-item:hover {
-  background: rgba(56, 189, 248, 0.08);
+  background: rgba(56, 189, 248, 0.1);
+  border-color: rgba(56, 189, 248, 0.28);
 }
 
 .node-library .q-expansion-item__container {
-  border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+  border-bottom: none;
 }
 
 .node-library .q-expansion-item__content {
-  background: rgba(15, 23, 42, 0.75);
+  background: transparent;
+}
+
+.node-library-card {
+  background: rgba(2, 6, 23, 0.35) !important;
+  border: 1px solid rgba(148, 163, 184, 0.1) !important;
+  border-radius: 12px !important;
+  margin: 0 4px 8px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+}
+
+.node-library-card__body {
+  background: transparent;
+}
+
+.node-library-card__body .row > .col-3 {
+  padding-bottom: 6px;
 }
 
 .library-node {

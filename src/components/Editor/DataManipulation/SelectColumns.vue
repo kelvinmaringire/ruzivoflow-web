@@ -1,9 +1,9 @@
 <template>
-  <div class="select-columns-container">
+  <div class="editor-node-panel select-columns-container">
     <!-- Not connected state -->
     <div
       v-if="!hasUpstreamData"
-      class="text-center q-pa-xl text-grey-5"
+      class="editor-node-empty text-center q-pa-xl"
     >
       <q-icon
         name="link_off"
@@ -109,6 +109,20 @@
           </q-item>
         </q-list>
       </div>
+
+      <div
+        v-if="!nodeItem?.response_data?.html_table && !nodeItem?.response_data?.stats"
+        class="editor-node-placeholder q-mt-md"
+      >
+        <q-icon
+          name="table_chart"
+          size="2.5em"
+          class="q-mb-sm"
+        />
+        <div class="text-body2">
+          Apply your column selection to preview the filtered dataset here.
+        </div>
+      </div>
     </template>
   </div>
 </template>
@@ -202,43 +216,6 @@ async function handleApply() {
 }
 </script>
 
-<style scoped>
-.select-columns-container {
-  padding: 8px;
-}
-
-.table-container {
-  overflow-x: auto;
-  max-width: 100%;
-  margin-top: 8px;
-  background-color: #273238;
-  color: white;
-  border-radius: 4px;
-}
-
-.table-container :deep(table) {
-  width: 100%;
-  border-collapse: collapse;
-  background-color: #273238;
-  color: white;
-}
-
-.table-container :deep(th),
-.table-container :deep(td) {
-  padding: 8px 12px;
-  border: 1px solid #465a65;
-}
-
-.table-container :deep(thead) {
-  background-color: #36474f;
-  color: white;
-}
-
-.table-container :deep(tr:nth-child(even)) {
-  background-color: #2e3a41;
-}
-
-.stats-container {
-  margin-top: 8px;
-}
+<style scoped lang="scss">
+@import '../../../css/node-panel-shared.scss';
 </style>

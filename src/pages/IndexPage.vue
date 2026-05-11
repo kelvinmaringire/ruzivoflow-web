@@ -21,6 +21,7 @@
 </template>
 
 <script setup>
+import { useMeta } from 'quasar';
 
 import HeroComponent from 'components/LandingPage/HeroComponent.vue';
 import ServicesComponent from 'components/LandingPage/ServicesComponent.vue';
@@ -29,6 +30,8 @@ import KnowledgebaseCtaComponent from 'components/LandingPage/KnowledgebaseCtaCo
 import TryEditorComponent from 'components/LandingPage/TryEditorComponent.vue';
 import PortfolioComponent from 'src/components/LandingPage/PortfolioComponent.vue';
 import ContactUsComponent from 'components/LandingPage/ContactUsComponent.vue';
+
+useMeta({ title: 'Home' });
 
 defineOptions({
   name: 'IndexPage',

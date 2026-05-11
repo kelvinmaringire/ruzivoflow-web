@@ -246,7 +246,7 @@ const processedContent = computed(() => {
 });
 
 useMeta(() => ({
-  title: post.value ? `${post.value.title} | Blog | Ruzivoflow` : 'Blog Post | Ruzivoflow',
+  title: post.value ? `${post.value.title} · Blog` : 'Blog post',
   meta: {
     description: {
       name: 'description',

@@ -17,11 +17,14 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
 import { storeToRefs } from 'pinia';
+import { useMeta } from 'quasar';
 import { useHomePageStore } from '../stores/homepage-store';
 
 defineOptions({
   name: 'PrivacyPolicyPage',
 });
+
+useMeta({ title: 'Privacy policy' });
 
 const homePageStore = useHomePageStore();
 const { homepage } = storeToRefs(homePageStore);

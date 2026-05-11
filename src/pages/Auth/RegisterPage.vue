@@ -145,11 +145,13 @@
 
 <script setup>
 import { computed, ref } from 'vue';
-import { Platform } from 'quasar';
+import { Platform, useMeta } from 'quasar';
 
 defineOptions({
   name: 'RegisterPage',
 });
+
+useMeta({ title: 'Register' });
 
 const showBackToHome = computed(
   () => !Platform.is.capacitor && !Platform.is.electron,

@@ -13,7 +13,7 @@
 
 <script setup>
 import { ref, onMounted } from 'vue';
-import { useQuasar } from 'quasar';
+import { useQuasar, useMeta } from 'quasar';
 import { useHomePageStore } from './stores/homepage-store';
 import { useAuthStore } from './stores/auth-store';
 import { useEditorStore } from './stores/editor-store';
@@ -26,6 +26,10 @@ const editorStore = useEditorStore();
 const contentapiStore = useContentapiStore();
 
 const isLoading = ref(true);
+
+useMeta({
+  titleTemplate: (title) => (title ? `${title} | Ruzivoflow` : 'Ruzivoflow'),
+});
 
 defineOptions({
   name: 'App',

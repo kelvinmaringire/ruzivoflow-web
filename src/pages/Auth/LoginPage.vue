@@ -119,12 +119,14 @@
 <script setup>
 import { ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
-import { useQuasar, Platform } from 'quasar';
+import { useQuasar, Platform, useMeta } from 'quasar';
 import { useAuthStore } from '../../stores/auth-store';
 
 defineOptions({
   name: 'LoginPage',
 });
+
+useMeta({ title: 'Login' });
 
 const authStore = useAuthStore();
 const router = useRouter();

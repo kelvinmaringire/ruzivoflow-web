@@ -87,7 +87,7 @@ const tag = computed(() => {
 });
 
 useMeta(() => ({
-  title: tag.value ? `${tag.value.name} | Blog | Ruzivoflow` : 'Tag | Blog | Ruzivoflow',
+  title: tag.value ? `${tag.value.name} · Blog` : 'Blog tag',
   meta: {
     description: {
       name: 'description',

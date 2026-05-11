@@ -1,5 +1,5 @@
 <template>
-  <div class="save-file-container">
+  <div class="editor-node-panel save-file-container">
     <!-- Format selector + Send -->
     <div class="row items-center q-gutter-sm q-mb-sm">
       <q-select
@@ -76,6 +76,20 @@
           </q-item-section>
         </q-item>
       </q-list>
+    </div>
+
+    <div
+      v-if="!downloadUrl && !nodeItem?.response_data?.html_table && !nodeItem?.response_data?.stats"
+      class="editor-node-placeholder q-mt-md"
+    >
+      <q-icon
+        name="insights"
+        size="2.5em"
+        class="q-mb-sm"
+      />
+      <div class="text-body2">
+        Choose a format and send to export. After a run, a download link and preview appear here.
+      </div>
     </div>
   </div>
 </template>
@@ -232,48 +246,11 @@ onMounted(async () => {
 });
 </script>
 
-<style scoped>
-.save-file-container {
-  padding: 8px;
-}
+<style scoped lang="scss">
+@import '../../../css/node-panel-shared.scss';
 
 .download-section {
   display: flex;
   align-items: center;
-}
-
-.table-container {
-  overflow-x: auto;
-  max-width: 100%;
-  margin-top: 8px;
-  background-color: #273238;
-  color: white;
-  border-radius: 4px;
-}
-
-.table-container :deep(table) {
-  width: 100%;
-  border-collapse: collapse;
-  background-color: #273238;
-  color: white;
-}
-
-.table-container :deep(th),
-.table-container :deep(td) {
-  padding: 8px 12px;
-  border: 1px solid #465a65;
-}
-
-.table-container :deep(thead) {
-  background-color: #36474f;
-  color: white;
-}
-
-.table-container :deep(tr:nth-child(even)) {
-  background-color: #2e3a41;
-}
-
-.stats-container {
-  margin-top: 8px;
 }
 </style>

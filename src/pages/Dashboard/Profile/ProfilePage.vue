@@ -276,11 +276,14 @@
 import {
   computed, onMounted, ref, watch,
 } from 'vue';
-import { useQuasar } from 'quasar';
+import { useQuasar, useMeta } from 'quasar';
 import { api } from 'src/boot/axios';
 import { useAuthStore } from 'src/stores/auth-store';
 
 const $q = useQuasar();
+
+useMeta({ title: 'Profile' });
+
 const authStore = useAuthStore();
 const userId = computed(() => authStore.userId);
 const profile = computed(() => authStore.profile);

@@ -1,5 +1,5 @@
 <template>
-  <div class="rest-api-container">
+  <div class="editor-node-panel rest-api-container">
     <!-- Request Section -->
     <div class="request-section">
       <!-- Method & URL Row -->
@@ -208,7 +208,6 @@
 
       <!-- Query Parameters Section -->
       <q-expansion-item
-        v-if="requestConfig.method === 'GET' || showQueryParams"
         v-model="expandedSections.queryParams"
         label="Query Parameters"
         icon="link"
@@ -403,12 +402,12 @@
       <!-- Action Buttons -->
       <div class="row q-gutter-sm q-mt-sm">
         <q-btn
-          label="Save Configuration"
+          label="Sync to workflow"
           icon="save"
           color="positive"
           outline
           dense
-          @click="saveConfiguration"
+          @click="syncToWorkflow"
         />
         <q-btn
           label="Clear"
@@ -523,6 +522,20 @@
         </q-tab-panel>
       </q-tab-panels>
     </div>
+
+    <div
+      v-else
+      class="editor-node-placeholder q-mt-md"
+    >
+      <q-icon
+        name="cloud_upload"
+        size="2.5em"
+        class="q-mb-sm"
+      />
+      <div class="text-body2">
+        Send the request to view status, headers, and response body here.
+      </div>
+    </div>
   </div>
 </template>
 
@@ -541,8 +554,8 @@ const props = defineProps({
 const $q = useQuasar();
 const editorStore = useEditorStore();
 
-// HTTP Methods
-const httpMethods = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'];
+// HTTP methods (GET is handled by the Get API node)
+const httpMethods = ['POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'];
 
 // Auth Types
 const authTypes = ['none', 'bearer', 'basic', 'apikey', 'oauth'];
@@ -578,7 +591,6 @@ const sending = ref(false);
 const response = ref(null);
 const responseView = ref('body');
 const prettyPrint = ref(true);
-const showQueryParams = ref(false);
 
 const expandedSections = ref({
   auth: false,
@@ -589,7 +601,7 @@ const expandedSections = ref({
 
 // Request Configuration
 const requestConfig = ref({
-  method: 'GET',
+  method: 'POST',
   url: '',
   auth: {
     type: 'none',
@@ -643,7 +655,8 @@ const rawResponse = computed(() => {
 });
 
 const responseSize = computed(() => {
-  if (!response.value?.data) return '';
+  const { data } = response.value || {};
+  if (!data) return '';
   const { size } = new Blob([rawResponse.value]);
   if (size < 1024) return `${size} B`;
   if (size < 1024 * 1024) return `${(size / 1024).toFixed(2)} KB`;
@@ -653,7 +666,6 @@ const responseSize = computed(() => {
 // Helper Functions
 const getMethodIcon = (method) => {
   const icons = {
-    GET: 'mdi-arrow-down-bold',
     POST: 'mdi-arrow-up-bold',
     PUT: 'mdi-pencil',
     PATCH: 'mdi-pencil-outline',
@@ -666,7 +678,6 @@ const getMethodIcon = (method) => {
 
 const getMethodColor = (method) => {
   const colors = {
-    GET: 'green',
     POST: 'blue',
     PUT: 'orange',
     PATCH: 'purple',
@@ -761,7 +772,7 @@ const copyResponseBody = () => {
 // Clear Request
 const clearRequest = () => {
   requestConfig.value = {
-    method: 'GET',
+    method: 'POST',
     url: '',
     auth: {
       type: 'none',
@@ -813,14 +824,14 @@ const buildAxiosConfig = () => {
       config.headers.Authorization = `Basic ${credentials}`;
     }
   } else if (requestConfig.value.auth.type === 'apikey') {
-    const { apiKey } = requestConfig.value.auth;
-    if (apiKey.key && apiKey.value) {
-      if (apiKey.location === 'header') {
-        config.headers[apiKey.key] = apiKey.value;
+    const { key, value, location } = requestConfig.value.auth.apiKey || {};
+    if (key && value) {
+      if (location === 'header') {
+        config.headers[key] = value;
       } else {
         // Will be added to query params
         if (!config.params) config.params = {};
-        config.params[apiKey.key] = apiKey.value;
+        config.params[key] = value;
       }
     }
   } else if (requestConfig.value.auth.type === 'oauth' && requestConfig.value.auth.oauthToken) {
@@ -874,6 +885,51 @@ const buildAxiosConfig = () => {
   return config;
 };
 
+const buildApiNodeFormDataPayload = () => {
+  const payload = {
+    ...requestConfig.value,
+    formDataFields: formDataFields.value,
+    urlEncodedFields: urlEncodedFields.value,
+  };
+  if (response.value) {
+    payload.response = response.value;
+  } else if (nodeItem.value?.formData?.response) {
+    payload.response = nodeItem.value.formData.response;
+  }
+  return payload;
+};
+
+const syncToWorkflow = async (options = {}) => {
+  const {
+    successMessage = 'Synced to workflow successfully',
+    quiet = false,
+  } = options;
+  if (!nodeItem.value) {
+    $q.notify({
+      type: 'warning',
+      message: quiet
+        ? 'Request finished but no node was found to sync'
+        : 'No node item to sync',
+    });
+    return false;
+  }
+  try {
+    nodeItem.value.formData = buildApiNodeFormDataPayload();
+    await editorStore.editNodeItemFormData(nodeItem.value);
+    if (!quiet) {
+      $q.notify({ type: 'positive', message: successMessage });
+    }
+    return true;
+  } catch {
+    if (quiet) {
+      $q.notify({ type: 'warning', message: 'Request succeeded but could not sync to workflow' });
+    } else {
+      $q.notify({ type: 'negative', message: 'Failed to sync to workflow' });
+    }
+    return false;
+  }
+};
+
 // Send Request
 const sendRequest = async () => {
   if (!requestConfig.value.url) {
@@ -905,6 +961,8 @@ const sendRequest = async () => {
       type: 'positive',
       message: `Request successful (${response.value.status})`,
     });
+
+    await syncToWorkflow({ quiet: true });
   } catch (error) {
     const endTime = Date.now();
     const responseTime = endTime - startTime;
@@ -946,47 +1004,21 @@ const saveResponse = async () => {
     return;
   }
 
-  try {
-    // Save response data to backend
-    const responseData = {
-      ...requestConfig.value,
-      response: response.value,
-      formDataFields: formDataFields.value,
-      urlEncodedFields: urlEncodedFields.value,
-    };
-
-    nodeItem.value.formData = responseData;
-    await editorStore.editNodeItemFormData(nodeItem.value);
-
-    $q.notify({ type: 'positive', message: 'Response saved successfully' });
-  } catch (error) {
-    $q.notify({ type: 'negative', message: 'Failed to save response' });
-  }
+  await syncToWorkflow({ successMessage: 'Response saved successfully' });
 };
 
-// Save Configuration
-const saveConfiguration = async () => {
-  try {
-    const configData = {
-      ...requestConfig.value,
-      formDataFields: formDataFields.value,
-      urlEncodedFields: urlEncodedFields.value,
-    };
-
-    nodeItem.value.formData = configData;
-    await editorStore.editNodeItemFormData(nodeItem.value);
-
-    $q.notify({ type: 'positive', message: 'Configuration saved successfully' });
-  } catch (error) {
-    $q.notify({ type: 'negative', message: 'Failed to save configuration' });
+const normalizeRestMethod = (method) => {
+  if (!method || method === 'GET' || !httpMethods.includes(method)) {
+    return 'POST';
   }
+  return method;
 };
 
 // Load Configuration from formData
 const loadConfiguration = () => {
   if (nodeItem.value?.formData) {
     const saved = nodeItem.value.formData;
-    if (saved.method) requestConfig.value.method = saved.method;
+    if (saved.method) requestConfig.value.method = normalizeRestMethod(saved.method);
     if (saved.url) requestConfig.value.url = saved.url;
     if (saved.auth) requestConfig.value.auth = { ...requestConfig.value.auth, ...saved.auth };
     if (saved.headers) requestConfig.value.headers = saved.headers;
@@ -996,6 +1028,7 @@ const loadConfiguration = () => {
     if (saved.urlEncodedFields) urlEncodedFields.value = saved.urlEncodedFields;
     if (saved.response) response.value = saved.response;
   }
+  requestConfig.value.method = normalizeRestMethod(requestConfig.value.method);
 };
 
 // Watch for body type changes to update Content-Type header
@@ -1029,10 +1062,8 @@ onMounted(() => {
 });
 </script>
 
-<style scoped>
-.rest-api-container {
-  padding: 8px;
-}
+<style scoped lang="scss">
+@import '../../../css/node-panel-shared.scss';
 
 .request-section {
   margin-bottom: 16px;
@@ -1040,44 +1071,5 @@ onMounted(() => {
 
 .response-section {
   margin-top: 16px;
-}
-
-.response-status-bar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.response-body-container {
-  background-color: #1e1e1e;
-  border-radius: 4px;
-  padding: 12px;
-  max-height: 500px;
-  overflow: auto;
-}
-
-.response-body-pretty,
-.response-body-raw {
-  margin: 0;
-  color: #d4d4d4;
-  font-family: 'Courier New', monospace;
-  font-size: 12px;
-  white-space: pre-wrap;
-  word-wrap: break-word;
-}
-
-.json-editor {
-  font-family: 'Courier New', monospace;
-  font-size: 12px;
-}
-
-.q-expansion-item {
-  background-color: #2d2d2d;
-  border-radius: 4px;
-}
-
-.q-card {
-  background-color: #2d2d2d;
 }
 </style>

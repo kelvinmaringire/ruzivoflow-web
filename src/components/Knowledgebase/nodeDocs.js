@@ -76,6 +76,79 @@ const docs = {
     exampleWorkflow: 'Read JSON → Select Columns → Save File',
     tips: ['Deeply nested JSON may flatten differently—check column names in the stats panel.'],
   },
+  Filter: {
+    tagline: 'Keep rows that match one condition on a chosen column.',
+    whenToUse: 'After Read CSV/Excel/JSON or any node that produced `stats.column_names`, narrow rows with equals, text contains, or numeric comparisons before further steps or export.',
+    inputs: 'Requires a **connection** from an upstream node whose `response_data.stats.column_names` is populated (after that node has run).',
+    outputs: 'After **Apply**, updated `response_data` with filtered `html_table` and `stats`.',
+    formData: [
+      { key: 'filter_column', description: 'Column name to test.' },
+      {
+        key: 'filter_operator',
+        description: '`eq`, `ne`, `gt`, `lt`, `contains`, `starts_with`, or `ends_with`.',
+      },
+      { key: 'filter_value', description: 'Right-hand value for the condition (string; backend may coerce for gt/lt).' },
+      { key: 'node_item_id', description: 'Node instance ID.' },
+    ],
+    configureSteps: [
+      'Connect the left port of Filter to a node that already produced a table preview.',
+      'Pick **Column**, **Condition**, and **Value**, then **Apply**.',
+    ],
+    exampleWorkflow: 'Read CSV → Filter → Select Columns → Save File',
+    tips: [
+      'Run the upstream node first if columns do not appear.',
+      'Greater than / less than need a value; the server typically compares numerically when possible.',
+    ],
+  },
+  Aggregation: {
+    tagline: 'Group rows and compute summary statistics (GROUP BY), with optional pivot mode and post-steps.',
+    whenToUse: 'Summarize sales by region, counts by category, or roll up metrics before export or further transforms—without writing Python.',
+    inputs: 'Requires a connection from an upstream node with `response_data.stats.column_names` (after that node has run).',
+    outputs: 'After **Apply aggregation**, the execution layer should return a new `response_data` (`html_table`, `stats`) for the grouped frame.',
+    formData: [
+      { key: 'aggregation_mode', description: '`groupby` (default) or `pivot`.' },
+      { key: 'group_by', description: 'Array of column names to group on (standard mode).' },
+      { key: 'aggregation_rules', description: 'Array of `{ column, operation, output_column? }` with operation one of: sum, mean, median, min, max, count, nunique, std, var, first, last.' },
+      { key: 'pivot_rows, pivot_columns, pivot_values, pivot_aggfunc', description: 'Pivot layout when `aggregation_mode` is `pivot` (pandas pivot_table–style).' },
+      { key: 'post_aggregation_filter', description: 'Optional query string evaluated on the aggregated columns (backend-defined; e.g. sales_sum > 10000).' },
+      { key: 'sort_column, sort_descending', description: 'Optional sort on a result column after aggregation.' },
+      { key: 'limit_rows', description: 'Optional positive integer cap after sort (top N).' },
+      { key: 'custom_expressions', description: 'Optional ordered array of `{ output_column, expression }` evaluated on the upstream frame before grouping (e.g. revenue = price * quantity).' },
+      { key: 'time_bucket_column, time_bucket', description: 'Optional date column plus `day` / `week` / `month` to bucket in time before grouping.' },
+      { key: 'node_item_id', description: 'Node instance ID.' },
+    ],
+    configureSteps: [
+      'Connect and run upstream so columns load.',
+      'Choose **Group by** or **Pivot**, set rules, optional filter/sort/limit.',
+      'Expand **Advanced** for expressions or time buckets if needed.',
+      'Click **Apply aggregation**.',
+    ],
+    exampleWorkflow: 'Read CSV → Aggregation → Save File',
+    tips: [
+      'Output names are optional; a typical default is `{column}_{operation}`.',
+      'Post-aggregation filter refers to column names in the result table.',
+    ],
+  },
+  Cleaning: {
+    tagline: 'Configurable cleaning pipeline: missing values, duplicates, text, types, names, outliers, mappings, and validation.',
+    whenToUse: 'After a tabular upstream node has run, standardize messy data in one place instead of many single-purpose nodes.',
+    inputs: 'Requires a connection from an upstream node with `stats.column_names` (and ideally `html_table` for preview).',
+    outputs: 'After **Apply cleaning pipeline**, the backend should return updated `response_data` (`html_table`, `stats`) when the node executes.',
+    formData: [
+      { key: 'cleaning_pipeline', description: 'Ordered array of steps: `duplicates`, `missing_values`, `text_clean`, `column_names`, `dtypes`, `outliers`, `value_mapping`, `validation` — each with `enabled` and `config` (see UI for fields).' },
+      { key: 'node_item_id', description: 'Node instance ID.' },
+    ],
+    configureSteps: [
+      'Connect upstream data and run it so columns appear.',
+      'Toggle steps and set options in execution order (top to bottom).',
+      'Click **Apply cleaning pipeline** to save `formData`.',
+    ],
+    exampleWorkflow: 'Read CSV → Cleaning → Select Columns → Save File',
+    tips: [
+      'The UI saves a structured pipeline; your execution service must implement each step (pandas-friendly).',
+      'Steps default to off in the editor—enable only those you need. Order matches common practice (dedupe → impute → text → rename → types → outliers → maps → validate).',
+    ],
+  },
   'Select Columns': {
     tagline: 'Keep only the columns you need from an upstream dataset.',
     whenToUse: 'After Read CSV/Excel/JSON (or any node that produced `stats.column_names`), narrow the table before scripting or export.',
@@ -112,20 +185,20 @@ const docs = {
     exampleWorkflow: 'Read CSV → Select Columns → Save File',
     tips: ['Ensure upstream nodes have been executed so the saved content reflects real data.'],
   },
-  API: {
+  'Get API': {
     tagline: 'Build and send HTTP requests like Postman—view responses and optionally persist config or response to the workflow.',
     whenToUse: 'Pull data from REST APIs, webhooks, or internal services; optionally save the JSON response for later nodes if your backend supports it.',
     inputs: 'None required on the canvas (often a standalone source/transform depending on your workflow design).',
-    outputs: 'Interactive response viewer (status, timing, body, headers). **Save Configuration** / **Save Response** writes to `nodeItem.formData` via the editor API.',
+    outputs: 'Interactive response viewer (status, timing, body, headers). **Sync to workflow** / **Save Response** writes to `nodeItem.formData` via the editor API.',
     formData: [
       { key: 'method, url, auth, headers, queryParams, body', description: 'Full request definition; optional nested `response`, `formDataFields`, `urlEncodedFields` after save.' },
     ],
     configureSteps: [
       'Set method and URL, expand **Authentication** / **Headers** / **Query** / **Body** as needed.',
       '**Send** runs the request in the browser via axios (mind CORS).',
-      'Use **Save Configuration** or **Save Response** to persist with the node.',
+      'Use **Sync to workflow** or **Save Response** to persist with the node.',
     ],
-    exampleWorkflow: 'API (GET JSON) → (custom downstream if your platform consumes saved response)',
+    exampleWorkflow: 'Get API (GET JSON) → (custom downstream if your platform consumes saved response)',
     tips: [
       'Browser CORS may block some external URLs—server-side proxies are a common production pattern.',
       'Secrets (tokens) are stored in workflow form data—treat shared workflows carefully.',
@@ -154,6 +227,18 @@ const docs = {
   },
 };
 
+['API', 'api', 'get_api'].forEach((alias) => {
+  docs[alias] = docs['Get API'];
+});
+
+['cleaning'].forEach((alias) => {
+  docs[alias] = docs.Cleaning;
+});
+
+['aggregation'].forEach((alias) => {
+  docs[alias] = docs.Aggregation;
+});
+
 /**
  * @param {object} node - editor node from API (expects name, optional description)
  * @returns {object} merged doc for UI
@@ -161,12 +246,13 @@ const docs = {
 export function getNodeDoc(node) {
   if (!node) return null;
   const name = node.name || node.original_name || '';
-  const curated = docs[name];
+  const slug = node.html_id || '';
+  const curated = docs[name] || (slug && docs[slug]);
   const serverDesc = (node.description || '').trim();
 
   if (curated) {
     return {
-      key: name,
+      key: name || slug,
       ...curated,
       backendDescription: serverDesc,
       runtimeType: node.type || '',
@@ -186,7 +272,7 @@ export function getNodeDoc(node) {
   };
 
   return {
-    key: name,
+    key: name || slug,
     ...base,
     backendDescription: serverDesc,
     runtimeType: node.type || '',

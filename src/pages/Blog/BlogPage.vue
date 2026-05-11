@@ -136,7 +136,7 @@ const blogStore = useBlogStore();
 const featuredPost = ref(null);
 
 useMeta({
-  title: 'Blog | Ruzivoflow',
+  title: 'Blog',
   meta: {
     description: { name: 'description', content: 'Latest articles and insights from Ruzivoflow' },
   },

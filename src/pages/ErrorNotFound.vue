@@ -23,6 +23,10 @@
 </template>
 
 <script setup>
+import { useMeta } from 'quasar';
+
+useMeta({ title: 'Page not found' });
+
 defineOptions({
   name: 'ErrorNotFound',
 });

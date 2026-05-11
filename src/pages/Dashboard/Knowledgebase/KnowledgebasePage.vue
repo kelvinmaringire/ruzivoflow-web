@@ -5,7 +5,10 @@
 </template>
 
 <script setup>
+import { useMeta } from 'quasar';
 import KnowledgebaseComponent from 'src/components/Knowledgebase/KnowledgebaseComponent.vue';
+
+useMeta({ title: 'Knowledge base' });
 </script>
 
 <style scoped>

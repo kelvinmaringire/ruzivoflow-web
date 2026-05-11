@@ -1,38 +1,17 @@
 <template>
-  <div class="rest-api-container">
+  <div class="editor-node-panel get-api-container">
     <!-- Request Section -->
     <div class="request-section">
-      <!-- Method & URL Row -->
-      <div class="row q-gutter-sm q-mb-sm">
-        <q-select
-          v-model="requestConfig.method"
-          :options="httpMethods"
+      <!-- Method & URL Row (GET only) -->
+      <div class="row q-gutter-sm q-mb-sm items-center no-wrap">
+        <q-chip
           dense
-          filled
-          style="min-width: 120px"
+          color="green"
+          text-color="white"
+          icon="mdi-arrow-down-bold"
+          label="GET"
           class="col-auto"
-        >
-          <template #option="scope">
-            <q-item v-bind="scope.itemProps">
-              <q-item-section avatar>
-                <q-icon :name="getMethodIcon(scope.opt)" :color="getMethodColor(scope.opt)" />
-              </q-item-section>
-              <q-item-section>
-                <q-item-label>{{ scope.opt }}</q-item-label>
-              </q-item-section>
-            </q-item>
-          </template>
-          <template #selected>
-            <div class="row items-center">
-              <q-icon
-                :name="getMethodIcon(requestConfig.method)"
-                :color="getMethodColor(requestConfig.method)"
-                class="q-mr-sm"
-              />
-              <span>{{ requestConfig.method }}</span>
-            </div>
-          </template>
-        </q-select>
+        />
 
         <q-input
           v-model="requestConfig.url"
@@ -208,7 +187,6 @@
 
       <!-- Query Parameters Section -->
       <q-expansion-item
-        v-if="requestConfig.method === 'GET' || showQueryParams"
         v-model="expandedSections.queryParams"
         label="Query Parameters"
         icon="link"
@@ -256,159 +234,15 @@
         </q-card>
       </q-expansion-item>
 
-      <!-- Body Section -->
-      <q-expansion-item
-        v-if="needsBody"
-        v-model="expandedSections.body"
-        label="Body"
-        icon="code"
-        class="q-mb-sm"
-      >
-        <q-card flat bordered>
-          <q-card-section>
-            <q-tabs
-              v-model="requestConfig.body.type"
-              dense
-              class="text-grey"
-              active-color="primary"
-              indicator-color="primary"
-              align="justify"
-              narrow-indicator
-            >
-              <q-tab name="json" label="JSON" />
-              <q-tab name="form-data" label="Form Data" />
-              <q-tab name="urlencoded" label="x-www-form-urlencoded" />
-              <q-tab name="raw" label="Raw" />
-            </q-tabs>
-
-            <q-separator />
-
-            <q-tab-panels v-model="requestConfig.body.type" animated>
-              <!-- JSON Body -->
-              <q-tab-panel name="json">
-                <q-input
-                  v-model="requestConfig.body.content"
-                  type="textarea"
-                  filled
-                  rows="10"
-                  placeholder='{"key": "value"}'
-                  class="json-editor"
-                />
-                <q-btn
-                  label="Format JSON"
-                  icon="code"
-                  color="primary"
-                  outline
-                  dense
-                  class="q-mt-sm"
-                  @click="formatJSON"
-                />
-              </q-tab-panel>
-
-              <!-- Form Data Body -->
-              <q-tab-panel name="form-data">
-                <div
-                  v-for="(field, idx) in formDataFields"
-                  :key="idx"
-                  class="row q-gutter-sm q-mb-sm"
-                >
-                  <q-input
-                    v-model="field.key"
-                    label="Key"
-                    filled
-                    dense
-                    class="col"
-                  />
-                  <q-input
-                    v-model="field.value"
-                    label="Value"
-                    filled
-                    dense
-                    class="col"
-                  />
-                  <q-btn
-                    flat
-                    dense
-                    round
-                    icon="delete"
-                    color="negative"
-                    @click="removeFormDataField(idx)"
-                  />
-                </div>
-                <q-btn
-                  label="Add Field"
-                  icon="add"
-                  color="primary"
-                  outline
-                  dense
-                  @click="addFormDataField"
-                />
-              </q-tab-panel>
-
-              <!-- URL Encoded Body -->
-              <q-tab-panel name="urlencoded">
-                <div
-                  v-for="(field, idx) in urlEncodedFields"
-                  :key="idx"
-                  class="row q-gutter-sm q-mb-sm"
-                >
-                  <q-input
-                    v-model="field.key"
-                    label="Key"
-                    filled
-                    dense
-                    class="col"
-                  />
-                  <q-input
-                    v-model="field.value"
-                    label="Value"
-                    filled
-                    dense
-                    class="col"
-                  />
-                  <q-btn
-                    flat
-                    dense
-                    round
-                    icon="delete"
-                    color="negative"
-                    @click="removeUrlEncodedField(idx)"
-                  />
-                </div>
-                <q-btn
-                  label="Add Field"
-                  icon="add"
-                  color="primary"
-                  outline
-                  dense
-                  @click="addUrlEncodedField"
-                />
-              </q-tab-panel>
-
-              <!-- Raw Body -->
-              <q-tab-panel name="raw">
-                <q-input
-                  v-model="requestConfig.body.content"
-                  type="textarea"
-                  filled
-                  rows="10"
-                  placeholder="Enter raw body content"
-                />
-              </q-tab-panel>
-            </q-tab-panels>
-          </q-card-section>
-        </q-card>
-      </q-expansion-item>
-
       <!-- Action Buttons -->
       <div class="row q-gutter-sm q-mt-sm">
         <q-btn
-          label="Save Configuration"
+          label="Sync to workflow"
           icon="save"
           color="positive"
           outline
           dense
-          @click="saveConfiguration"
+          @click="syncToWorkflow"
         />
         <q-btn
           label="Clear"
@@ -523,12 +357,26 @@
         </q-tab-panel>
       </q-tab-panels>
     </div>
+
+    <div
+      v-else
+      class="editor-node-placeholder q-mt-md"
+    >
+      <q-icon
+        name="cloud_download"
+        size="2.5em"
+        class="q-mb-sm"
+      />
+      <div class="text-body2">
+        Send the request to view status, headers, and response body here.
+      </div>
+    </div>
   </div>
 </template>
 
 <script setup>
 import {
-  defineProps, ref, computed, watch, onMounted,
+  defineProps, ref, computed, onMounted,
 } from 'vue';
 import { useQuasar } from 'quasar';
 import axios from 'axios';
@@ -540,9 +388,6 @@ const props = defineProps({
 
 const $q = useQuasar();
 const editorStore = useEditorStore();
-
-// HTTP Methods
-const httpMethods = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'];
 
 // Auth Types
 const authTypes = ['none', 'bearer', 'basic', 'apikey', 'oauth'];
@@ -578,12 +423,10 @@ const sending = ref(false);
 const response = ref(null);
 const responseView = ref('body');
 const prettyPrint = ref(true);
-const showQueryParams = ref(false);
 
 const expandedSections = ref({
   auth: false,
   headers: false,
-  body: false,
   queryParams: false,
 });
 
@@ -623,8 +466,6 @@ const nodeItem = computed(() => editorStore.node_items.find(
 ));
 
 // Computed Properties
-const needsBody = computed(() => ['POST', 'PUT', 'PATCH', 'DELETE'].includes(requestConfig.value.method));
-
 const formattedResponse = computed(() => {
   if (!response.value?.data) return '';
   try {
@@ -652,32 +493,6 @@ const responseSize = computed(() => {
 });
 
 // Helper Functions
-const getMethodIcon = (method) => {
-  const icons = {
-    GET: 'mdi-arrow-down-bold',
-    POST: 'mdi-arrow-up-bold',
-    PUT: 'mdi-pencil',
-    PATCH: 'mdi-pencil-outline',
-    DELETE: 'mdi-delete',
-    HEAD: 'mdi-head',
-    OPTIONS: 'mdi-cog',
-  };
-  return icons[method] || 'mdi-help';
-};
-
-const getMethodColor = (method) => {
-  const colors = {
-    GET: 'green',
-    POST: 'blue',
-    PUT: 'orange',
-    PATCH: 'purple',
-    DELETE: 'red',
-    HEAD: 'grey',
-    OPTIONS: 'grey',
-  };
-  return colors[method] || 'grey';
-};
-
 const getStatusColor = (status) => {
   if (!status) return 'grey';
   if (status >= 200 && status < 300) return 'positive';
@@ -711,35 +526,6 @@ const addQueryParam = () => {
 
 const removeQueryParam = (idx) => {
   requestConfig.value.queryParams.splice(idx, 1);
-};
-
-// Form Data Management
-const addFormDataField = () => {
-  formDataFields.value.push({ key: '', value: '' });
-};
-
-const removeFormDataField = (idx) => {
-  formDataFields.value.splice(idx, 1);
-};
-
-// URL Encoded Management
-const addUrlEncodedField = () => {
-  urlEncodedFields.value.push({ key: '', value: '' });
-};
-
-const removeUrlEncodedField = (idx) => {
-  urlEncodedFields.value.splice(idx, 1);
-};
-
-// JSON Formatting
-const formatJSON = () => {
-  try {
-    const parsed = JSON.parse(requestConfig.value.body.content);
-    requestConfig.value.body.content = JSON.stringify(parsed, null, 2);
-    $q.notify({ type: 'positive', message: 'JSON formatted successfully' });
-  } catch (error) {
-    $q.notify({ type: 'negative', message: 'Invalid JSON format' });
-  }
 };
 
 // Copy Functions
@@ -788,10 +574,10 @@ const clearRequest = () => {
   response.value = null;
 };
 
-// Build Request Config for Axios
+// Build Request Config for Axios (GET only)
 const buildAxiosConfig = () => {
   const config = {
-    method: requestConfig.value.method.toLowerCase(),
+    method: 'get',
     url: requestConfig.value.url,
     headers: {},
   };
@@ -838,41 +624,52 @@ const buildAxiosConfig = () => {
     });
   }
 
-  // Add Body
-  if (needsBody.value) {
-    if (requestConfig.value.body.type === 'json') {
-      config.headers['Content-Type'] = 'application/json';
-      try {
-        config.data = JSON.parse(requestConfig.value.body.content || '{}');
-      } catch {
-        config.data = requestConfig.value.body.content;
-      }
-    } else if (requestConfig.value.body.type === 'form-data') {
-      const formData = new FormData();
-      formDataFields.value.forEach((field) => {
-        if (field.key) {
-          formData.append(field.key, field.value);
-        }
-      });
-      config.data = formData;
-      // Don't set Content-Type for FormData, let browser set it with boundary
-      delete config.headers['Content-Type'];
-    } else if (requestConfig.value.body.type === 'urlencoded') {
-      config.headers['Content-Type'] = 'application/x-www-form-urlencoded';
-      const params = new URLSearchParams();
-      urlEncodedFields.value.forEach((field) => {
-        if (field.key && field.value) {
-          params.append(field.key, field.value);
-        }
-      });
-      config.data = params.toString();
-    } else if (requestConfig.value.body.type === 'raw') {
-      config.headers['Content-Type'] = 'text/plain';
-      config.data = requestConfig.value.body.content;
-    }
-  }
-
   return config;
+};
+
+const buildApiNodeFormDataPayload = () => {
+  const payload = {
+    ...requestConfig.value,
+    formDataFields: formDataFields.value,
+    urlEncodedFields: urlEncodedFields.value,
+  };
+  if (response.value) {
+    payload.response = response.value;
+  } else if (nodeItem.value?.formData?.response) {
+    payload.response = nodeItem.value.formData.response;
+  }
+  return payload;
+};
+
+const syncToWorkflow = async (options = {}) => {
+  const {
+    successMessage = 'Synced to workflow successfully',
+    quiet = false,
+  } = options;
+  if (!nodeItem.value) {
+    $q.notify({
+      type: 'warning',
+      message: quiet
+        ? 'Request finished but no node was found to sync'
+        : 'No node item to sync',
+    });
+    return false;
+  }
+  try {
+    nodeItem.value.formData = buildApiNodeFormDataPayload();
+    await editorStore.editNodeItemFormData(nodeItem.value);
+    if (!quiet) {
+      $q.notify({ type: 'positive', message: successMessage });
+    }
+    return true;
+  } catch {
+    if (quiet) {
+      $q.notify({ type: 'warning', message: 'Request succeeded but could not sync to workflow' });
+    } else {
+      $q.notify({ type: 'negative', message: 'Failed to sync to workflow' });
+    }
+    return false;
+  }
 };
 
 // Send Request
@@ -906,6 +703,8 @@ const sendRequest = async () => {
       type: 'positive',
       message: `Request successful (${response.value.status})`,
     });
+
+    await syncToWorkflow({ quiet: true });
   } catch (error) {
     const endTime = Date.now();
     const responseTime = endTime - startTime;
@@ -947,47 +746,13 @@ const saveResponse = async () => {
     return;
   }
 
-  try {
-    // Save response data to backend
-    const responseData = {
-      ...requestConfig.value,
-      response: response.value,
-      formDataFields: formDataFields.value,
-      urlEncodedFields: urlEncodedFields.value,
-    };
-
-    nodeItem.value.formData = responseData;
-    await editorStore.editNodeItemFormData(nodeItem.value);
-
-    $q.notify({ type: 'positive', message: 'Response saved successfully' });
-  } catch (error) {
-    $q.notify({ type: 'negative', message: 'Failed to save response' });
-  }
-};
-
-// Save Configuration
-const saveConfiguration = async () => {
-  try {
-    const configData = {
-      ...requestConfig.value,
-      formDataFields: formDataFields.value,
-      urlEncodedFields: urlEncodedFields.value,
-    };
-
-    nodeItem.value.formData = configData;
-    await editorStore.editNodeItemFormData(nodeItem.value);
-
-    $q.notify({ type: 'positive', message: 'Configuration saved successfully' });
-  } catch (error) {
-    $q.notify({ type: 'negative', message: 'Failed to save configuration' });
-  }
+  await syncToWorkflow({ successMessage: 'Response saved successfully' });
 };
 
 // Load Configuration from formData
 const loadConfiguration = () => {
   if (nodeItem.value?.formData) {
     const saved = nodeItem.value.formData;
-    if (saved.method) requestConfig.value.method = saved.method;
     if (saved.url) requestConfig.value.url = saved.url;
     if (saved.auth) requestConfig.value.auth = { ...requestConfig.value.auth, ...saved.auth };
     if (saved.headers) requestConfig.value.headers = saved.headers;
@@ -997,32 +762,8 @@ const loadConfiguration = () => {
     if (saved.urlEncodedFields) urlEncodedFields.value = saved.urlEncodedFields;
     if (saved.response) response.value = saved.response;
   }
+  requestConfig.value.method = 'GET';
 };
-
-// Watch for body type changes to update Content-Type header
-watch(() => requestConfig.value.body.type, (newType) => {
-  const contentTypeHeader = requestConfig.value.headers.find((h) => h.key.toLowerCase() === 'content-type');
-  if (contentTypeHeader) {
-    if (newType === 'json') {
-      contentTypeHeader.value = 'application/json';
-    } else if (newType === 'urlencoded') {
-      contentTypeHeader.value = 'application/x-www-form-urlencoded';
-    } else if (newType === 'raw') {
-      contentTypeHeader.value = 'text/plain';
-    }
-  } else if (needsBody.value && newType !== 'form-data') {
-    addHeader();
-    const newHeader = requestConfig.value.headers[requestConfig.value.headers.length - 1];
-    newHeader.key = 'Content-Type';
-    if (newType === 'json') {
-      newHeader.value = 'application/json';
-    } else if (newType === 'urlencoded') {
-      newHeader.value = 'application/x-www-form-urlencoded';
-    } else if (newType === 'raw') {
-      newHeader.value = 'text/plain';
-    }
-  }
-});
 
 // Initialize
 onMounted(() => {
@@ -1030,10 +771,8 @@ onMounted(() => {
 });
 </script>
 
-<style scoped>
-.rest-api-container {
-  padding: 8px;
-}
+<style scoped lang="scss">
+@import '../../../css/node-panel-shared.scss';
 
 .request-section {
   margin-bottom: 16px;
@@ -1041,44 +780,5 @@ onMounted(() => {
 
 .response-section {
   margin-top: 16px;
-}
-
-.response-status-bar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.response-body-container {
-  background-color: #1e1e1e;
-  border-radius: 4px;
-  padding: 12px;
-  max-height: 500px;
-  overflow: auto;
-}
-
-.response-body-pretty,
-.response-body-raw {
-  margin: 0;
-  color: #d4d4d4;
-  font-family: 'Courier New', monospace;
-  font-size: 12px;
-  white-space: pre-wrap;
-  word-wrap: break-word;
-}
-
-.json-editor {
-  font-family: 'Courier New', monospace;
-  font-size: 12px;
-}
-
-.q-expansion-item {
-  background-color: #2d2d2d;
-  border-radius: 4px;
-}
-
-.q-card {
-  background-color: #2d2d2d;
 }
 </style>

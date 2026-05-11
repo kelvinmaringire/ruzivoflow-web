@@ -421,13 +421,15 @@
 
 <script setup>
 import { ref, computed } from 'vue';
-import { useQuasar, Platform } from 'quasar';
+import { useQuasar, Platform, useMeta } from 'quasar';
 import { useEditorStore } from '../../../stores/editor-store';
 import { useAuthStore } from '../../../stores/auth-store';
 
 const authStore = useAuthStore();
 const editorStore = useEditorStore();
 const $q = useQuasar();
+
+useMeta({ title: 'Workflows' });
 const isMobile = computed(() => $q.screen.lt.md);
 
 function reloadApp() {

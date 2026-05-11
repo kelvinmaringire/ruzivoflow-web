@@ -56,6 +56,38 @@
       </div>
     </template>
 
+    <!-- LLM Prompt + Monaco Editor + Run -->
+    <div class="section-title q-mb-sm">AI Code Assistant</div>
+    <div class="llm-assistant bordered-section q-mb-md">
+      <q-input
+        ref="llmPromptRef"
+        v-model="llmPrompt"
+        filled
+        dense
+        autogrow
+        type="textarea"
+        label="Describe the Python code you want"
+        placeholder="Example: clean @input_df, group by @region, and calculate monthly revenue."
+        hint="Use @ references for dataframes, columns, or JSON keys."
+        :input-style="{ minHeight: '56px', maxHeight: '110px' }"
+      />
+      <div v-if="dataReferenceTokens.length" class="reference-row q-mt-sm">
+        <span class="text-caption text-grey-5">References:</span>
+        <q-chip
+          v-for="token in dataReferenceTokens"
+          :key="token"
+          dense
+          clickable
+          outline
+          color="primary"
+          text-color="primary"
+          @click="insertPromptReference(token)"
+        >
+          {{ token }}
+        </q-chip>
+      </div>
+    </div>
+
     <!-- Monaco Editor + Run -->
     <div class="section-title q-mb-sm">Python Code</div>
     <div class="monaco-wrapper q-mb-md">
@@ -179,6 +211,7 @@ const $q = useQuasar();
 const editorStore = useEditorStore();
 
 const monacoContainerRef = ref(null);
+const llmPromptRef = ref(null);
 const logsPreRef = ref(null);
 const monacoLoading = ref(true);
 let monacoEditor = null;
@@ -187,6 +220,7 @@ let monacoLoadCancelled = false;
 const running = ref(false);
 const executionLogs = ref('');
 const nodeStatus = ref('idle'); // idle | running | success | error
+const llmPrompt = ref('');
 
 const DEFAULT_CODE = `# input_df is available from upstream data
 # Use pandas to transform your data
@@ -248,6 +282,65 @@ const statusColor = computed(() => {
   return map[nodeStatus.value] || 'grey-7';
 });
 
+function collectJsonKeys(responseData) {
+  const keys = new Set();
+  const ignoredKeys = new Set([
+    'html_table',
+    'stats',
+    'stdout',
+    'stderr',
+    'error',
+    'status',
+    'execution_log',
+    'execution_time_ms',
+  ]);
+  const candidates = [
+    responseData.json_data,
+    responseData.data,
+    responseData.records,
+    responseData.rows,
+    responseData.sample,
+    responseData.preview,
+    responseData,
+  ];
+
+  function addKeys(value, depth = 0) {
+    if (!value || depth > 1) return;
+
+    if (Array.isArray(value)) {
+      value.slice(0, 3).forEach((item) => addKeys(item, depth));
+      return;
+    }
+
+    if (typeof value !== 'object') return;
+
+    Object.keys(value).forEach((key) => {
+      if (ignoredKeys.has(key)) return;
+      keys.add(key);
+      addKeys(value[key], depth + 1);
+    });
+  }
+
+  candidates.forEach((candidate) => addKeys(candidate));
+  return Array.from(keys).slice(0, 12);
+}
+
+const dataReferenceTokens = computed(() => {
+  const tokens = new Set(['@input_df', '@output_df']);
+  const responseData = sourceNodeItem.value?.response_data || {};
+  const columnNames = responseData.stats?.column_names || [];
+
+  columnNames.forEach((columnName) => {
+    if (columnName != null && columnName !== '') {
+      tokens.add(`@${String(columnName)}`);
+    }
+  });
+
+  collectJsonKeys(responseData).forEach((key) => tokens.add(`@${key}`));
+
+  return Array.from(tokens).slice(0, 18);
+});
+
 function scrollLogsToBottom() {
   if (logsPreRef.value) {
     logsPreRef.value.scrollTop = logsPreRef.value.scrollHeight;
@@ -264,6 +357,33 @@ function clearLogs() {
   executionLogs.value = '';
 }
 
+function getPromptTextareaElement() {
+  return llmPromptRef.value?.getNativeElement?.()
+    || llmPromptRef.value?.$el?.querySelector('textarea, input')
+    || null;
+}
+
+function insertPromptReference(token) {
+  const textarea = getPromptTextareaElement();
+  const prefix = llmPrompt.value && !/\s$/.test(llmPrompt.value) ? ' ' : '';
+  const reference = `${prefix}${token}`;
+
+  if (!textarea) {
+    llmPrompt.value += reference;
+    return;
+  }
+
+  const start = textarea.selectionStart ?? llmPrompt.value.length;
+  const end = textarea.selectionEnd ?? start;
+  llmPrompt.value = `${llmPrompt.value.slice(0, start)}${reference}${llmPrompt.value.slice(end)}`;
+
+  nextTick(() => {
+    textarea.focus();
+    const cursorPosition = start + reference.length;
+    textarea.setSelectionRange(cursorPosition, cursorPosition);
+  });
+}
+
 function getCode() {
   return monacoEditor ? monacoEditor.getValue() : (nodeItem.value?.formData?.code || DEFAULT_CODE);
 }
@@ -275,6 +395,7 @@ function handleSaveCode() {
     ...(nodeItem.value.formData || {}),
     node_item_id: nodeItem.value.id,
     code,
+    llm_prompt: llmPrompt.value,
   };
   editorStore.editNodeItemFormData(nodeItem.value)
     .then(() => $q.notify({ type: 'positive', message: 'Code saved' }))
@@ -297,6 +418,7 @@ async function handleRun() {
       ...(nodeItem.value.formData || {}),
       node_item_id: nodeItem.value.id,
       code,
+      llm_prompt: llmPrompt.value,
       input_data: inputData,
     };
     await editorStore.editNodeItemFormData(nodeItem.value);
@@ -328,6 +450,7 @@ onMounted(async () => {
   if (!monacoContainerRef.value) return;
 
   const initialCode = nodeItem.value?.formData?.code || DEFAULT_CODE;
+  llmPrompt.value = nodeItem.value?.formData?.llm_prompt || '';
 
   try {
     const monaco = await import('monaco-editor');
@@ -369,6 +492,16 @@ watch(
       monacoEditor.setValue(code);
     }
   },
+);
+
+watch(
+  () => nodeItem.value?.formData?.llm_prompt,
+  (prompt) => {
+    if (prompt != null && prompt !== llmPrompt.value) {
+      llmPrompt.value = prompt;
+    }
+  },
+  { immediate: true },
 );
 
 watch(
@@ -416,6 +549,24 @@ watch(
   border: 1px solid #455a64;
   border-radius: 4px;
   overflow: hidden;
+}
+
+.llm-assistant {
+  padding: 8px;
+}
+
+.reference-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  max-height: 64px;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.reference-row :deep(.q-chip) {
+  margin: 0;
 }
 
 .monaco-editor-container {

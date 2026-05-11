@@ -46,10 +46,10 @@
   </q-page>
 </template>
 
-<script>
-export default {
-  // name: 'PageName',
-};
+<script setup>
+import { useMeta } from 'quasar';
+
+useMeta({ title: 'Forgot password' });
 </script>
 
 <style scoped>
