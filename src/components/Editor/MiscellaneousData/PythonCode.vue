@@ -20,7 +20,7 @@
     >
       <q-icon name="link_off" size="2em" class="q-mb-sm" />
       <div class="text-body2">
-        Connect this node to a data source (Read JSON, Read CSV, Read Excel, or Select Columns).
+        Connect this node to a data source (Read JSON, Read CSV, Read Excel, or Schema Editor).
       </div>
     </div>
     <template v-else>
@@ -223,8 +223,9 @@ const nodeStatus = ref('idle'); // idle | running | success | error
 const llmPrompt = ref('');
 
 const DEFAULT_CODE = `# input_df is available from upstream data
-# Use pandas to transform your data
+# Use pandas / numpy to transform your data
 import pandas as pd
+import numpy as np
 
 # Example: pass through or transform
 output_df = input_df.copy()

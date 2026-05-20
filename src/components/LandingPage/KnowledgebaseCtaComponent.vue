@@ -9,7 +9,7 @@
           </div>
           <div class="text-body2 text-grey-4 q-mt-sm">
             Learn what Ruzivoflow’s node editor is, how connections work, and what each
-            node does: Read CSV/Excel/JSON, Select Columns, Python Code, Get API, and
+            node does: Read CSV/Excel/JSON, Schema Editor, Python Code, Get API, and
             Save File.
           </div>
         </div>

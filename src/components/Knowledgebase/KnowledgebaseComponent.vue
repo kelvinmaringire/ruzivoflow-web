@@ -9,10 +9,11 @@
             Ruzivoflow Node Editor
           </h1>
           <p class="text-body1 text-grey-4 q-mt-sm q-mb-none">
-            A visual, node-based workspace to load data, transform it, call APIs, run Python, and
-            export results—without wiring code by hand. Workflows are saved; you connect
-            <strong class="text-grey-3">nodes</strong> on a canvas and configure each by
-            double-clicking.
+            A visual, node-based workspace to load data, transform it, join and profile tables,
+            build charts, call APIs, run Python, and export results—without wiring code by hand.
+            Workflows are saved; you connect <strong class="text-grey-3">nodes</strong> on a canvas
+            and open each node by double-clicking or
+            <strong class="text-grey-3">right-click → Open</strong>.
           </p>
           <div class="row q-col-gutter-sm q-mt-md">
             <div class="col-12 col-sm-auto">
@@ -62,7 +63,8 @@
                   <q-item-section>
                     <q-item-label>Drag, connect, configure</q-item-label>
                     <q-item-label caption class="text-grey-5">
-                      Double-click a node to open its panel; use Send, Apply, or Run as needed.
+                      Double-click or right-click → Open; then Send, Apply, Generate chart, or Run
+                      as each node requires.
                     </q-item-label>
                   </q-item-section>
                 </q-item>
@@ -154,8 +156,9 @@
             </div>
           </div>
           <div class="text-caption text-grey-6 q-mt-md q-mb-none">
-            Tip: nodes like <strong>Select Columns</strong> read upstream via the left port. Max
-            <strong>three</strong> connections per endpoint in the editor.
+            Tip: <strong>Schema Editor</strong> and <strong>Bar Chart</strong> take one upstream;
+            <strong>Merge</strong> and <strong>Fuzzy Join</strong> need two or more.
+            Max <strong>three</strong> connections per endpoint.
           </div>
         </q-card-section>
       </q-card>
@@ -363,7 +366,8 @@ const startSteps = [
   },
   {
     title: 'Configure and run',
-    body: 'Double-click each node: load files, apply columns, run Python, or call APIs. Finish with Save File when needed.',
+    body: 'Open each node: Send for files, Apply for transforms, Inspect for profiles, '
+      + 'Generate chart on Bar Chart, Run on Python Code. Export with Save File when done.',
   },
 ];
 

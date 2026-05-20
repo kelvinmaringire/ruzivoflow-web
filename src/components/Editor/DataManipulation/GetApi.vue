@@ -312,6 +312,12 @@
         narrow-indicator
       >
         <q-tab name="body" label="Body" />
+        <q-tab
+          v-if="showDataframeTab"
+          name="dataframe"
+          label="DataFrame"
+          icon="table_chart"
+        />
         <q-tab name="headers" label="Headers" />
       </q-tabs>
 
@@ -338,6 +344,70 @@
           <div class="response-body-container">
             <pre v-if="prettyPrint" class="response-body-pretty">{{ formattedResponse }}</pre>
             <pre v-else class="response-body-raw">{{ rawResponse }}</pre>
+          </div>
+        </q-tab-panel>
+
+        <!-- DataFrame tab: server preview after sync, or client table from tabular JSON -->
+        <q-tab-panel
+          v-if="showDataframeTab"
+          name="dataframe"
+          class="get-api-dataframe-panel"
+        >
+          <div v-if="sanitizedServerDataframe" class="table-container">
+            <div v-html="sanitizedServerDataframe" />
+          </div>
+          <div
+            v-else-if="dataframeQColumns.length"
+            class="get-api-dataframe-table-wrap"
+          >
+            <div
+              v-if="clientPreviewTruncated"
+              class="text-caption text-grey q-mb-xs"
+            >
+              Showing first {{ MAX_PREVIEW_ROWS }} of {{ clientDataframe.rows.length }} rows.
+            </div>
+            <q-table
+              flat
+              dense
+              bordered
+              :rows="dataframeRowsLimited"
+              :columns="dataframeQColumns"
+              row-key="__rowKey"
+              class="get-api-dataframe-table"
+              :rows-per-page-options="[0]"
+              hide-pagination
+            />
+          </div>
+          <div
+            v-if="workflowDatasetStats"
+            class="stats-container"
+            :class="{ 'q-mt-sm': sanitizedServerDataframe || dataframeQColumns.length }"
+          >
+            <q-list dense bordered separator dark>
+              <q-item>
+                <q-item-section>
+                  <q-item-label class="text-weight-bold">Dataset statistics</q-item-label>
+                </q-item-section>
+              </q-item>
+              <q-item>
+                <q-item-section>
+                  <q-item-label caption>Rows</q-item-label>
+                  <q-item-label>{{ workflowDatasetStats.rows }}</q-item-label>
+                </q-item-section>
+                <q-item-section>
+                  <q-item-label caption>Columns</q-item-label>
+                  <q-item-label>{{ workflowDatasetStats.columns }}</q-item-label>
+                </q-item-section>
+              </q-item>
+              <q-item v-if="workflowDatasetStats.column_names?.length">
+                <q-item-section>
+                  <q-item-label caption>Column names</q-item-label>
+                  <q-item-label class="text-caption">
+                    {{ workflowDatasetStats.column_names.join(', ') }}
+                  </q-item-label>
+                </q-item-section>
+              </q-item>
+            </q-list>
           </div>
         </q-tab-panel>
 
@@ -376,10 +446,11 @@
 
 <script setup>
 import {
-  defineProps, ref, computed, onMounted,
+  defineProps, ref, computed, onMounted, watch, nextTick,
 } from 'vue';
 import { useQuasar } from 'quasar';
 import axios from 'axios';
+import DOMPurify from 'dompurify';
 import { useEditorStore } from 'src/stores/editor-store';
 
 const props = defineProps({
@@ -491,6 +562,118 @@ const responseSize = computed(() => {
   if (size < 1024 * 1024) return `${(size / 1024).toFixed(2)} KB`;
   return `${(size / (1024 * 1024)).toFixed(2)} MB`;
 });
+
+const MAX_PREVIEW_ROWS = 500;
+
+/** Normalize API JSON into rows + column keys for a simple dataframe preview. */
+function extractTableFromApiData(data) {
+  if (data == null) return { rows: [], columns: [] };
+  let rows = [];
+  if (Array.isArray(data)) {
+    rows = data.filter((r) => r != null && typeof r === 'object' && !Array.isArray(r));
+  } else if (typeof data === 'object') {
+    const wrapperKeys = ['data', 'results', 'items', 'records', 'rows'];
+    for (let i = 0; i < wrapperKeys.length; i += 1) {
+      const k = wrapperKeys[i];
+      const arr = data[k];
+      if (
+        Array.isArray(arr)
+        && arr.length > 0
+        && typeof arr[0] === 'object'
+        && arr[0] !== null
+        && !Array.isArray(arr[0])
+      ) {
+        rows = arr.filter((r) => r != null && typeof r === 'object' && !Array.isArray(r));
+        break;
+      }
+    }
+  }
+  if (!rows.length) return { rows: [], columns: [] };
+  const colSet = new Set();
+  rows.forEach((row) => {
+    Object.keys(row).forEach((key) => colSet.add(key));
+  });
+  return { rows, columns: [...colSet] };
+}
+
+function formatDataframeCell(val) {
+  if (val == null) return '';
+  if (typeof val === 'object') {
+    try {
+      return JSON.stringify(val);
+    } catch {
+      return String(val);
+    }
+  }
+  return val;
+}
+
+const responseBodyForTable = computed(() => {
+  const data = response.value?.data;
+  if (data == null) return null;
+  if (typeof data === 'string') {
+    try {
+      return JSON.parse(data);
+    } catch {
+      return null;
+    }
+  }
+  return data;
+});
+
+const clientDataframe = computed(() => extractTableFromApiData(responseBodyForTable.value));
+
+const sanitizedServerDataframe = computed(() => {
+  const html = nodeItem.value?.response_data?.html_table;
+  if (!html) return '';
+  return DOMPurify.sanitize(html);
+});
+
+const workflowDatasetStats = computed(() => {
+  const s = nodeItem.value?.response_data?.stats;
+  if (!s || typeof s !== 'object') return null;
+  const hasRows = s.rows != null && s.rows !== '';
+  const hasCols = s.columns != null && s.columns !== '';
+  const hasNames = Array.isArray(s.column_names) && s.column_names.length > 0;
+  if (!hasRows && !hasCols && !hasNames) return null;
+  return s;
+});
+
+const showDataframeTab = computed(() => Boolean(
+  sanitizedServerDataframe.value
+  || workflowDatasetStats.value
+  || (clientDataframe.value.columns?.length > 0),
+));
+
+const dataframeQColumns = computed(() => (clientDataframe.value.columns || []).map((name) => ({
+  name,
+  label: name,
+  field: (row) => formatDataframeCell(row[name]),
+  align: 'left',
+  sortable: true,
+})));
+
+const dataframeRowsLimited = computed(() => {
+  const rows = clientDataframe.value.rows || [];
+  return rows.slice(0, MAX_PREVIEW_ROWS).map((row, i) => ({ ...row, __rowKey: i }));
+});
+
+const clientPreviewTruncated = computed(() => (
+  (clientDataframe.value.rows || []).length > MAX_PREVIEW_ROWS
+));
+
+watch(showDataframeTab, (show) => {
+  if (!show && responseView.value === 'dataframe') {
+    responseView.value = 'body';
+  }
+});
+
+async function focusDataframeTabIfAvailable() {
+  await nextTick();
+  if (showDataframeTab.value) {
+    responseView.value = 'dataframe';
+  }
+}
 
 // Helper Functions
 const getStatusColor = (status) => {
@@ -658,6 +841,7 @@ const syncToWorkflow = async (options = {}) => {
   try {
     nodeItem.value.formData = buildApiNodeFormDataPayload();
     await editorStore.editNodeItemFormData(nodeItem.value);
+    await focusDataframeTabIfAvailable();
     if (!quiet) {
       $q.notify({ type: 'positive', message: successMessage });
     }
@@ -780,5 +964,20 @@ onMounted(() => {
 
 .response-section {
   margin-top: 16px;
+}
+
+.get-api-dataframe-panel {
+  min-height: 0;
+}
+
+.get-api-dataframe-table-wrap {
+  max-height: min(420px, 50vh);
+  overflow: auto;
+  border-radius: var(--enp-radius-sm, 10px);
+  border: 1px solid var(--enp-border-soft, rgba(148, 163, 184, 0.16));
+}
+
+.get-api-dataframe-table {
+  background: rgba(2, 6, 23, 0.35);
 }
 </style>

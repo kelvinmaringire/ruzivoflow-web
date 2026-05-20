@@ -10,8 +10,8 @@
         class="q-mb-md"
       />
       <div class="text-body1">
-        Connect this node to a tabular upstream node (Read JSON, Read CSV, Read Excel, Select
-        Columns, Filter, Cleaning, or similar) so column names appear for grouping and metrics.
+        Connect this node to a tabular upstream node (Read JSON, Read CSV, Read Excel, Schema
+        Editor, Filter, Cleaning, or similar) so column names appear for grouping and metrics.
       </div>
     </div>
 
@@ -273,6 +273,7 @@
             <q-select
               v-model="sortColumn"
               :options="sortColumnOptions"
+              :hint="sortColumnOptionsHint"
               label="Sort by column"
               emit-value
               map-options
@@ -398,13 +399,16 @@
             </div>
             <div class="text-caption text-grey-5 q-mb-sm">
               Truncate a date/datetime column into periods and include that bucket in the grouping
-              (with your Group by columns).
+              (with your Group by columns). If upstream stats expose dtypes, only date/datetime-like
+              columns are listed; otherwise every column is shown and the execution layer still
+              validates types.
             </div>
             <div class="row q-col-gutter-sm">
               <div class="col-12 col-sm-6">
                 <q-select
                   v-model="timeBucketColumn"
-                  :options="columnOptions"
+                  :options="timeBucketColumnOptions"
+                  :hint="timeBucketColumnFieldHint"
                   label="Date column"
                   emit-value
                   map-options
@@ -605,6 +609,76 @@ const availableColumns = computed(
   () => sourceNodeItem.value?.response_data?.stats?.column_names ?? [],
 );
 
+const upstreamStats = computed(() => sourceNodeItem.value?.response_data?.stats ?? null);
+
+/**
+ * Best-effort map of column name → dtype string from upstream stats (shape varies by backend).
+ * Used only to narrow the time-bucket picker; execution still validates coercion.
+ */
+function buildDtypeColumnMap(stats) {
+  if (!stats || typeof stats !== 'object') return null;
+  const names = stats.column_names;
+  const raw = stats.dtypes ?? stats.column_dtypes ?? stats.dtype_map;
+  if (raw && typeof raw === 'object' && !Array.isArray(raw)) return raw;
+  if (Array.isArray(raw) && Array.isArray(names) && raw.length === names.length) {
+    const m = {};
+    names.forEach((n, i) => {
+      m[n] = raw[i];
+    });
+    return m;
+  }
+  return null;
+}
+
+function dtypeLooksTemporal(dtypeStr) {
+  if (dtypeStr == null || typeof dtypeStr !== 'string') return false;
+  const s = dtypeStr.toLowerCase();
+  if (s.includes('timedelta')) return false;
+  return s.includes('datetime') || s.includes('datetimetz') || s.includes('timestamp')
+    || /\bdate\b/.test(s);
+}
+
+const timeBucketEligibleNames = computed(() => {
+  const stats = upstreamStats.value;
+  const map = buildDtypeColumnMap(stats);
+  if (!map) return null;
+  const names = stats?.column_names;
+  if (!Array.isArray(names)) return null;
+  return names.filter((n) => dtypeLooksTemporal(map[n]));
+});
+
+const timeBucketColumnOptions = computed(() => {
+  const eligible = timeBucketEligibleNames.value;
+  const cols = eligible == null
+    ? [...availableColumns.value]
+    : availableColumns.value.filter((c) => eligible.includes(c));
+  const opts = cols.map((col) => ({ label: col, value: col }));
+  const seen = new Set(cols);
+  const cur = typeof timeBucketColumn.value === 'string' ? timeBucketColumn.value.trim() : '';
+  if (cur && !seen.has(cur)) {
+    let suffix = '(not in preview)';
+    if (eligible != null && eligible.length > 0 && !eligible.includes(cur)) {
+      suffix = '(preview dtypes: not date/datetime — backend may reject)';
+    } else if (eligible != null && eligible.length === 0) {
+      suffix = '(no date/datetime dtypes in preview — backend may reject)';
+    }
+    opts.push({ label: `${cur} ${suffix}`, value: cur });
+    seen.add(cur);
+  }
+  return opts;
+});
+
+const timeBucketColumnFieldHint = computed(() => {
+  const eligible = timeBucketEligibleNames.value;
+  if (eligible == null) {
+    return 'Upstream preview has no dtype map: any column is selectable; backend validates date parsing.';
+  }
+  if (eligible.length === 0) {
+    return 'No date/datetime-like dtypes in upstream stats — clear this or fix upstream before applying.';
+  }
+  return 'Listed columns are date/datetime-like in upstream stats dtypes.';
+});
+
 const hasUpstreamData = computed(() => availableColumns.value.length > 0);
 
 const hasUpstreamTable = computed(
@@ -618,7 +692,7 @@ const sanitizedUpstreamTable = computed(() => {
 });
 
 const upstreamStatsSummary = computed(() => {
-  const stats = sourceNodeItem.value?.response_data?.stats;
+  const stats = upstreamStats.value;
   if (!stats) return '';
   const parts = [];
   if (stats.rows != null) parts.push(`${stats.rows} rows`);
@@ -626,16 +700,86 @@ const upstreamStatsSummary = computed(() => {
   return parts.join(' · ');
 });
 
-const columnOptions = computed(() => availableColumns.value.map(
-  (col) => ({ label: col, value: col }),
-));
+/**
+ * Upstream preview columns drive the picker list. Saved or in-progress choices that are not in
+ * that preview are still shown (backend remains the strict validator on execute).
+ */
+const referencedOffUpstreamColumns = computed(() => {
+  const upstream = new Set(availableColumns.value);
+  const refs = new Set();
+  function add(c) {
+    if (typeof c === 'string' && c.trim() && !upstream.has(c)) refs.add(c.trim());
+  }
+  groupBy.value.forEach(add);
+  pivotRows.value.forEach(add);
+  pivotColumns.value.forEach(add);
+  pivotValues.value.forEach(add);
+  aggregationRules.value.forEach((r) => add(r.column));
+  add(timeBucketColumn.value);
+  return [...refs];
+});
+
+const columnOptions = computed(() => {
+  const opts = availableColumns.value.map((col) => ({ label: col, value: col }));
+  const seen = new Set(availableColumns.value);
+  referencedOffUpstreamColumns.value.forEach((col) => {
+    if (!seen.has(col)) {
+      opts.push({ label: `${col} (not in preview)`, value: col });
+      seen.add(col);
+    }
+  });
+  return opts;
+});
+
+const inferredAggregationResultColumns = computed(() => {
+  if (aggregationMode.value === 'pivot') {
+    const rows = pivotRows.value
+      .filter((c) => typeof c === 'string' && c.trim())
+      .map((c) => c.trim());
+    const aggf = pivotAggfunc.value || 'sum';
+    const fromValues = pivotValues.value
+      .filter((v) => typeof v === 'string' && v.trim())
+      .map((v) => `${v.trim()}_${aggf}`);
+    return [...new Set([...rows, ...fromValues])];
+  }
+  const out = [];
+  groupBy.value.forEach((c) => {
+    if (typeof c === 'string' && c.trim()) out.push(c.trim());
+  });
+  aggregationRules.value.forEach((r) => {
+    if (!r.column || !allowedOps.has(r.operation)) return;
+    const custom = r.output_column != null && String(r.output_column).trim();
+    out.push(custom || `${r.column}_${r.operation}`);
+  });
+  return [...new Set(out)];
+});
 
 const sortColumnOptions = computed(() => {
   const resultCols = nodeItem.value?.response_data?.stats?.column_names;
-  if (Array.isArray(resultCols) && resultCols.length > 0) {
-    return resultCols.map((c) => ({ label: c, value: c }));
+  const fromExecution = Array.isArray(resultCols) && resultCols.length > 0;
+  const names = fromExecution
+    ? [...resultCols]
+    : [...inferredAggregationResultColumns.value];
+  if (names.length === 0) {
+    return columnOptions.value;
   }
-  return columnOptions.value;
+  const seen = new Set(names);
+  const labelSuffix = fromExecution ? '' : ' (expected)';
+  const opts = names.map((c) => ({ label: labelSuffix ? `${c}${labelSuffix}` : c, value: c }));
+  const cur = typeof sortColumn.value === 'string' ? sortColumn.value.trim() : '';
+  if (cur && !seen.has(cur)) {
+    opts.push({ label: `${cur} (not in list)`, value: cur });
+  }
+  return opts;
+});
+
+const sortColumnOptionsHint = computed(() => {
+  const resultCols = nodeItem.value?.response_data?.stats?.column_names;
+  if (Array.isArray(resultCols) && resultCols.length > 0) return undefined;
+  if (inferredAggregationResultColumns.value.length > 0) {
+    return 'Predicted from current rules; run the node for exact names (pivot layouts vary).';
+  }
+  return 'Run this node to list result columns, or pick an upstream column for now.';
 });
 
 const sanitizedTable = computed(() => {
@@ -688,29 +832,14 @@ const canApply = computed(() => {
   );
 });
 
-function pruneGroupBy(cols) {
-  const set = new Set(cols);
-  return groupBy.value.filter((c) => set.has(c));
+/** Backend reads `pivot_mode` / `pivotMode` only; not `aggregation_mode`. */
+function pivotModeFromFormData(fd) {
+  if (!fd || typeof fd !== 'object') return false;
+  const raw = fd.pivot_mode ?? fd.pivotMode;
+  if (raw === true || raw === 1 || raw === '1' || raw === 'true') return true;
+  if (raw === false || raw === 0 || raw === '0' || raw === 'false') return false;
+  return fd.aggregation_mode === 'pivot';
 }
-
-function prunePivot(arr) {
-  const set = new Set(availableColumns.value);
-  return (arr || []).filter((c) => set.has(c));
-}
-
-watch(availableColumns, (cols) => {
-  const set = new Set(cols);
-  aggregationRules.value.forEach((r) => {
-    if (r.column && !set.has(r.column)) r.column = null;
-  });
-  groupBy.value = pruneGroupBy(cols);
-  pivotRows.value = prunePivot(pivotRows.value);
-  pivotColumns.value = prunePivot(pivotColumns.value);
-  pivotValues.value = prunePivot(pivotValues.value);
-  if (timeBucketColumn.value && !set.has(timeBucketColumn.value)) {
-    timeBucketColumn.value = null;
-  }
-});
 
 function loadFromFormData(fd) {
   if (!fd || typeof fd !== 'object') {
@@ -730,10 +859,9 @@ function loadFromFormData(fd) {
     timeBucket.value = 'day';
     return;
   }
-  const mode = fd.aggregation_mode === 'pivot' ? 'pivot' : 'groupby';
-  aggregationMode.value = mode;
+  aggregationMode.value = pivotModeFromFormData(fd) ? 'pivot' : 'groupby';
   if (Array.isArray(fd.group_by)) {
-    groupBy.value = fd.group_by.filter((c) => typeof c === 'string' && availableColumns.value.includes(c));
+    groupBy.value = fd.group_by.filter((c) => typeof c === 'string' && c.trim());
   } else {
     groupBy.value = [];
   }
@@ -752,17 +880,17 @@ function loadFromFormData(fd) {
     limitRows.value = null;
   }
   if (Array.isArray(fd.pivot_rows)) {
-    pivotRows.value = fd.pivot_rows.filter((c) => typeof c === 'string' && availableColumns.value.includes(c));
+    pivotRows.value = fd.pivot_rows.filter((c) => typeof c === 'string' && c.trim());
   } else {
     pivotRows.value = [];
   }
   if (Array.isArray(fd.pivot_columns)) {
-    pivotColumns.value = fd.pivot_columns.filter((c) => typeof c === 'string' && availableColumns.value.includes(c));
+    pivotColumns.value = fd.pivot_columns.filter((c) => typeof c === 'string' && c.trim());
   } else {
     pivotColumns.value = [];
   }
   if (Array.isArray(fd.pivot_values)) {
-    pivotValues.value = fd.pivot_values.filter((c) => typeof c === 'string' && availableColumns.value.includes(c));
+    pivotValues.value = fd.pivot_values.filter((c) => typeof c === 'string' && c.trim());
   } else {
     pivotValues.value = [];
   }
@@ -781,25 +909,34 @@ function loadFromFormData(fd) {
   } else {
     customExpressions.value = [];
   }
-  if (fd.time_bucket_column && typeof fd.time_bucket_column === 'string' && availableColumns.value.includes(fd.time_bucket_column)) {
-    timeBucketColumn.value = fd.time_bucket_column;
+  const rawCol = fd.time_bucket_column && typeof fd.time_bucket_column === 'string'
+    ? fd.time_bucket_column.trim()
+    : '';
+  const tb = fd.time_bucket;
+  const periodOk = tb === 'week' || tb === 'month' || tb === 'day';
+  if (rawCol) {
+    timeBucketColumn.value = rawCol;
+    timeBucket.value = periodOk ? tb : 'day';
   } else {
     timeBucketColumn.value = null;
-  }
-  const tb = fd.time_bucket;
-  if (tb === 'week' || tb === 'month' || tb === 'day') {
-    timeBucket.value = tb;
-  } else {
     timeBucket.value = 'day';
   }
 }
 
+/** Never send time_bucket without a non-empty column (matches backend guard). */
+function resolvedTimeBucketPayload() {
+  const col = typeof timeBucketColumn.value === 'string' && timeBucketColumn.value.trim()
+    ? timeBucketColumn.value.trim()
+    : null;
+  if (!col) return { time_bucket_column: null, time_bucket: null };
+  const p = timeBucket.value;
+  const period = p === 'week' || p === 'month' || p === 'day' ? p : 'day';
+  return { time_bucket_column: col, time_bucket: period };
+}
+
 watch(
-  () => ({
-    fd: nodeItem.value?.formData,
-    cols: availableColumns.value,
-  }),
-  ({ fd }) => {
+  () => nodeItem.value?.formData,
+  (fd) => {
     loadFromFormData(fd);
   },
   { immediate: true },
@@ -825,7 +962,7 @@ function buildFormPayload() {
 
   const payload = {
     node_item_id: nodeItem.value.id,
-    aggregation_mode: aggregationMode.value,
+    pivot_mode: aggregationMode.value === 'pivot',
     post_aggregation_filter: postAggregationFilter.value?.trim() || '',
     sort_column: sortColumn.value || null,
     sort_descending: sortOrder.value === 'desc',
@@ -833,8 +970,7 @@ function buildFormPayload() {
       ? Math.floor(Number(limitRows.value))
       : null,
     custom_expressions: expressions,
-    time_bucket_column: timeBucketColumn.value || null,
-    time_bucket: timeBucketColumn.value ? timeBucket.value : null,
+    ...resolvedTimeBucketPayload(),
   };
 
   if (aggregationMode.value === 'pivot') {

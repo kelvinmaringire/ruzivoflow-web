@@ -107,6 +107,19 @@ export const useEditorStore = defineStore('editor', {
       const index = this.node_items.indexOf(editedNodeItem);
       this.node_items[index] = response.data;
     },
+    async renameNodeItem(nodeItem, newName) {
+      const name = String(newName ?? '').trim().slice(0, 15);
+      const response = await api.put(
+        `node_editor/node_item/${nodeItem.id}/`,
+        { ...nodeItem, name },
+      );
+      const editedNodeItem = this.node_items.find((nd) => nd.id === nodeItem.id);
+      const index = this.node_items.indexOf(editedNodeItem);
+      if (index >= 0) {
+        this.node_items[index] = response.data;
+      }
+      return response.data;
+    },
     async deleteNodeItem(nodeItem) {
       await api.delete(`node_editor/node_item/${nodeItem.id}/`);
       const deletedNodeItem = this.node_items.find((nd) => nd.id === nodeItem.id);

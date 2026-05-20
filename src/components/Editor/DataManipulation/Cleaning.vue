@@ -11,7 +11,7 @@
       />
       <div class="text-body1">
         Connect this node to a node that has produced a table preview (Read CSV / Excel / JSON,
-        Select Columns, Filter, or similar) so column names and preview are available.
+        Schema Editor, Filter, or similar) so column names and preview are available.
       </div>
     </div>
 
@@ -702,7 +702,7 @@ const dtypeTargetOptions = [
 const outlierModeOptions = [
   { label: 'Remove outside IQR', value: 'remove_iqr' },
   { label: 'Winsorize (cap at IQR)', value: 'winsorize_iqr' },
-  { label: 'Flag by Z-score', value: 'flag_zscore' },
+  { label: 'Flag by Z-score', value: 'z_flag' },
 ];
 
 const invalidActionOptions = [

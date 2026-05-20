@@ -115,11 +115,11 @@
       </div>
     </div>
     <NodeContextMenu
-    v-model="contextMenu"
-    :nodeItem="contextMenuNodeItem"
-    @rename="handleRename"
-    @delete="handleDelete"
-  />
+      v-model="contextMenu"
+      :nodeItem="contextMenuNodeItem"
+      @open="onNodeDoubleClick"
+      @delete="handleDelete"
+    />
   <NodeInfoDialog
     v-if="nodeInfoDialogShellMounted"
     v-model="nodeInfoDialog"
@@ -381,10 +381,6 @@ function onNodeRightClick(evt, nodeItem) {
   contextMenuNodeItem.value = nodeItem;
   contextMenu.value = true;
 }
-function handleRename() {
-  // Reserved for future rename flow
-}
-
 async function handleDelete(item) {
   jsPlumbInstance.value.setSuspendDrawing(true);
 

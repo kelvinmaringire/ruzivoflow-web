@@ -79,14 +79,17 @@ module.exports = configure((ctx) => ({
 
     // viteVuePluginOptions: {},
 
-    vitePlugins: [
-      ['vite-plugin-checker', {
-        eslint: {
-          // Same as `yarn lint` — avoids heavy globs that can exhaust the checker worker heap.
-          lintCommand: 'eslint --ext .js,.vue ./',
-        },
-      }, { server: false }],
-    ],
+    // ESLint during `quasar build` doubles peak memory (Monaco/Plotly are already heavy).
+    // Use `npm run lint` in CI; keep checker for dev only.
+    vitePlugins: ctx.dev
+      ? [
+        ['vite-plugin-checker', {
+          eslint: {
+            lintCommand: 'eslint --ext .js,.vue ./',
+          },
+        }, { server: false }],
+      ]
+      : [],
   },
 
   // Full list of options: https://v2.quasar.dev/quasar-cli-vite/quasar-config-js#devServer

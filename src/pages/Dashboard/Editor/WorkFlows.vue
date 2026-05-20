@@ -195,7 +195,7 @@
         >
           <template #body="props">
             <q-tr :props="props">
-              <q-td key="name" :props="props">
+              <q-td key="name" :props="props" class="workflows-table__name">
                 <div class="text-body1 text-weight-medium">{{ props.row.name }}</div>
                 <div
                   v-if="props.row.description"
@@ -452,7 +452,7 @@ const currentWorkflow = ref({
 
 const columns = [
   {
-    name: 'name', align: 'center', label: 'NAME', field: 'name', sortable: true,
+    name: 'name', align: 'left', label: 'NAME', field: 'name', sortable: true,
   },
   { name: 'view', align: 'center', label: 'VIEW' },
   { name: 'edit', align: 'center', label: 'EDIT' },
@@ -639,6 +639,15 @@ async function deleteWorkflowFunction() {
 
 .workflows-table :deep(td) {
   color: rgba(255, 255, 255, 0.86);
+}
+
+.workflows-table :deep(th:first-child),
+.workflows-table :deep(td.workflows-table__name) {
+  text-align: left;
+}
+
+.workflows-table :deep(td.workflows-table__name > div) {
+  text-align: left;
 }
 
 .workflows-input :deep(.q-field__native),

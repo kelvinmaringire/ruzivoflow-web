@@ -12,7 +12,7 @@
 ### Planned Transformation Nodes
 
 - **Filter** — Filter rows by conditions (e.g., `df[df['column'] > 100]`)
-- **Select Columns** — Keep/remove specific columns (e.g., `df[['col1', 'col2']]`)
+- **Schema Editor** — Rename, drop, reorder, duplicate columns, types, sort, rank, derived columns
 - **Cleaning** — Handle missing values, duplicates, data types, outliers
 - **Aggregation** — Groupby, sum, mean, count, etc.
 - **Save File** — Export to CSV, Excel, JSON, etc.
@@ -55,7 +55,7 @@ For a minimal set that covers most workflows:
 
 ### Transform (6 nodes):
 - Filter Rows
-- Select Columns
+- Schema Editor
 - Clean Data (handles missing values, duplicates, types)
 - Join/Merge
 - Aggregate
@@ -71,7 +71,7 @@ For a minimal set that covers most workflows:
 ### Phase 1 (Core):
 1. Read SQL
 2. Filter Rows
-3. Select Columns
+3. Schema Editor
 4. Save File
 
 ### Phase 2 (Essential):
@@ -88,4 +88,4 @@ For a minimal set that covers most workflows:
 
 ## Next Steps
 
-Should I create the **Read SQL** component next, or start with Filter/Select Columns?
+Should I create the **Read SQL** component next, or extend Filter / Schema Editor?

@@ -127,7 +127,7 @@ const nodeItem = computed(() => editorStore.node_items.find(
 
 const fileId = computed(() => nodeItem.value?.response_data?.file_id ?? null);
 
-// Initialize format from existing formData (pre-populate before opening, like SelectColumns)
+// Initialize format from existing formData (pre-populate before opening)
 watch(
   () => nodeItem.value?.formData?.format,
   (format) => {
@@ -240,7 +240,7 @@ async function handleSend() {
   }
 }
 
-// Populate documents when panel opens (before user interacts, like SelectColumns pattern)
+// Populate documents when panel opens (before user interacts)
 onMounted(async () => {
   await contentapiStore.fetchDocuments();
 });

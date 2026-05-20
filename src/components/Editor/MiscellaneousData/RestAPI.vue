@@ -40,7 +40,7 @@
           filled
           dense
           class="col"
-          :rules="[val => !!val || 'URL is required']"
+          :rules="[validateUrl]"
         >
           <template #append>
             <q-btn
@@ -255,14 +255,26 @@
         </q-card>
       </q-expansion-item>
 
-      <!-- Body Section -->
+      <!-- Body Section (optional for DELETE) -->
       <q-expansion-item
-        v-if="needsBody"
+        v-if="canHaveBody"
         v-model="expandedSections.body"
-        label="Body"
-        icon="code"
         class="q-mb-sm"
       >
+        <template #header>
+          <q-item-section avatar>
+            <q-icon name="code" />
+          </q-item-section>
+          <q-item-section>
+            <q-item-label>Body</q-item-label>
+            <q-item-label
+              v-if="requestConfig.method === 'DELETE'"
+              caption
+            >
+              Optional — many APIs do not expect a DELETE body
+            </q-item-label>
+          </q-item-section>
+        </template>
         <q-card flat bordered>
           <q-card-section>
             <q-tabs
@@ -309,7 +321,7 @@
                 <div
                   v-for="(field, idx) in formDataFields"
                   :key="idx"
-                  class="row q-gutter-sm q-mb-sm"
+                  class="row q-gutter-sm q-mb-sm items-center"
                 >
                   <q-input
                     v-model="field.key"
@@ -318,12 +330,29 @@
                     dense
                     class="col"
                   />
+                  <q-toggle
+                    v-model="field.isFile"
+                    label="File"
+                    dense
+                    class="col-auto"
+                    @update:model-value="onFormDataFileModeChange(field)"
+                  />
                   <q-input
+                    v-if="!field.isFile"
                     v-model="field.value"
                     label="Value"
                     filled
                     dense
                     class="col"
+                  />
+                  <q-file
+                    v-else
+                    v-model="field.file"
+                    label="Choose file"
+                    filled
+                    dense
+                    class="col"
+                    clearable
                   />
                   <q-btn
                     flat
@@ -449,6 +478,14 @@
           dense
           icon="storage"
         />
+        <q-chip
+          v-if="responseContentType"
+          color="grey-8"
+          text-color="white"
+          :label="responseContentType"
+          dense
+          icon="article"
+        />
         <q-space />
         <q-btn
           flat
@@ -476,7 +513,11 @@
         align="justify"
         narrow-indicator
       >
-        <q-tab name="body" label="Body" />
+        <q-tab
+          v-if="showResponseBody"
+          name="body"
+          label="Body"
+        />
         <q-tab name="headers" label="Headers" />
       </q-tabs>
 
@@ -484,12 +525,16 @@
 
       <q-tab-panels v-model="responseView" animated>
         <!-- Body Tab -->
-        <q-tab-panel name="body">
+        <q-tab-panel
+          v-if="showResponseBody"
+          name="body"
+        >
           <div class="row q-mb-sm">
             <q-toggle
               v-model="prettyPrint"
               label="Pretty Print"
               color="primary"
+              :disable="responseBodyKind !== 'json' && responseBodyKind !== 'text'"
             />
             <q-space />
             <q-btn
@@ -501,8 +546,26 @@
             />
           </div>
           <div class="response-body-container">
-            <pre v-if="prettyPrint" class="response-body-pretty">{{ formattedResponse }}</pre>
-            <pre v-else class="response-body-raw">{{ rawResponse }}</pre>
+            <div
+              v-if="responseBodyKind === 'image' && responseImageUrl"
+              class="response-image-preview"
+            >
+              <img
+                :src="responseImageUrl"
+                alt="Response preview"
+                class="response-image"
+              >
+            </div>
+            <div
+              v-else-if="responseBodyKind === 'html'"
+              class="text-caption text-grey-5 q-mb-sm"
+            >
+              HTML response (rendered as text for safety)
+            </div>
+            <pre
+              v-if="responseBodyKind !== 'image'"
+              :class="prettyPrint ? 'response-body-pretty' : 'response-body-raw'"
+            >{{ displayResponseText }}</pre>
           </div>
         </q-tab-panel>
 
@@ -541,11 +604,23 @@
 
 <script setup>
 import {
-  defineProps, ref, computed, watch, onMounted,
+  defineProps, ref, computed, watch, onMounted, onUnmounted,
 } from 'vue';
 import { useQuasar } from 'quasar';
 import axios from 'axios';
 import { useEditorStore } from 'src/stores/editor-store';
+import {
+  METHODS_WITH_OPTIONAL_BODY,
+  REQUEST_TIMEOUT_MS,
+  cloneDeep,
+  headerKeyLower,
+  setHeaderIfAbsent,
+  validateUrl,
+  getResponseContentType,
+  classifyResponseBody,
+  formatResponseForDisplay,
+  copyToClipboard,
+} from './restApiHelpers';
 
 const props = defineProps({
   nodeItemId: Number,
@@ -634,30 +709,81 @@ const nodeItem = computed(() => editorStore.node_items.find(
   (item) => item.id === props.nodeItemId,
 ));
 
+// Request cancellation
+let abortController = null;
+let activeRequestId = 0;
+const responseImageUrl = ref(null);
+
+const revokeResponseImageUrl = () => {
+  if (responseImageUrl.value) {
+    URL.revokeObjectURL(responseImageUrl.value);
+    responseImageUrl.value = null;
+  }
+};
+
 // Computed Properties
-const needsBody = computed(() => ['POST', 'PUT', 'PATCH', 'DELETE'].includes(requestConfig.value.method));
+const canHaveBody = computed(() => METHODS_WITH_OPTIONAL_BODY.includes(requestConfig.value.method));
 
-const formattedResponse = computed(() => {
-  if (!response.value?.data) return '';
-  try {
-    return JSON.stringify(response.value.data, null, 2);
-  } catch {
-    return response.value.data;
+const hasRequestBodyContent = () => {
+  if (!canHaveBody.value) return false;
+  const { body } = requestConfig.value;
+  if (body.type === 'json') {
+    return (body.content || '').trim().length > 0;
   }
+  if (body.type === 'form-data') {
+    return formDataFields.value.some((field) => {
+      if (!field.key) return false;
+      if (field.isFile) return !!field.file;
+      return (field.value || '').trim().length > 0;
+    });
+  }
+  if (body.type === 'urlencoded') {
+    return urlEncodedFields.value.some((field) => field.key && field.value);
+  }
+  if (body.type === 'raw') {
+    return (body.content || '').trim().length > 0;
+  }
+  return false;
+};
+
+const shouldAttachBody = () => {
+  if (!canHaveBody.value) return false;
+  if (requestConfig.value.method === 'DELETE') {
+    return hasRequestBodyContent();
+  }
+  return hasRequestBodyContent() || ['POST', 'PUT', 'PATCH'].includes(requestConfig.value.method);
+};
+
+const showResponseBody = computed(() => {
+  if (!response.value) return false;
+  return requestConfig.value.method !== 'HEAD';
 });
 
-const rawResponse = computed(() => {
-  if (!response.value?.data) return '';
-  if (typeof response.value.data === 'string') {
-    return response.value.data;
-  }
-  return JSON.stringify(response.value.data);
+const responseContentType = computed(() => {
+  if (!response.value?.headers) return '';
+  return getResponseContentType(response.value.headers);
 });
+
+const responseBodyKind = computed(() => {
+  if (!response.value) return 'empty';
+  return classifyResponseBody(responseContentType.value, response.value.data);
+});
+
+const displayResponseText = computed(() => {
+  if (!response.value?.data && response.value?.data !== 0) return '';
+  return formatResponseForDisplay(response.value.data, { pretty: prettyPrint.value });
+});
+
+const rawResponse = computed(() => formatResponseForDisplay(
+  response.value?.data,
+  { pretty: false },
+));
 
 const responseSize = computed(() => {
   const { data } = response.value || {};
-  if (!data) return '';
-  const { size } = new Blob([rawResponse.value]);
+  if (data == null || data === '') return '';
+  const text = rawResponse.value || String(data);
+  const { size } = new Blob([text]);
   if (size < 1024) return `${size} B`;
   if (size < 1024 * 1024) return `${(size / 1024).toFixed(2)} KB`;
   return `${(size / (1024 * 1024)).toFixed(2)} MB`;
@@ -725,7 +851,17 @@ const removeQueryParam = (idx) => {
 
 // Form Data Management
 const addFormDataField = () => {
-  formDataFields.value.push({ key: '', value: '' });
+  formDataFields.value.push({
+    key: '', value: '', isFile: false, file: null,
+  });
+};
+
+const onFormDataFileModeChange = (field) => {
+  if (field.isFile) {
+    field.value = '';
+  } else {
+    field.file = null;
+  }
 };
 
 const removeFormDataField = (idx) => {
@@ -753,20 +889,25 @@ const formatJSON = () => {
 };
 
 // Copy Functions
+const copyText = async (text, successMessage) => {
+  try {
+    await copyToClipboard(text);
+    $q.notify({ type: 'positive', message: successMessage });
+  } catch {
+    $q.notify({ type: 'negative', message: 'Failed to copy to clipboard' });
+  }
+};
+
 const copyUrl = () => {
-  navigator.clipboard.writeText(requestConfig.value.url);
-  $q.notify({ type: 'positive', message: 'URL copied to clipboard' });
+  copyText(requestConfig.value.url, 'URL copied to clipboard');
 };
 
 const copyResponse = () => {
-  navigator.clipboard.writeText(rawResponse.value);
-  $q.notify({ type: 'positive', message: 'Response copied to clipboard' });
+  copyText(rawResponse.value, 'Response copied to clipboard');
 };
 
 const copyResponseBody = () => {
-  const text = prettyPrint.value ? formattedResponse.value : rawResponse.value;
-  navigator.clipboard.writeText(text);
-  $q.notify({ type: 'positive', message: 'Response body copied to clipboard' });
+  copyText(displayResponseText.value, 'Response body copied to clipboard');
 };
 
 // Clear Request
@@ -795,6 +936,7 @@ const clearRequest = () => {
   };
   formDataFields.value = [];
   urlEncodedFields.value = [];
+  revokeResponseImageUrl();
   response.value = null;
 };
 
@@ -848,27 +990,39 @@ const buildAxiosConfig = () => {
     });
   }
 
-  // Add Body
-  if (needsBody.value) {
+  // Add Body (DELETE only when content is provided)
+  if (shouldAttachBody()) {
     if (requestConfig.value.body.type === 'json') {
-      config.headers['Content-Type'] = 'application/json';
-      try {
-        config.data = JSON.parse(requestConfig.value.body.content || '{}');
-      } catch {
-        config.data = requestConfig.value.body.content;
+      setHeaderIfAbsent(config.headers, 'Content-Type', 'application/json');
+      const content = requestConfig.value.body.content || '';
+      if (content.trim()) {
+        try {
+          config.data = JSON.parse(content);
+        } catch {
+          config.data = content;
+        }
+      } else if (requestConfig.value.method !== 'DELETE') {
+        config.data = {};
       }
     } else if (requestConfig.value.body.type === 'form-data') {
       const formData = new FormData();
       formDataFields.value.forEach((field) => {
-        if (field.key) {
+        if (!field.key) return;
+        if (field.isFile && field.file) {
+          formData.append(field.key, field.file);
+        } else if (!field.isFile && field.value != null && field.value !== '') {
           formData.append(field.key, field.value);
         }
       });
       config.data = formData;
-      // Don't set Content-Type for FormData, let browser set it with boundary
-      delete config.headers['Content-Type'];
+      // Let the browser set multipart boundary
+      Object.keys(config.headers).forEach((key) => {
+        if (headerKeyLower(key) === 'content-type') {
+          delete config.headers[key];
+        }
+      });
     } else if (requestConfig.value.body.type === 'urlencoded') {
-      config.headers['Content-Type'] = 'application/x-www-form-urlencoded';
+      setHeaderIfAbsent(config.headers, 'Content-Type', 'application/x-www-form-urlencoded');
       const params = new URLSearchParams();
       urlEncodedFields.value.forEach((field) => {
         if (field.key && field.value) {
@@ -877,7 +1031,7 @@ const buildAxiosConfig = () => {
       });
       config.data = params.toString();
     } else if (requestConfig.value.body.type === 'raw') {
-      config.headers['Content-Type'] = 'text/plain';
+      setHeaderIfAbsent(config.headers, 'Content-Type', 'text/plain');
       config.data = requestConfig.value.body.content;
     }
   }
@@ -887,9 +1041,13 @@ const buildAxiosConfig = () => {
 
 const buildApiNodeFormDataPayload = () => {
   const payload = {
-    ...requestConfig.value,
-    formDataFields: formDataFields.value,
-    urlEncodedFields: urlEncodedFields.value,
+    ...cloneDeep(requestConfig.value),
+    formDataFields: formDataFields.value.map(({ key, value, isFile }) => ({
+      key,
+      value,
+      isFile: !!isFile,
+    })),
+    urlEncodedFields: cloneDeep(urlEncodedFields.value),
   };
   if (response.value) {
     payload.response = response.value;
@@ -930,24 +1088,57 @@ const syncToWorkflow = async (options = {}) => {
   }
 };
 
+const applyResponsePreview = (data, headers) => {
+  revokeResponseImageUrl();
+  const contentType = getResponseContentType(headers);
+  if (!contentType.startsWith('image/')) return;
+  if (data instanceof Blob) {
+    responseImageUrl.value = URL.createObjectURL(data);
+  } else if (data instanceof ArrayBuffer) {
+    const blob = new Blob([data], { type: contentType });
+    responseImageUrl.value = URL.createObjectURL(blob);
+  }
+};
+
 // Send Request
 const sendRequest = async () => {
-  if (!requestConfig.value.url) {
-    $q.notify({ type: 'warning', message: 'Please enter a URL' });
+  if (sending.value) return;
+
+  const urlCheck = validateUrl(requestConfig.value.url);
+  if (urlCheck !== true) {
+    $q.notify({ type: 'warning', message: urlCheck });
     return;
   }
 
+  const requestId = ++activeRequestId;
+
+  if (abortController) {
+    abortController.abort();
+  }
+  abortController = new AbortController();
+
   sending.value = true;
+  revokeResponseImageUrl();
   response.value = null;
+
+  if (requestConfig.value.method === 'HEAD') {
+    responseView.value = 'headers';
+  }
 
   const startTime = Date.now();
 
   try {
-    const axiosConfig = buildAxiosConfig();
+    const axiosConfig = {
+      ...buildAxiosConfig(),
+      signal: abortController.signal,
+      timeout: REQUEST_TIMEOUT_MS,
+      validateStatus: () => true,
+    };
     const axiosResponse = await axios(axiosConfig);
 
-    const endTime = Date.now();
-    const responseTime = endTime - startTime;
+    if (requestId !== activeRequestId) return;
+
+    const responseTime = Date.now() - startTime;
 
     response.value = {
       status: axiosResponse.status,
@@ -957,15 +1148,22 @@ const sendRequest = async () => {
       time: responseTime,
     };
 
+    applyResponsePreview(axiosResponse.data, axiosResponse.headers);
+
+    const isSuccess = axiosResponse.status >= 200 && axiosResponse.status < 300;
     $q.notify({
-      type: 'positive',
-      message: `Request successful (${response.value.status})`,
+      type: isSuccess ? 'positive' : 'negative',
+      message: isSuccess
+        ? `Request successful (${axiosResponse.status})`
+        : `Request failed (${axiosResponse.status})`,
     });
 
     await syncToWorkflow({ quiet: true });
   } catch (error) {
-    const endTime = Date.now();
-    const responseTime = endTime - startTime;
+    if (requestId !== activeRequestId) return;
+    if (axios.isCancel(error) || error.code === 'ERR_CANCELED') return;
+
+    const responseTime = Date.now() - startTime;
 
     if (error.response) {
       response.value = {
@@ -975,25 +1173,31 @@ const sendRequest = async () => {
         data: error.response.data,
         time: responseTime,
       };
+      applyResponsePreview(error.response.data, error.response.headers);
       $q.notify({
         type: 'negative',
         message: `Request failed (${error.response.status})`,
       });
     } else {
+      const message = error.code === 'ECONNABORTED'
+        ? `Request timed out after ${REQUEST_TIMEOUT_MS / 1000}s`
+        : (error.message || 'Network error occurred');
       response.value = {
         status: 0,
-        statusText: 'Network Error',
+        statusText: error.code === 'ECONNABORTED' ? 'Timeout' : 'Network Error',
         headers: {},
-        data: error.message,
+        data: message,
         time: responseTime,
       };
       $q.notify({
         type: 'negative',
-        message: 'Network error occurred',
+        message,
       });
     }
   } finally {
-    sending.value = false;
+    if (requestId === activeRequestId) {
+      sending.value = false;
+    }
   }
 };
 
@@ -1014,51 +1218,95 @@ const normalizeRestMethod = (method) => {
   return method;
 };
 
+const contentTypeForBodyType = (bodyType) => {
+  if (bodyType === 'json') return 'application/json';
+  if (bodyType === 'urlencoded') return 'application/x-www-form-urlencoded';
+  if (bodyType === 'raw') return 'text/plain';
+  return null;
+};
+
 // Load Configuration from formData
 const loadConfiguration = () => {
   if (nodeItem.value?.formData) {
     const saved = nodeItem.value.formData;
     if (saved.method) requestConfig.value.method = normalizeRestMethod(saved.method);
     if (saved.url) requestConfig.value.url = saved.url;
-    if (saved.auth) requestConfig.value.auth = { ...requestConfig.value.auth, ...saved.auth };
-    if (saved.headers) requestConfig.value.headers = saved.headers;
-    if (saved.queryParams) requestConfig.value.queryParams = saved.queryParams;
-    if (saved.body) requestConfig.value.body = { ...requestConfig.value.body, ...saved.body };
-    if (saved.formDataFields) formDataFields.value = saved.formDataFields;
-    if (saved.urlEncodedFields) urlEncodedFields.value = saved.urlEncodedFields;
-    if (saved.response) response.value = saved.response;
+    if (saved.auth) {
+      requestConfig.value.auth = {
+        ...requestConfig.value.auth,
+        ...cloneDeep(saved.auth),
+        apiKey: {
+          ...requestConfig.value.auth.apiKey,
+          ...(cloneDeep(saved.auth?.apiKey) || {}),
+        },
+      };
+    }
+    if (saved.headers) requestConfig.value.headers = cloneDeep(saved.headers);
+    if (saved.queryParams) requestConfig.value.queryParams = cloneDeep(saved.queryParams);
+    if (saved.body) {
+      requestConfig.value.body = {
+        ...requestConfig.value.body,
+        ...cloneDeep(saved.body),
+      };
+    }
+    if (saved.formDataFields) {
+      formDataFields.value = cloneDeep(saved.formDataFields).map((field) => ({
+        key: field.key || '',
+        value: field.value || '',
+        isFile: !!field.isFile,
+        file: null,
+      }));
+    }
+    if (saved.urlEncodedFields) urlEncodedFields.value = cloneDeep(saved.urlEncodedFields);
+    if (saved.response) response.value = cloneDeep(saved.response);
   }
   requestConfig.value.method = normalizeRestMethod(requestConfig.value.method);
+  if (requestConfig.value.method === 'HEAD') {
+    responseView.value = 'headers';
+  }
 };
 
-// Watch for body type changes to update Content-Type header
+// Only sync Content-Type when header is absent or was auto-generated
 watch(() => requestConfig.value.body.type, (newType) => {
-  const contentTypeHeader = requestConfig.value.headers.find((h) => h.key.toLowerCase() === 'content-type');
+  if (!canHaveBody.value || newType === 'form-data') return;
+
+  const desired = contentTypeForBodyType(newType);
+  if (!desired) return;
+
+  const contentTypeHeader = requestConfig.value.headers.find(
+    (h) => headerKeyLower(h.key) === 'content-type',
+  );
+
   if (contentTypeHeader) {
-    if (newType === 'json') {
-      contentTypeHeader.value = 'application/json';
-    } else if (newType === 'urlencoded') {
-      contentTypeHeader.value = 'application/x-www-form-urlencoded';
-    } else if (newType === 'raw') {
-      contentTypeHeader.value = 'text/plain';
+    if (contentTypeHeader.autoGenerated) {
+      contentTypeHeader.value = desired;
     }
-  } else if (needsBody.value && newType !== 'form-data') {
-    addHeader();
-    const newHeader = requestConfig.value.headers[requestConfig.value.headers.length - 1];
-    newHeader.key = 'Content-Type';
-    if (newType === 'json') {
-      newHeader.value = 'application/json';
-    } else if (newType === 'urlencoded') {
-      newHeader.value = 'application/x-www-form-urlencoded';
-    } else if (newType === 'raw') {
-      newHeader.value = 'text/plain';
-    }
+    return;
+  }
+
+  requestConfig.value.headers.push({
+    key: 'Content-Type',
+    value: desired,
+    autoGenerated: true,
+  });
+});
+
+watch(showResponseBody, (visible) => {
+  if (!visible && response.value) {
+    responseView.value = 'headers';
   }
 });
 
 // Initialize
 onMounted(() => {
   loadConfiguration();
+});
+
+onUnmounted(() => {
+  if (abortController) {
+    abortController.abort();
+  }
+  revokeResponseImageUrl();
 });
 </script>
 
@@ -1071,5 +1319,16 @@ onMounted(() => {
 
 .response-section {
   margin-top: 16px;
+}
+
+.response-image-preview {
+  margin-bottom: 12px;
+}
+
+.response-image {
+  max-width: 100%;
+  max-height: 320px;
+  object-fit: contain;
+  border-radius: 4px;
 }
 </style>

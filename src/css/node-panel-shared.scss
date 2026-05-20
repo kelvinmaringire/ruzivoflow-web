@@ -225,7 +225,7 @@ $enp-panel-min: min(440px, 58vh);
     color: var(--enp-text-muted);
   }
 
-  // --- Empty state (e.g. Select Columns, unknown node) ---
+  // --- Empty state (e.g. unknown node) ---
   .editor-node-empty {
     flex: 1 1 auto;
     display: flex;

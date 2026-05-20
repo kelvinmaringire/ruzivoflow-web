@@ -65,7 +65,6 @@ import {
 import ReadCSV from 'src/components/Editor/DataManipulation/ReadCSV.vue';
 import ReadExcel from 'src/components/Editor/DataManipulation/ReadExcel.vue';
 import ReadJSON from 'src/components/Editor/DataManipulation/ReadJSON.vue';
-import SelectColumns from 'src/components/Editor/DataManipulation/SelectColumns.vue';
 import Filter from 'src/components/Editor/DataManipulation/Filter.vue';
 import Aggregation from 'src/components/Editor/DataManipulation/Aggregation.vue';
 import Cleaning from 'src/components/Editor/DataManipulation/Cleaning.vue';
@@ -73,6 +72,13 @@ import SaveFile from 'src/components/Editor/DataManipulation/SaveFile.vue';
 import GetApi from 'src/components/Editor/DataManipulation/GetApi.vue';
 import RestAPI from 'src/components/Editor/MiscellaneousData/RestAPI.vue';
 import PythonCode from 'src/components/Editor/MiscellaneousData/PythonCode.vue';
+import BarChart from 'src/components/Editor/Visualization/BarChart.vue';
+import Flatten from 'src/components/Editor/DataManipulation/Flatten.vue';
+import Inspect from 'src/components/Editor/DataManipulation/Inspect.vue';
+import SchemaEditor from 'src/components/Editor/DataManipulation/SchemaEditor.vue';
+import Merge from 'src/components/Editor/DataManipulation/Merge.vue';
+import FuzzyJoin from 'src/components/Editor/MiscellaneousData/FuzzyJoin.vue';
+import Scraper from 'src/components/Editor/MiscellaneousData/Scraper.vue';
 
 const props = defineProps({
   modelValue: Boolean,
@@ -87,7 +93,6 @@ const componentMap = {
   'Read JSON': ReadJSON,
   'Read CSV': ReadCSV,
   'Read Excel': ReadExcel,
-  'Select Columns': SelectColumns,
   Filter,
   Aggregation,
   Cleaning,
@@ -95,6 +100,17 @@ const componentMap = {
   'Get API': GetApi,
   'Rest API': RestAPI,
   'Python Code': PythonCode,
+  'Bar Chart': BarChart,
+  Flatten,
+  Inspect,
+  'Schema Editor': SchemaEditor,
+  Merge,
+  Join: Merge,
+  'Join / Merge': Merge,
+  'Fuzzy Join': FuzzyJoin,
+  FuzzyJoin,
+  Scraper,
+  'Web Scraper': Scraper,
 };
 
 /** Backend may send snake_case or legacy labels; normalize to `componentMap` keys. */
@@ -107,6 +123,34 @@ const PANEL_ALIASES = {
   filter: 'Filter',
   aggregation: 'Aggregation',
   cleaning: 'Cleaning',
+  bar_chart: 'Bar Chart',
+  BarChart: 'Bar Chart',
+  plotly_bar: 'Bar Chart',
+  plotly_bar_chart: 'Bar Chart',
+  'Plotly Bar': 'Bar Chart',
+  'Plotly Bar Chart': 'Bar Chart',
+  visualization_bar_chart: 'Bar Chart',
+  flatten: 'Flatten',
+  flatten_records: 'Flatten',
+  FLATTEN: 'Flatten',
+  inspect: 'Inspect',
+  data_profile: 'Inspect',
+  INSPECT: 'Inspect',
+  schema_editor: 'Schema Editor',
+  'Schema Editor': 'Schema Editor',
+  data_types: 'Schema Editor',
+  column_manager: 'Schema Editor',
+  schema_mapper: 'Schema Editor',
+  merge: 'Merge',
+  join: 'Merge',
+  join_merge: 'Merge',
+  'Join/Merge': 'Merge',
+  fuzzy_join: 'Fuzzy Join',
+  FuzzyJoin: 'Fuzzy Join',
+  'fuzzy-join': 'Fuzzy Join',
+  scraper: 'Scraper',
+  web_scraper: 'Scraper',
+  'Web Scraper': 'Scraper',
 };
 
 function resolvePanelKey(raw) {
