@@ -45,9 +45,11 @@
     </div>
 
     <!-- Data Table -->
-    <div v-if="nodeItem?.response_data?.html_table" class="table-container q-mt-sm">
-      <div v-html="sanitizedTable" />
-    </div>
+    <PlotlyTablePreview
+      class="q-mt-sm"
+      :response-data="nodeItem?.response_data"
+      :loading="sending"
+    />
 
     <!-- Statistics -->
     <div v-if="nodeItem?.response_data?.stats" class="stats-container q-mt-sm">
@@ -79,7 +81,7 @@
     </div>
 
     <div
-      v-if="!downloadUrl && !nodeItem?.response_data?.html_table && !nodeItem?.response_data?.stats"
+      v-if="!downloadUrl && !hasTablePreview && !nodeItem?.response_data?.stats"
       class="editor-node-placeholder q-mt-md"
     >
       <q-icon
@@ -99,10 +101,11 @@ import {
   ref, computed, watch, onMounted,
 } from 'vue';
 import { useQuasar } from 'quasar';
-import DOMPurify from 'dompurify';
 import { useEditorStore } from 'src/stores/editor-store';
 import { useContentapiStore } from 'src/stores/contentapi-store';
 import { api } from 'src/boot/axios';
+import PlotlyTablePreview from '../PlotlyTable/PlotlyTablePreview.vue';
+import { hasTablePreviewData } from '../PlotlyTable/plotlyTable';
 
 const props = defineProps({
   nodeItemId: Number,
@@ -180,11 +183,9 @@ const downloadUrl = computed(() => {
   return null;
 });
 
-// Sanitize the HTML table to prevent XSS attacks
-const sanitizedTable = computed(() => {
-  if (!nodeItem.value?.response_data?.html_table) return '';
-  return DOMPurify.sanitize(nodeItem.value.response_data.html_table);
-});
+const hasTablePreview = computed(
+  () => hasTablePreviewData(nodeItem.value?.response_data),
+);
 
 function getSuggestedFilename() {
   const url = downloadUrl.value;

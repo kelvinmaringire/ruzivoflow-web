@@ -164,10 +164,15 @@
       </q-card>
     </q-dialog>
 
-    <!-- Data Table (Compact) -->
-    <div v-if="nodeItem.response_data?.html_table" class="table-container q-mt-sm">
-      <div v-html="sanitizedTable"></div>
-    </div>
+    <PlotlyTablePreview
+      ref="tablePreviewRef"
+      class="q-mt-sm"
+      :response-data="nodeItem?.response_data"
+      :loading="previewRefreshing || sending"
+      show-row-toggle
+      v-model:preview-max-rows="previewMaxRows"
+      :toggle-disabled="previewRefreshing || sending"
+    />
 
     <!-- Statistics (Compact) -->
     <div v-if="nodeItem.response_data?.stats" class="stats-container q-mt-sm">
@@ -199,7 +204,7 @@
     </div>
 
     <div
-      v-if="!nodeItem?.response_data?.html_table && !nodeItem?.response_data?.stats"
+      v-if="!hasTablePreview && !nodeItem?.response_data?.stats"
       class="editor-node-placeholder q-mt-md"
     >
       <q-icon
@@ -216,14 +221,23 @@
 
 <script setup>
 import {
-  defineProps, ref, computed, onMounted, watch,
+  defineProps,
+  ref,
+  computed,
+  onMounted,
+  watch,
 } from 'vue';
 import { useQuasar, date } from 'quasar';
-import DOMPurify from 'dompurify';
 import { useEditorStore } from 'src/stores/editor-store';
 import { useContentapiStore } from 'src/stores/contentapi-store';
 import { useAuthStore } from 'src/stores/auth-store';
 import { api } from 'src/boot/axios';
+import PlotlyTablePreview from '../PlotlyTable/PlotlyTablePreview.vue';
+import {
+  normalizePreviewRows,
+  previewRowsPayload,
+  hasTablePreviewData,
+} from '../PlotlyTable/plotlyTable';
 
 const props = defineProps({
   nodeItemId: Number,
@@ -239,15 +253,23 @@ const selectedFile = ref(null);
 const selectedFileName = ref('');
 const loading = ref(false);
 const sending = ref(false);
+const previewRefreshing = ref(false);
+const previewMaxRows = ref(5);
+const tablePreviewRef = ref(null);
+let skipPreviewRefresh = false;
 
 const formData = ref({
   file_id: null,
   node_item_id: props.nodeItemId,
+  preview_max_rows: 5,
+  max_rows: 5,
 });
 
 const nodeItem = computed(() => editorStore.node_items.find(
   (item) => item.id === props.nodeItemId,
 ));
+
+const hasTablePreview = computed(() => hasTablePreviewData(nodeItem.value?.response_data));
 
 // Initialize file_id from existing formData if available
 if (nodeItem.value?.formData?.file_id) {
@@ -275,6 +297,25 @@ const jsonFiles = computed(() => documents.value.filter(
   },
 ));
 
+function loadPreviewRowsFromFormData(fd) {
+  if (!fd || typeof fd !== 'object') return;
+  const raw = fd.preview_max_rows ?? fd.max_rows ?? fd.previewMaxRows;
+  skipPreviewRefresh = true;
+  previewMaxRows.value = normalizePreviewRows(raw);
+  skipPreviewRefresh = false;
+}
+
+watch(
+  () => nodeItem.value?.formData,
+  (fd) => {
+    if (fd?.file_id) {
+      formData.value.file_id = fd.file_id;
+    }
+    loadPreviewRowsFromFormData(fd);
+  },
+  { immediate: true },
+);
+
 // Watch for selected file changes to update formData
 watch(selectedFile, (newFile) => {
   if (newFile) {
@@ -297,11 +338,11 @@ watch(() => nodeItem.value?.formData?.file_id, (fileId) => {
   }
 }, { immediate: true });
 
-// Sanitize the HTML table to prevent XSS attacks
-const sanitizedTable = computed(() => {
-  if (!nodeItem.value?.response_data?.html_table) return '';
-  return DOMPurify.sanitize(nodeItem.value.response_data.html_table);
-});
+async function renderTablePreview() {
+  if (tablePreviewRef.value?.hasPlotlyTable) {
+    await tablePreviewRef.value.renderPlot();
+  }
+}
 
 // Helper functions
 const formatDate = (dateStr) => {
@@ -327,6 +368,16 @@ const getFileIcon = (fileUrl) => {
   };
   return iconMap[ext] || 'mdi-file-document-outline';
 };
+
+function buildFormPayload() {
+  const rows = previewRowsPayload(previewMaxRows.value);
+  return {
+    file_id: formData.value.file_id,
+    node_item_id: props.nodeItemId,
+    preview_max_rows: rows.preview_max_rows,
+    max_rows: rows.max_rows,
+  };
+}
 
 // File operations
 const refreshDocuments = async () => {
@@ -374,7 +425,6 @@ const factoryFn = () => ({
 const handleUploadSuccess = (info) => {
   $q.notify({ type: 'positive', message: 'File uploaded successfully' });
   refreshDocuments().then(() => {
-    // Auto-select the newly uploaded file if we can find it
     const uploadedFileId = info?.xhr?.response ? JSON.parse(info.xhr.response)?.id : null;
     if (uploadedFileId) {
       const newFile = jsonFiles.value.find((f) => f.id === uploadedFileId);
@@ -389,6 +439,30 @@ const handleUploadSuccess = (info) => {
 const handleUploadError = () => {
   $q.notify({ type: 'negative', message: 'Upload failed. Please try again.' });
 };
+
+async function refreshPreview() {
+  if (!nodeItem.value || !formData.value.file_id) return;
+
+  previewRefreshing.value = true;
+  try {
+    nodeItem.value.formData = buildFormPayload();
+    await editorStore.editNodeItemFormData(nodeItem.value);
+    await renderTablePreview();
+  } catch {
+    $q.notify({ type: 'negative', message: 'Failed to refresh table preview' });
+  } finally {
+    previewRefreshing.value = false;
+  }
+}
+
+watch(previewMaxRows, async (value) => {
+  if (skipPreviewRefresh) return;
+  const rows = previewRowsPayload(value);
+  formData.value.preview_max_rows = rows.preview_max_rows;
+  formData.value.max_rows = rows.max_rows;
+  if (!formData.value.file_id || !nodeItem.value?.response_data) return;
+  await refreshPreview();
+});
 
 // Open dialog handler - fetch documents when opening
 watch(showFileDialog, (isOpen) => {
@@ -406,8 +480,9 @@ async function handleSend() {
 
   sending.value = true;
   try {
-    nodeItem.value.formData = formData.value;
+    nodeItem.value.formData = buildFormPayload();
     await editorStore.editNodeItemFormData(nodeItem.value);
+    await renderTablePreview();
     $q.notify({ type: 'positive', message: 'File sent successfully' });
   } catch (error) {
     $q.notify({ type: 'negative', message: 'Failed to send file' });
@@ -429,4 +504,5 @@ onMounted(() => {
   min-width: 600px;
   max-width: 800px;
 }
+
 </style>

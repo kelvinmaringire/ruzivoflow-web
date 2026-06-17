@@ -31,13 +31,11 @@
 
       <!-- Upstream -->
       <div class="upstream-preview q-mb-md">
-        <div class="upstream-preview__heading row items-center no-wrap q-mb-xs">
-          <q-icon name="table_chart" size="sm" class="q-mr-xs" />
-          <span class="text-subtitle2 text-weight-medium">Upstream table</span>
-        </div>
-        <div v-if="hasUpstreamTable" class="table-container">
-          <div v-html="sanitizedUpstreamTable" />
-        </div>
+        <PlotlyTablePreview
+          v-if="hasUpstreamTable"
+          title="Upstream table"
+          :response-data="sourceNodeItem?.response_data"
+        />
         <div v-else class="editor-node-placeholder upstream-preview__empty">
           <q-icon name="hourglass_empty" size="2em" class="q-mb-sm" />
           <div class="text-body2">
@@ -104,15 +102,13 @@
       </q-expansion-item>
 
       <!-- Result -->
-      <template v-if="nodeItem?.response_data?.html_table">
-        <div class="upstream-preview__heading row items-center no-wrap q-mb-xs q-mt-md">
-          <q-icon name="table_rows" size="sm" class="q-mr-xs" />
-          <span class="text-subtitle2 text-weight-medium">Flattened dataframe</span>
-        </div>
-        <div class="table-container q-mt-xs">
-          <div v-html="sanitizedResultTable" />
-        </div>
-      </template>
+      <PlotlyTablePreview
+        v-if="hasResultTable"
+        class="q-mt-md"
+        title="Flattened dataframe"
+        :response-data="nodeItem?.response_data"
+        :loading="applying"
+      />
 
       <div
         v-if="nodeItem?.response_data?.stats"
@@ -148,7 +144,7 @@
       </div>
 
       <div
-        v-if="!nodeItem?.response_data?.html_table && !nodeItem?.response_data?.stats"
+        v-if="!hasResultTable && !nodeItem?.response_data?.stats"
         class="editor-node-placeholder q-mt-md"
       >
         <q-icon name="view_stream" size="2.5em" class="q-mb-sm" />
@@ -164,8 +160,9 @@
 <script setup>
 import { ref, computed, watch } from 'vue';
 import { useQuasar } from 'quasar';
-import DOMPurify from 'dompurify';
 import { useEditorStore } from 'src/stores/editor-store';
+import PlotlyTablePreview from '../PlotlyTable/PlotlyTablePreview.vue';
+import { hasTablePreviewData } from '../PlotlyTable/plotlyTable';
 
 defineOptions({ name: 'FlattenNodePanel' });
 
@@ -203,14 +200,12 @@ const availableColumns = computed(
 const hasUpstreamData = computed(() => availableColumns.value.length > 0);
 
 const hasUpstreamTable = computed(
-  () => Boolean(sourceNodeItem.value?.response_data?.html_table),
+  () => hasTablePreviewData(sourceNodeItem.value?.response_data),
 );
 
-const sanitizedUpstreamTable = computed(() => {
-  const html = sourceNodeItem.value?.response_data?.html_table;
-  if (!html) return '';
-  return DOMPurify.sanitize(html);
-});
+const hasResultTable = computed(
+  () => hasTablePreviewData(nodeItem.value?.response_data),
+);
 
 const upstreamStatsSummary = computed(() => {
   const stats = sourceNodeItem.value?.response_data?.stats;
@@ -224,11 +219,6 @@ const upstreamStatsSummary = computed(() => {
 const columnOptions = computed(() => availableColumns.value.map(
   (col) => ({ label: col, value: col }),
 ));
-
-const sanitizedResultTable = computed(() => {
-  if (!nodeItem.value?.response_data?.html_table) return '';
-  return DOMPurify.sanitize(nodeItem.value.response_data.html_table);
-});
 
 const canApply = computed(() => nestedColumns.value.length > 0);
 

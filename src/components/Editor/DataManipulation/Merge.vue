@@ -31,20 +31,11 @@
         v-if="leftSourceNode"
         class="q-mt-lg text-left"
       >
-        <div class="upstream-preview__heading row items-center no-wrap q-mb-xs">
-          <q-icon
-            name="table_chart"
-            size="sm"
-            class="q-mr-xs"
-          />
-          <span class="text-subtitle2 text-weight-medium">Left dataset (connected)</span>
-        </div>
-        <div
-          v-if="leftSourceNode.response_data?.html_table"
-          class="table-container"
-        >
-          <div v-html="sanitizedLeftTable" />
-        </div>
+        <PlotlyTablePreview
+          v-if="hasLeftTablePreview"
+          title="Left dataset (connected)"
+          :response-data="leftSourceNode?.response_data"
+        />
         <div
           v-else
           class="editor-node-placeholder upstream-preview__empty"
@@ -85,28 +76,22 @@
       <div class="row q-col-gutter-md q-mb-md">
         <div class="col-12 col-md-6">
           <div class="upstream-preview">
-            <div class="upstream-preview__heading row items-center no-wrap q-mb-xs">
-              <q-icon
-                name="west"
-                size="sm"
-                class="q-mr-xs"
-              />
-              <span class="text-subtitle2 text-weight-medium">Left</span>
-              <q-chip
-                v-if="leftSourceNode"
-                dense
-                size="sm"
-                class="q-ml-sm"
-              >
-                {{ leftSourceNode.name }}
-              </q-chip>
-            </div>
-            <div
-              v-if="leftSourceNode?.response_data?.html_table"
-              class="table-container merge-preview-table"
+            <PlotlyTablePreview
+              v-if="hasLeftTablePreview"
+              title="Left"
+              :response-data="leftSourceNode?.response_data"
             >
-              <div v-html="sanitizedLeftTable" />
-            </div>
+              <template #heading-actions>
+                <q-chip
+                  v-if="leftSourceNode"
+                  dense
+                  size="sm"
+                  class="q-ml-sm"
+                >
+                  {{ leftSourceNode.name }}
+                </q-chip>
+              </template>
+            </PlotlyTablePreview>
             <div
               v-else
               class="editor-node-placeholder upstream-preview__empty"
@@ -125,28 +110,22 @@
         </div>
         <div class="col-12 col-md-6">
           <div class="upstream-preview">
-            <div class="upstream-preview__heading row items-center no-wrap q-mb-xs">
-              <q-icon
-                name="east"
-                size="sm"
-                class="q-mr-xs"
-              />
-              <span class="text-subtitle2 text-weight-medium">Right</span>
-              <q-chip
-                v-if="rightSourceNode"
-                dense
-                size="sm"
-                class="q-ml-sm"
-              >
-                {{ rightSourceNode.name }}
-              </q-chip>
-            </div>
-            <div
-              v-if="rightSourceNode?.response_data?.html_table"
-              class="table-container merge-preview-table"
+            <PlotlyTablePreview
+              v-if="hasRightTablePreview"
+              title="Right"
+              :response-data="rightSourceNode?.response_data"
             >
-              <div v-html="sanitizedRightTable" />
-            </div>
+              <template #heading-actions>
+                <q-chip
+                  v-if="rightSourceNode"
+                  dense
+                  size="sm"
+                  class="q-ml-sm"
+                >
+                  {{ rightSourceNode.name }}
+                </q-chip>
+              </template>
+            </PlotlyTablePreview>
             <div
               v-else
               class="editor-node-placeholder upstream-preview__empty"
@@ -521,19 +500,13 @@
         </div>
       </div>
 
-      <template v-if="nodeItem?.response_data?.html_table">
-        <div class="upstream-preview__heading row items-center no-wrap q-mb-xs q-mt-md">
-          <q-icon
-            name="table_view"
-            size="sm"
-            class="q-mr-xs"
-          />
-          <span class="text-subtitle2 text-weight-medium">Joined result</span>
-        </div>
-        <div class="table-container q-mt-xs">
-          <div v-html="sanitizedResultTable" />
-        </div>
-      </template>
+      <PlotlyTablePreview
+        v-if="hasResultTable"
+        class="q-mt-md"
+        title="Joined result"
+        :response-data="nodeItem?.response_data"
+        :loading="applying"
+      />
 
       <div
         v-if="nodeItem?.response_data?.stats"
@@ -574,7 +547,7 @@
       </div>
 
       <div
-        v-if="!nodeItem?.response_data?.html_table && !applying"
+        v-if="!hasResultTable && !applying"
         class="editor-node-placeholder q-mt-md"
       >
         <q-icon
@@ -593,8 +566,9 @@
 <script setup>
 import { ref, computed, watch } from 'vue';
 import { useQuasar } from 'quasar';
-import DOMPurify from 'dompurify';
 import { useEditorStore } from 'src/stores/editor-store';
+import PlotlyTablePreview from '../PlotlyTable/PlotlyTablePreview.vue';
+import { hasTablePreviewData } from '../PlotlyTable/plotlyTable';
 
 defineOptions({ name: 'MergeNodePanel' });
 
@@ -751,20 +725,17 @@ function statsSummary(node) {
 const leftStatsSummary = computed(() => statsSummary(leftSourceNode.value));
 const rightStatsSummary = computed(() => statsSummary(rightSourceNode.value));
 
-const sanitizedLeftTable = computed(() => {
-  const html = leftSourceNode.value?.response_data?.html_table;
-  return html ? DOMPurify.sanitize(html) : '';
-});
+const hasLeftTablePreview = computed(
+  () => hasTablePreviewData(leftSourceNode.value?.response_data),
+);
 
-const sanitizedRightTable = computed(() => {
-  const html = rightSourceNode.value?.response_data?.html_table;
-  return html ? DOMPurify.sanitize(html) : '';
-});
+const hasRightTablePreview = computed(
+  () => hasTablePreviewData(rightSourceNode.value?.response_data),
+);
 
-const sanitizedResultTable = computed(() => {
-  const html = nodeItem.value?.response_data?.html_table;
-  return html ? DOMPurify.sanitize(html) : '';
-});
+const hasResultTable = computed(
+  () => hasTablePreviewData(nodeItem.value?.response_data),
+);
 
 function buildDtypeMap(stats) {
   if (!stats || typeof stats !== 'object') return null;

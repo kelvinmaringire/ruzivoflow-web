@@ -68,7 +68,7 @@
       v-model="leftDrawerOpen"
       show-if-above
       bordered
-      :width="220"
+      :width="180"
       class="dash-drawer"
     >
       <div class="dash-drawer__top lt-md">
@@ -254,14 +254,28 @@ onBeforeUnmount(() => {
 }
 
 .dash-nav {
-  padding: 12px 12px 6px;
+  padding: 10px 8px 6px;
 }
 
 .dash-nav__item {
-  border-radius: 14px;
-  margin: 6px 0;
-  padding: 10px 10px;
+  border-radius: 12px;
+  margin: 4px 0;
+  padding: 8px 8px;
   color: rgba(255, 255, 255, 0.82);
+  min-height: 40px;
+}
+
+.dash-nav__item :deep(.q-item__section--avatar) {
+  min-width: 28px;
+  padding-right: 6px;
+}
+
+.dash-nav__item :deep(.q-item__section--main) {
+  padding-left: 0;
+}
+
+.dash-nav__item :deep(.q-item__label) {
+  line-height: 1.5;
 }
 
 .dash-nav__item :deep(.q-icon) {

@@ -17,20 +17,11 @@
 
     <template v-else>
       <div class="upstream-preview q-mb-md">
-        <div class="upstream-preview__heading row items-center no-wrap q-mb-xs">
-          <q-icon
-            name="table_chart"
-            size="sm"
-            class="q-mr-xs"
-          />
-          <span class="text-subtitle2 text-weight-medium">Source table</span>
-        </div>
-        <div
+        <PlotlyTablePreview
           v-if="hasUpstreamTable"
-          class="table-container"
-        >
-          <div v-html="sanitizedUpstreamTable" />
-        </div>
+          title="Source table"
+          :response-data="sourceNodeItem?.response_data"
+        />
         <div
           v-else
           class="editor-node-placeholder upstream-preview__empty"
@@ -449,19 +440,13 @@
         </div>
       </div>
 
-      <template v-if="nodeItem?.response_data?.html_table">
-        <div class="upstream-preview__heading row items-center no-wrap q-mb-xs q-mt-md">
-          <q-icon
-            name="analytics"
-            size="sm"
-            class="q-mr-xs"
-          />
-          <span class="text-subtitle2 text-weight-medium">Aggregated result</span>
-        </div>
-        <div class="table-container q-mt-xs">
-          <div v-html="sanitizedTable" />
-        </div>
-      </template>
+      <PlotlyTablePreview
+        v-if="hasResultTable"
+        class="q-mt-md"
+        title="Aggregated result"
+        :response-data="nodeItem?.response_data"
+        :loading="applying"
+      />
 
       <div
         v-if="nodeItem?.response_data?.stats"
@@ -502,7 +487,7 @@
       </div>
 
       <div
-        v-if="!nodeItem?.response_data?.html_table && !nodeItem?.response_data?.stats"
+        v-if="!hasResultTable && !nodeItem?.response_data?.stats"
         class="editor-node-placeholder q-mt-md"
       >
         <q-icon
@@ -521,8 +506,9 @@
 <script setup>
 import { ref, computed, watch } from 'vue';
 import { useQuasar } from 'quasar';
-import DOMPurify from 'dompurify';
 import { useEditorStore } from 'src/stores/editor-store';
+import PlotlyTablePreview from '../PlotlyTable/PlotlyTablePreview.vue';
+import { hasTablePreviewData } from '../PlotlyTable/plotlyTable';
 
 defineOptions({ name: 'AggregationNodePanel' });
 
@@ -682,14 +668,12 @@ const timeBucketColumnFieldHint = computed(() => {
 const hasUpstreamData = computed(() => availableColumns.value.length > 0);
 
 const hasUpstreamTable = computed(
-  () => Boolean(sourceNodeItem.value?.response_data?.html_table),
+  () => hasTablePreviewData(sourceNodeItem.value?.response_data),
 );
 
-const sanitizedUpstreamTable = computed(() => {
-  const html = sourceNodeItem.value?.response_data?.html_table;
-  if (!html) return '';
-  return DOMPurify.sanitize(html);
-});
+const hasResultTable = computed(
+  () => hasTablePreviewData(nodeItem.value?.response_data),
+);
 
 const upstreamStatsSummary = computed(() => {
   const stats = upstreamStats.value;
@@ -780,11 +764,6 @@ const sortColumnOptionsHint = computed(() => {
     return 'Predicted from current rules; run the node for exact names (pivot layouts vary).';
   }
   return 'Run this node to list result columns, or pick an upstream column for now.';
-});
-
-const sanitizedTable = computed(() => {
-  if (!nodeItem.value?.response_data?.html_table) return '';
-  return DOMPurify.sanitize(nodeItem.value.response_data.html_table);
 });
 
 function normalizeOperation(op) {

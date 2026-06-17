@@ -17,20 +17,11 @@
 
     <template v-else>
       <div class="upstream-preview q-mb-md">
-        <div class="upstream-preview__heading row items-center no-wrap q-mb-xs">
-          <q-icon
-            name="table_chart"
-            size="sm"
-            class="q-mr-xs"
-          />
-          <span class="text-subtitle2 text-weight-medium">Upstream data</span>
-        </div>
-        <div
+        <PlotlyTablePreview
           v-if="hasUpstreamTable"
-          class="table-container"
-        >
-          <div v-html="sanitizedUpstreamTable" />
-        </div>
+          title="Upstream data"
+          :response-data="sourceNodeItem?.response_data"
+        />
         <div
           v-else
           class="editor-node-placeholder upstream-preview__empty"
@@ -567,19 +558,13 @@
         />
       </div>
 
-      <template v-if="nodeItem?.response_data?.html_table">
-        <div class="upstream-preview__heading row items-center no-wrap q-mb-xs q-mt-md">
-          <q-icon
-            name="cleaning_services"
-            size="sm"
-            class="q-mr-xs"
-          />
-          <span class="text-subtitle2 text-weight-medium">Cleaned result</span>
-        </div>
-        <div class="table-container q-mt-xs">
-          <div v-html="sanitizedTable" />
-        </div>
-      </template>
+      <PlotlyTablePreview
+        v-if="hasResultTable"
+        class="q-mt-md"
+        title="Cleaned result"
+        :response-data="nodeItem?.response_data"
+        :loading="applying"
+      />
 
       <div
         v-if="nodeItem?.response_data?.stats"
@@ -620,7 +605,7 @@
       </div>
 
       <div
-        v-if="!nodeItem?.response_data?.html_table && !nodeItem?.response_data?.stats"
+        v-if="!hasResultTable && !nodeItem?.response_data?.stats"
         class="editor-node-placeholder q-mt-md"
       >
         <q-icon
@@ -639,8 +624,9 @@
 <script setup>
 import { ref, computed, watch } from 'vue';
 import { useQuasar } from 'quasar';
-import DOMPurify from 'dompurify';
 import { useEditorStore } from 'src/stores/editor-store';
+import PlotlyTablePreview from '../PlotlyTable/PlotlyTablePreview.vue';
+import { hasTablePreviewData } from '../PlotlyTable/plotlyTable';
 
 defineOptions({ name: 'CleaningNodePanel' });
 
@@ -866,14 +852,12 @@ const availableColumns = computed(
 const hasUpstreamData = computed(() => availableColumns.value.length > 0);
 
 const hasUpstreamTable = computed(
-  () => Boolean(sourceNodeItem.value?.response_data?.html_table),
+  () => hasTablePreviewData(sourceNodeItem.value?.response_data),
 );
 
-const sanitizedUpstreamTable = computed(() => {
-  const html = sourceNodeItem.value?.response_data?.html_table;
-  if (!html) return '';
-  return DOMPurify.sanitize(html);
-});
+const hasResultTable = computed(
+  () => hasTablePreviewData(nodeItem.value?.response_data),
+);
 
 const upstreamStatsSummary = computed(() => {
   const stats = sourceNodeItem.value?.response_data?.stats;
@@ -887,11 +871,6 @@ const upstreamStatsSummary = computed(() => {
 const columnOptions = computed(() => availableColumns.value.map(
   (col) => ({ label: col, value: col }),
 ));
-
-const sanitizedTable = computed(() => {
-  if (!nodeItem.value?.response_data?.html_table) return '';
-  return DOMPurify.sanitize(nodeItem.value.response_data.html_table);
-});
 
 watch(
   () => props.nodeItemId,

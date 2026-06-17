@@ -31,20 +31,11 @@
         v-if="leftSourceNode"
         class="q-mt-lg text-left"
       >
-        <div class="upstream-preview__heading row items-center no-wrap q-mb-xs">
-          <q-icon
-            name="table_chart"
-            size="sm"
-            class="q-mr-xs"
-          />
-          <span class="text-subtitle2 text-weight-medium">Primary dataset (connected)</span>
-        </div>
-        <div
-          v-if="leftSourceNode.response_data?.html_table"
-          class="table-container fuzzy-preview-table"
-        >
-          <div v-html="sanitizedLeftTable" />
-        </div>
+        <PlotlyTablePreview
+          v-if="hasLeftTablePreview"
+          title="Primary dataset (connected)"
+          :response-data="leftSourceNode?.response_data"
+        />
         <div
           v-else
           class="editor-node-placeholder upstream-preview__empty"
@@ -77,28 +68,22 @@
       <div class="row q-col-gutter-md q-mb-md">
         <div class="col-12 col-md-6">
           <div class="upstream-preview">
-            <div class="upstream-preview__heading row items-center no-wrap q-mb-xs">
-              <q-icon
-                name="west"
-                size="sm"
-                class="q-mr-xs"
-              />
-              <span class="text-subtitle2 text-weight-medium">Primary (left)</span>
-              <q-chip
-                v-if="leftSourceNode"
-                dense
-                size="sm"
-                class="q-ml-sm"
-              >
-                {{ leftSourceNode.name }}
-              </q-chip>
-            </div>
-            <div
-              v-if="leftSourceNode?.response_data?.html_table"
-              class="table-container fuzzy-preview-table"
+            <PlotlyTablePreview
+              v-if="hasLeftTablePreview"
+              title="Primary (left)"
+              :response-data="leftSourceNode?.response_data"
             >
-              <div v-html="sanitizedLeftTable" />
-            </div>
+              <template #heading-actions>
+                <q-chip
+                  v-if="leftSourceNode"
+                  dense
+                  size="sm"
+                  class="q-ml-sm"
+                >
+                  {{ leftSourceNode.name }}
+                </q-chip>
+              </template>
+            </PlotlyTablePreview>
             <div
               v-else
               class="editor-node-placeholder upstream-preview__empty"
@@ -117,28 +102,22 @@
         </div>
         <div class="col-12 col-md-6">
           <div class="upstream-preview">
-            <div class="upstream-preview__heading row items-center no-wrap q-mb-xs">
-              <q-icon
-                name="east"
-                size="sm"
-                class="q-mr-xs"
-              />
-              <span class="text-subtitle2 text-weight-medium">Lookup (right)</span>
-              <q-chip
-                v-if="rightSourceNode"
-                dense
-                size="sm"
-                class="q-ml-sm"
-              >
-                {{ rightSourceNode.name }}
-              </q-chip>
-            </div>
-            <div
-              v-if="rightSourceNode?.response_data?.html_table"
-              class="table-container fuzzy-preview-table"
+            <PlotlyTablePreview
+              v-if="hasRightTablePreview"
+              title="Lookup (right)"
+              :response-data="rightSourceNode?.response_data"
             >
-              <div v-html="sanitizedRightTable" />
-            </div>
+              <template #heading-actions>
+                <q-chip
+                  v-if="rightSourceNode"
+                  dense
+                  size="sm"
+                  class="q-ml-sm"
+                >
+                  {{ rightSourceNode.name }}
+                </q-chip>
+              </template>
+            </PlotlyTablePreview>
             <div
               v-else
               class="editor-node-placeholder upstream-preview__empty"
@@ -881,12 +860,11 @@
             name="matched"
             class="q-pa-none q-pt-sm"
           >
-            <div
-              v-if="matchedResultHtml"
-              class="table-container"
-            >
-              <div v-html="matchedResultHtml" />
-            </div>
+            <PlotlyTablePreview
+              v-if="hasMatchedPreview"
+              title="Matched rows"
+              :response-data="matchedPreviewData"
+            />
             <div
               v-else
               class="editor-node-placeholder"
@@ -901,24 +879,22 @@
             name="unmatched"
             class="q-pa-none q-pt-sm"
           >
-            <div
-              v-if="unmatchedResultHtml"
-              class="table-container"
-            >
-              <div v-html="unmatchedResultHtml" />
-            </div>
+            <PlotlyTablePreview
+              v-if="hasUnmatchedPreview"
+              title="Unmatched rows"
+              :response-data="unmatchedPreviewData"
+            />
           </q-tab-panel>
           <q-tab-panel
             v-if="showDebugTab"
             name="debug"
             class="q-pa-none q-pt-sm"
           >
-            <div
-              v-if="debugResultHtml"
-              class="table-container"
-            >
-              <div v-html="debugResultHtml" />
-            </div>
+            <PlotlyTablePreview
+              v-if="hasDebugPreview"
+              title="Match table"
+              :response-data="debugPreviewData"
+            />
           </q-tab-panel>
         </q-tab-panels>
 
@@ -983,8 +959,9 @@ import {
   ref, computed, watch, reactive,
 } from 'vue';
 import { useQuasar } from 'quasar';
-import DOMPurify from 'dompurify';
 import { useEditorStore } from 'src/stores/editor-store';
+import PlotlyTablePreview from '../PlotlyTable/PlotlyTablePreview.vue';
+import { hasTablePreviewData } from '../PlotlyTable/plotlyTable';
 
 defineOptions({ name: 'FuzzyJoinNodePanel' });
 
@@ -1254,15 +1231,46 @@ function statsSummary(node) {
 const leftStatsSummary = computed(() => statsSummary(leftSourceNode.value));
 const rightStatsSummary = computed(() => statsSummary(rightSourceNode.value));
 
-const sanitizedLeftTable = computed(() => {
-  const html = leftSourceNode.value?.response_data?.html_table;
-  return html ? DOMPurify.sanitize(html) : '';
+const hasLeftTablePreview = computed(
+  () => hasTablePreviewData(leftSourceNode.value?.response_data),
+);
+
+const hasRightTablePreview = computed(
+  () => hasTablePreviewData(rightSourceNode.value?.response_data),
+);
+
+const matchedPreviewData = computed(() => {
+  const rd = nodeItem.value?.response_data;
+  if (!rd) return null;
+  const html = rd.matched_html_table ?? rd.html_table;
+  if (!html) return hasTablePreviewData(rd) ? rd : null;
+  return { ...rd, html_table: html };
 });
 
-const sanitizedRightTable = computed(() => {
-  const html = rightSourceNode.value?.response_data?.html_table;
-  return html ? DOMPurify.sanitize(html) : '';
+const unmatchedPreviewData = computed(() => {
+  const rd = nodeItem.value?.response_data;
+  if (!rd?.unmatched_html_table) return null;
+  return { ...rd, html_table: rd.unmatched_html_table };
 });
+
+const debugPreviewData = computed(() => {
+  const rd = nodeItem.value?.response_data;
+  const html = rd?.debug_matches_html_table ?? rd?.match_table_html_table;
+  if (!html) return null;
+  return { ...rd, html_table: html };
+});
+
+const hasMatchedPreview = computed(
+  () => hasTablePreviewData(matchedPreviewData.value),
+);
+
+const hasUnmatchedPreview = computed(
+  () => hasTablePreviewData(unmatchedPreviewData.value),
+);
+
+const hasDebugPreview = computed(
+  () => hasTablePreviewData(debugPreviewData.value),
+);
 
 const resolvedLeftMatchColumns = computed(() => leftMatchColumns.value
   .map((c) => (typeof c === 'string' ? c.trim() : ''))
@@ -1299,31 +1307,14 @@ const matchStatsSummary = computed(() => {
   return parts.join(' · ');
 });
 
-const matchedResultHtml = computed(() => {
-  const rd = nodeItem.value?.response_data;
-  const html = rd?.matched_html_table ?? rd?.html_table;
-  return html ? DOMPurify.sanitize(html) : '';
-});
-
-const unmatchedResultHtml = computed(() => {
-  const html = nodeItem.value?.response_data?.unmatched_html_table;
-  return html ? DOMPurify.sanitize(html) : '';
-});
-
-const debugResultHtml = computed(() => {
-  const html = nodeItem.value?.response_data?.debug_matches_html_table
-    ?? nodeItem.value?.response_data?.match_table_html_table;
-  return html ? DOMPurify.sanitize(html) : '';
-});
-
 const showUnmatchedTab = computed(() => unmatchedHandling.value === 'separate_port'
-  || Boolean(unmatchedResultHtml.value));
+  || hasUnmatchedPreview.value);
 
 const showDebugTab = computed(() => outputMode.value === 'match_table'
-  || Boolean(debugResultHtml.value));
+  || hasDebugPreview.value);
 
-const hasAnyResult = computed(() => Boolean(
-  matchedResultHtml.value || unmatchedResultHtml.value || debugResultHtml.value,
+const hasAnyResult = computed(() => (
+  hasMatchedPreview.value || hasUnmatchedPreview.value || hasDebugPreview.value
 ));
 
 const diagnostics = computed(() => {

@@ -48,20 +48,11 @@
       </div>
 
       <div class="upstream-preview q-mb-md">
-        <div class="upstream-preview__heading row items-center no-wrap q-mb-xs">
-          <q-icon
-            name="table_chart"
-            size="sm"
-            class="q-mr-xs"
-          />
-          <span class="text-subtitle2 text-weight-medium">Dataset preview</span>
-        </div>
-        <div
+        <PlotlyTablePreview
           v-if="hasDataframePreview"
-          class="table-container"
-        >
-          <div v-html="sanitizedDataframeTable" />
-        </div>
+          title="Dataset preview"
+          :response-data="dataframeResponseData"
+        />
         <div
           v-else
           class="editor-node-placeholder upstream-preview__empty"
@@ -552,8 +543,9 @@
 <script setup>
 import { ref, computed, reactive } from 'vue';
 import { useQuasar } from 'quasar';
-import DOMPurify from 'dompurify';
 import { useEditorStore } from 'src/stores/editor-store';
+import PlotlyTablePreview from '../PlotlyTable/PlotlyTablePreview.vue';
+import { hasTablePreviewData } from '../PlotlyTable/plotlyTable';
 
 defineOptions({ name: 'InspectNodePanel' });
 
@@ -932,17 +924,13 @@ const topValueColumns = [
   },
 ];
 
-const hasDataframePreview = computed(() => Boolean(
-  nodeItem.value?.response_data?.html_table
-  || sourceNodeItem.value?.response_data?.html_table,
+const dataframeResponseData = computed(() => (
+  nodeItem.value?.response_data ?? sourceNodeItem.value?.response_data
 ));
 
-const sanitizedDataframeTable = computed(() => {
-  const html = nodeItem.value?.response_data?.html_table
-    ?? sourceNodeItem.value?.response_data?.html_table;
-  if (!html) return '';
-  return DOMPurify.sanitize(html);
-});
+const hasDataframePreview = computed(
+  () => hasTablePreviewData(dataframeResponseData.value),
+);
 
 function formatSeverity(s) {
   const v = String(s || 'low').toLowerCase();

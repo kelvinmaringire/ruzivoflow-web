@@ -24,9 +24,12 @@
       </div>
     </div>
     <template v-else>
-      <div v-if="sourceNodeItem?.response_data?.html_table" class="table-container q-mb-md">
-        <div v-html="sanitizedInputTable" />
-      </div>
+      <PlotlyTablePreview
+        v-if="hasInputTablePreview"
+        class="q-mb-md"
+        title="Input data"
+        :response-data="sourceNodeItem?.response_data"
+      />
       <div v-if="sourceNodeItem?.response_data?.stats" class="stats-container q-mb-md">
         <q-list dense bordered separator dark>
           <q-item>
@@ -86,6 +89,21 @@
           {{ token }}
         </q-chip>
       </div>
+      <div class="row items-center q-gutter-sm q-mt-sm">
+        <q-btn
+          color="secondary"
+          label="Generate code"
+          icon="auto_awesome"
+          dense
+          unelevated
+          :disable="!llmPrompt.trim() || generating"
+          :loading="generating"
+          @click="handleGenerateCode"
+        />
+        <span class="text-caption text-grey-6">
+          Uses Gemini · code reads <code>input_df</code> and assigns <code>output_df</code>
+        </span>
+      </div>
     </div>
 
     <!-- Monaco Editor + Run -->
@@ -122,16 +140,19 @@
     <!-- Output Data Viewer -->
     <div class="section-title q-mb-sm">Output Data Viewer</div>
     <div
-      v-if="!nodeItem?.response_data?.html_table && !running"
+      v-if="!hasOutputTablePreview && !running"
       class="text-center q-pa-md text-grey-6 bordered-section"
     >
       <q-icon name="output" size="2em" class="q-mb-sm" />
       <div class="text-body2">Run the code to see output.</div>
     </div>
-    <template v-else-if="nodeItem?.response_data?.html_table">
-      <div class="table-container q-mb-md">
-        <div v-html="sanitizedOutputTable" />
-      </div>
+    <template v-else-if="hasOutputTablePreview">
+      <PlotlyTablePreview
+        class="q-mb-md"
+        title="Output data"
+        :response-data="nodeItem?.response_data"
+        :loading="running"
+      />
       <div v-if="nodeItem.response_data.stats" class="stats-container q-mb-md">
         <q-list dense bordered separator dark>
           <q-item>
@@ -200,8 +221,10 @@ import {
   ref, computed, onMounted, onUnmounted, watch, nextTick,
 } from 'vue';
 import { useQuasar } from 'quasar';
-import DOMPurify from 'dompurify';
 import { useEditorStore } from 'src/stores/editor-store';
+import PlotlyTablePreview from '../PlotlyTable/PlotlyTablePreview.vue';
+import { hasTablePreviewData } from '../PlotlyTable/plotlyTable';
+import { generatePythonCode } from './pythonCodeAi';
 
 const props = defineProps({
   nodeItemId: Number,
@@ -218,6 +241,7 @@ let monacoEditor = null;
 let monacoLoadCancelled = false;
 
 const running = ref(false);
+const generating = ref(false);
 const executionLogs = ref('');
 const nodeStatus = ref('idle'); // idle | running | success | error
 const llmPrompt = ref('');
@@ -249,18 +273,16 @@ const sourceNodeItem = computed(() => {
 
 const hasUpstreamData = computed(() => {
   const rd = sourceNodeItem.value?.response_data;
-  return rd && (rd.html_table || (rd.stats && rd.stats.column_names?.length));
+  return rd && (hasTablePreviewData(rd) || (rd.stats && rd.stats.column_names?.length));
 });
 
-const sanitizedInputTable = computed(() => {
-  if (!sourceNodeItem.value?.response_data?.html_table) return '';
-  return DOMPurify.sanitize(sourceNodeItem.value.response_data.html_table);
-});
+const hasInputTablePreview = computed(
+  () => hasTablePreviewData(sourceNodeItem.value?.response_data),
+);
 
-const sanitizedOutputTable = computed(() => {
-  if (!nodeItem.value?.response_data?.html_table) return '';
-  return DOMPurify.sanitize(nodeItem.value.response_data.html_table);
-});
+const hasOutputTablePreview = computed(
+  () => hasTablePreviewData(nodeItem.value?.response_data),
+);
 
 const statusLabel = computed(() => {
   const map = {
@@ -387,6 +409,56 @@ function insertPromptReference(token) {
 
 function getCode() {
   return monacoEditor ? monacoEditor.getValue() : (nodeItem.value?.formData?.code || DEFAULT_CODE);
+}
+
+function setCode(code) {
+  if (monacoEditor) {
+    monacoEditor.setValue(code);
+  } else if (nodeItem.value) {
+    nodeItem.value.formData = {
+      ...(nodeItem.value.formData || {}),
+      code,
+    };
+  }
+}
+
+function buildAiContext() {
+  const stats = sourceNodeItem.value?.response_data?.stats || {};
+  return {
+    rows: stats.rows,
+    columns: stats.columns,
+    columnNames: stats.column_names || [],
+  };
+}
+
+async function handleGenerateCode() {
+  if (!llmPrompt.value.trim() || generating.value) return;
+
+  generating.value = true;
+  try {
+    const code = await generatePythonCode({
+      userPrompt: llmPrompt.value,
+      context: buildAiContext(),
+    });
+    setCode(code);
+    if (nodeItem.value) {
+      nodeItem.value.formData = {
+        ...(nodeItem.value.formData || {}),
+        node_item_id: nodeItem.value.id,
+        code,
+        llm_prompt: llmPrompt.value,
+      };
+      await editorStore.editNodeItemFormData(nodeItem.value);
+    }
+    $q.notify({ type: 'positive', message: 'Code generated — review and Run when ready' });
+  } catch (err) {
+    $q.notify({
+      type: 'negative',
+      message: err.message || 'Failed to generate code',
+    });
+  } finally {
+    generating.value = false;
+  }
 }
 
 function handleSaveCode() {
@@ -554,6 +626,12 @@ watch(
 
 .llm-assistant {
   padding: 8px;
+}
+
+.llm-assistant code {
+  font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+  font-size: 0.85em;
+  color: #90caf9;
 }
 
 .reference-row {

@@ -75,7 +75,7 @@
             <div
               v-if="post.content"
               class="post-content"
-              v-html="processedContent"
+              v-html="post.content"
             />
           </q-card-section>
         </q-card>
@@ -121,129 +121,6 @@ const route = useRoute();
 const blogStore = useBlogStore();
 
 const post = computed(() => blogStore.post);
-
-// Helper function to extract YouTube video ID from URL
-const getYouTubeVideoId = (url) => {
-  const patterns = [
-    /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([^&\s?#]+)/i,
-    /youtube\.com\/.*[?&]v=([^&\s?#]+)/i,
-  ];
-
-  const match = patterns
-    .map((pattern) => url.match(pattern))
-    .find((m) => m && m[1]);
-  if (match && match[1]) return match[1];
-  return null;
-};
-
-// Process content to ensure YouTube iframes are properly formatted
-const processedContent = computed(() => {
-  if (!post.value?.content) return '';
-
-  let { content } = post.value;
-
-  // Check if content already has YouTube iframes wrapped
-  if (content.includes('youtube-embed-wrapper')) {
-    return content;
-  }
-
-  // First, convert plain YouTube URLs to embed iframes
-  // Handle oEmbed tags (common from WYSIWYG editors like CKEditor):
-  // <oembed url="https://www.youtube.com/watch?v=..."></oembed>
-  content = content.replace(
-    /<oembed[^>]*\surl=["']([^"']*(?:youtube\.com|youtu\.be)[^"']*)["'][^>]*>\s*<\/oembed>/gi,
-    (match, url) => {
-      const videoId = getYouTubeVideoId(url);
-      if (videoId) {
-        const embedUrl = `https://www.youtube.com/embed/${videoId}`;
-        return `<div class="youtube-embed-wrapper"><iframe src="${embedUrl}" frameborder="0" allowfullscreen allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe></div>`;
-      }
-      return match;
-    },
-  );
-
-  // Handle YouTube URLs in anchor tags: <a href="...youtube...">...</a>
-  content = content.replace(
-    /<a([^>]*href=["']([^"']*(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)[^"']*)["'][^>]*)>([^<]*)<\/a>/gi,
-    (match, attrs, url) => {
-      const videoId = getYouTubeVideoId(url);
-      if (videoId) {
-        const embedUrl = `https://www.youtube.com/embed/${videoId}`;
-        return `<div class="youtube-embed-wrapper"><iframe src="${embedUrl}" frameborder="0" allowfullscreen allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe></div>`;
-      }
-      return match;
-    },
-  );
-
-  // Handle standalone YouTube URLs (not in tags)
-  const youtubeUrlPattern = /(?:https?:\/\/)?(?:www\.)?(?:youtube\.com\/(?:watch\?v=|embed\/)|youtu\.be\/)([^&\s?#<"'>]+)/gi;
-  content = content.replace(youtubeUrlPattern, (match, videoId, offset, fullString) => {
-    // Check if this URL is already inside an iframe or anchor tag.
-    // Use the provided offset (content may contain repeated URLs).
-    const safeOffset = typeof offset === 'number' ? offset : fullString.indexOf(match);
-    const beforeMatch = fullString.substring(0, safeOffset);
-    const afterMatch = fullString.substring(safeOffset + match.length);
-
-    // Skip if already inside an iframe
-    if (beforeMatch.includes('<iframe') && afterMatch.includes('</iframe>')) {
-      return match;
-    }
-    // Skip if already inside an anchor tag (should be handled above, but double-check)
-    if (beforeMatch.includes('<a') && afterMatch.includes('</a>')) {
-      return match;
-    }
-    // Skip if already wrapped
-    if (beforeMatch.includes('youtube-embed-wrapper')) {
-      return match;
-    }
-
-    const embedUrl = `https://www.youtube.com/embed/${videoId}`;
-    return `<div class="youtube-embed-wrapper"><iframe src="${embedUrl}" frameborder="0" allowfullscreen allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe></div>`;
-  });
-
-  // Match YouTube iframes - handle both formats
-  // Format 1: <iframe ...></iframe>
-  content = content.replace(
-    /<iframe([^>]*src=["']([^"']*(?:youtube\.com|youtu\.be)[^"']*)["'][^>]*)>[\s\S]*?<\/iframe>/gi,
-    (match, attrs) => {
-      // Skip if already wrapped
-      if (match.includes('youtube-embed-wrapper')) {
-        return match;
-      }
-      // Ensure necessary attributes exist
-      let newAttrs = attrs;
-      if (!newAttrs.includes('allowfullscreen') && !newAttrs.includes('allow=')) {
-        newAttrs += ' allowfullscreen allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"';
-      }
-      if (!newAttrs.includes('frameborder')) {
-        newAttrs += ' frameborder="0"';
-      }
-      return `<div class="youtube-embed-wrapper"><iframe${newAttrs}></iframe></div>`;
-    },
-  );
-
-  // Format 2: <iframe ... />
-  content = content.replace(
-    /<iframe([^>]*src=["']([^"']*(?:youtube\.com|youtu\.be)[^"']*)["'][^>]*)\s*\/>/gi,
-    (match, attrs) => {
-      // Skip if already wrapped
-      if (match.includes('youtube-embed-wrapper')) {
-        return match;
-      }
-      // Ensure necessary attributes exist
-      let newAttrs = attrs;
-      if (!newAttrs.includes('allowfullscreen') && !newAttrs.includes('allow=')) {
-        newAttrs += ' allowfullscreen allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"';
-      }
-      if (!newAttrs.includes('frameborder')) {
-        newAttrs += ' frameborder="0"';
-      }
-      return `<div class="youtube-embed-wrapper"><iframe${newAttrs}></iframe></div>`;
-    },
-  );
-
-  return content;
-});
 
 useMeta(() => ({
   title: post.value ? `${post.value.title} · Blog` : 'Blog post',
@@ -402,56 +279,6 @@ onMounted(() => {
   border-radius: 12px;
   margin: 1em 0;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
-}
-
-.post-content :deep(iframe) {
-  max-width: 100%;
-  width: 100%;
-  min-height: 400px;
-  height: 450px;
-  border-radius: 4px;
-  margin: 1em 0;
-  display: block;
-  border: 0;
-}
-
-/* Handle YouTube embeds specifically */
-.post-content :deep(iframe[src*="youtube.com"]),
-.post-content :deep(iframe[src*="youtu.be"]) {
-  aspect-ratio: 16 / 9;
-  height: auto;
-  min-height: 315px;
-}
-
-/* Handle responsive embed wrappers */
-.post-content :deep(.embed-responsive),
-.post-content :deep(.youtube-embed),
-.post-content :deep([data-youtube]),
-.post-content :deep(.embed-container),
-.post-content :deep(.youtube-embed-wrapper) {
-  position: relative;
-  padding-bottom: 56.25%; /* 16:9 aspect ratio */
-  height: 0;
-  overflow: hidden;
-  max-width: 100%;
-  margin: 1em 0;
-  border-radius: 12px;
-  background: rgba(0, 0, 0, 0.25);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.post-content :deep(.embed-responsive iframe),
-.post-content :deep(.youtube-embed iframe),
-.post-content :deep([data-youtube] iframe),
-.post-content :deep(.embed-container iframe),
-.post-content :deep(.youtube-embed-wrapper iframe) {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  border: 0;
-  min-height: auto;
 }
 
 .post-content :deep(ul),

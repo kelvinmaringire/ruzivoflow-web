@@ -92,6 +92,20 @@ export const useEditorStore = defineStore('editor', {
       const editedNodeItem = this.node_items.find((nd) => nd.id === nodeItem.id);
       const index = this.node_items.indexOf(editedNodeItem);
       this.node_items[index] = response.data;
+      return response.data;
+    },
+    async fetchNodeItem(nodeItemId) {
+      const response = await api.get(`node_editor/node_item/${nodeItemId}/`);
+      const index = this.node_items.findIndex((nd) => nd.id === nodeItemId);
+      if (index >= 0) {
+        this.node_items[index] = response.data;
+      }
+      return response.data;
+    },
+    /** Save formData, execute the node on the server, and refresh response_data in the store. */
+    async runNodeItem(nodeItem) {
+      await api.put(`node_editor/node_item/form_data/${nodeItem.id}/`, nodeItem);
+      return this.fetchNodeItem(nodeItem.id);
     },
     addNodeItem(nodeItem) {
       this.node_items.push(nodeItem);

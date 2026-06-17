@@ -79,6 +79,16 @@ import SchemaEditor from 'src/components/Editor/DataManipulation/SchemaEditor.vu
 import Merge from 'src/components/Editor/DataManipulation/Merge.vue';
 import FuzzyJoin from 'src/components/Editor/MiscellaneousData/FuzzyJoin.vue';
 import Scraper from 'src/components/Editor/MiscellaneousData/Scraper.vue';
+import SavePipeline from 'src/components/Editor/MiscellaneousData/SavePipeline.vue';
+import LoadPipeline from 'src/components/Editor/MiscellaneousData/LoadPipeline.vue';
+import Scheduler from 'src/components/Editor/MiscellaneousData/Scheduler.vue';
+import HyperTuning from 'src/components/Editor/MachineLearning/HyperTuning.vue';
+import Train from 'src/components/Editor/MachineLearning/Train.vue';
+import Evaluation from 'src/components/Editor/MachineLearning/Evaluation.vue';
+import ThresholdTuner from 'src/components/Editor/MachineLearning/ThresholdTuner.vue';
+import Predict from 'src/components/Editor/MachineLearning/Predict.vue';
+import SaveModel from 'src/components/Editor/MachineLearning/SaveModel.vue';
+import LoadModel from 'src/components/Editor/MachineLearning/LoadModel.vue';
 
 const props = defineProps({
   modelValue: Boolean,
@@ -111,6 +121,24 @@ const componentMap = {
   FuzzyJoin,
   Scraper,
   'Web Scraper': Scraper,
+  'Save Pipeline': SavePipeline,
+  SavePipeline,
+  'Load Pipeline': LoadPipeline,
+  LoadPipeline,
+  Scheduler,
+  'Schedule Pipeline': Scheduler,
+  'Schedule pipeline': Scheduler,
+  'Hyper Tuning': HyperTuning,
+  HyperTuning,
+  Train,
+  Evaluation,
+  'Threshold Tuner': ThresholdTuner,
+  ThresholdTuner,
+  Predict,
+  'Save Model': SaveModel,
+  SaveModel,
+  'Load Model': LoadModel,
+  LoadModel,
 };
 
 /** Backend may send snake_case or legacy labels; normalize to `componentMap` keys. */
@@ -151,6 +179,49 @@ const PANEL_ALIASES = {
   scraper: 'Scraper',
   web_scraper: 'Scraper',
   'Web Scraper': 'Scraper',
+  save_pipeline: 'Save Pipeline',
+  SavePipeline: 'Save Pipeline',
+  'save-pipeline': 'Save Pipeline',
+  pipeline_export: 'Save Pipeline',
+  load_pipeline: 'Load Pipeline',
+  LoadPipeline: 'Load Pipeline',
+  'load-pipeline': 'Load Pipeline',
+  pipeline_import: 'Load Pipeline',
+  schedule_pipeline: 'Schedule Pipeline',
+  scheduler: 'Schedule Pipeline',
+  schedulePipeline: 'Schedule Pipeline',
+  'schedule-pipeline': 'Schedule Pipeline',
+  hyper_tuning: 'Hyper Tuning',
+  HyperTuning: 'Hyper Tuning',
+  'hyper-tuning': 'Hyper Tuning',
+  'Hyper Tuning': 'Hyper Tuning',
+  hyperparameter_tuning: 'Hyper Tuning',
+  'hyperparameter-tuning': 'Hyper Tuning',
+  train: 'Train',
+  Train: 'Train',
+  'train-model': 'Train',
+  train_model: 'Train',
+  evaluation: 'Evaluation',
+  Evaluation: 'Evaluation',
+  evaluate: 'Evaluation',
+  model_evaluation: 'Evaluation',
+  threshold_tuner: 'Threshold Tuner',
+  thresholdTuner: 'Threshold Tuner',
+  ThresholdTuner: 'Threshold Tuner',
+  'threshold-tuner': 'Threshold Tuner',
+  threshold_optimizer: 'Threshold Tuner',
+  predict: 'Predict',
+  Predict: 'Predict',
+  prediction: 'Predict',
+  model_predict: 'Predict',
+  save_model: 'Save Model',
+  SaveModel: 'Save Model',
+  'save-model': 'Save Model',
+  model_export: 'Save Model',
+  load_model: 'Load Model',
+  LoadModel: 'Load Model',
+  'load-model': 'Load Model',
+  model_import: 'Load Model',
 };
 
 function resolvePanelKey(raw) {

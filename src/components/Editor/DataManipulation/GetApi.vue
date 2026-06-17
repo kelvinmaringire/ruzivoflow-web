@@ -353,9 +353,10 @@
           name="dataframe"
           class="get-api-dataframe-panel"
         >
-          <div v-if="sanitizedServerDataframe" class="table-container">
-            <div v-html="sanitizedServerDataframe" />
-          </div>
+          <PlotlyTablePreview
+            v-if="hasServerDataframePreview"
+            :response-data="nodeItem?.response_data"
+          />
           <div
             v-else-if="dataframeQColumns.length"
             class="get-api-dataframe-table-wrap"
@@ -381,7 +382,7 @@
           <div
             v-if="workflowDatasetStats"
             class="stats-container"
-            :class="{ 'q-mt-sm': sanitizedServerDataframe || dataframeQColumns.length }"
+            :class="{ 'q-mt-sm': hasServerDataframePreview || dataframeQColumns.length }"
           >
             <q-list dense bordered separator dark>
               <q-item>
@@ -450,8 +451,9 @@ import {
 } from 'vue';
 import { useQuasar } from 'quasar';
 import axios from 'axios';
-import DOMPurify from 'dompurify';
 import { useEditorStore } from 'src/stores/editor-store';
+import PlotlyTablePreview from '../PlotlyTable/PlotlyTablePreview.vue';
+import { hasTablePreviewData } from '../PlotlyTable/plotlyTable';
 
 const props = defineProps({
   nodeItemId: Number,
@@ -623,11 +625,9 @@ const responseBodyForTable = computed(() => {
 
 const clientDataframe = computed(() => extractTableFromApiData(responseBodyForTable.value));
 
-const sanitizedServerDataframe = computed(() => {
-  const html = nodeItem.value?.response_data?.html_table;
-  if (!html) return '';
-  return DOMPurify.sanitize(html);
-});
+const hasServerDataframePreview = computed(
+  () => hasTablePreviewData(nodeItem.value?.response_data),
+);
 
 const workflowDatasetStats = computed(() => {
   const s = nodeItem.value?.response_data?.stats;
@@ -640,7 +640,7 @@ const workflowDatasetStats = computed(() => {
 });
 
 const showDataframeTab = computed(() => Boolean(
-  sanitizedServerDataframe.value
+  hasServerDataframePreview.value
   || workflowDatasetStats.value
   || (clientDataframe.value.columns?.length > 0),
 ));

@@ -40,20 +40,11 @@
       </q-banner>
 
       <div class="upstream-preview q-mb-md">
-        <div class="upstream-preview__heading row items-center no-wrap q-mb-xs">
-          <q-icon
-            name="table_chart"
-            size="sm"
-            class="q-mr-xs"
-          />
-          <span class="text-subtitle2 text-weight-medium">Source table</span>
-        </div>
-        <div
+        <PlotlyTablePreview
           v-if="hasUpstreamTable"
-          class="table-container"
-        >
-          <div v-html="sanitizedUpstreamTable" />
-        </div>
+          title="Source table"
+          :response-data="sourceNodeItem?.response_data"
+        />
         <div
           v-else
           class="editor-node-placeholder upstream-preview__empty"
@@ -209,8 +200,9 @@ import {
   nextTick,
 } from 'vue';
 import { useQuasar } from 'quasar';
-import DOMPurify from 'dompurify';
 import { useEditorStore } from 'src/stores/editor-store';
+import PlotlyTablePreview from '../PlotlyTable/PlotlyTablePreview.vue';
+import { hasTablePreviewData } from '../PlotlyTable/plotlyTable';
 
 defineOptions({ name: 'BarChartNodePanel' });
 
@@ -308,14 +300,8 @@ const availableColumns = computed(
 const hasUpstreamData = computed(() => availableColumns.value.length > 0);
 
 const hasUpstreamTable = computed(
-  () => Boolean(sourceNodeItem.value?.response_data?.html_table),
+  () => hasTablePreviewData(sourceNodeItem.value?.response_data),
 );
-
-const sanitizedUpstreamTable = computed(() => {
-  const html = sourceNodeItem.value?.response_data?.html_table;
-  if (!html) return '';
-  return DOMPurify.sanitize(html);
-});
 
 const upstreamStatsSummary = computed(() => {
   const stats = sourceNodeItem.value?.response_data?.stats;

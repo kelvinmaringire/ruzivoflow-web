@@ -1,0 +1,126 @@
+/* Shared jsPlumb / flowchart node styles for the node editor canvas and library. */
+
+.flowchart-demo .window.jtk-node--running {
+  outline: 3px solid rgba(74, 222, 128, 0.95) !important;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px rgba(74, 222, 128, 0.2), 0 10px 24px rgba(15, 23, 42, 0.5);
+}
+
+.flowchart-demo .window.jtk-node--success {
+  outline: 2px solid rgba(34, 197, 94, 0.85) !important;
+  outline-offset: 2px;
+}
+
+.flowchart-demo .window.jtk-node--failed {
+  outline: 2px solid rgba(248, 113, 113, 0.95) !important;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgba(248, 113, 113, 0.15);
+}
+
+.flowchart-demo .window.jtk-node--skipped {
+  outline: 2px dashed rgba(148, 163, 184, 0.7) !important;
+  outline-offset: 2px;
+  opacity: 0.72;
+}
+
+.flowchart-demo .window.jtk-node--paused {
+  outline: 2px solid rgba(251, 191, 36, 0.9) !important;
+  outline-offset: 2px;
+}
+
+.flowchart-demo .window {
+  border: 1px solid rgba(148, 163, 184, 0.45);
+  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.35);
+  border-radius: 50%;
+  width: 46px;
+  height: 46px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  cursor: pointer;
+  text-align: center;
+  z-index: 20;
+  background: linear-gradient(180deg, #ffffff 0%, #e2e8f0 100%);
+  color: #0f172a;
+  font-family: Inter, Helvetica, sans-serif;
+  padding: 0.25em;
+  font-size: 0.9em;
+  transition: box-shadow 0.15s ease-in, transform 0.15s ease-in, border-color 0.15s ease-in;
+}
+
+.flowchart-demo .window.relative {
+  position: relative;
+}
+
+.flowchart-demo .window.absolute {
+  position: absolute;
+}
+
+.flowchart-demo .window:hover {
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.5);
+  border-color: rgba(56, 189, 248, 0.75);
+  transform: translateY(-1px);
+}
+
+.flowchart-demo .jtk-connector {
+  z-index: 4;
+  stroke: #38bdf8;
+}
+
+.flowchart-demo .jtk-endpoint,
+.endpointTargetLabel,
+.endpointSourceLabel {
+  z-index: 21;
+  cursor: pointer;
+  filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.65));
+}
+
+.window.jtk-connected {
+  border: 1px solid #34d399;
+}
+
+.jtk-drag {
+  outline: 3px solid rgba(56, 189, 248, 0.8) !important;
+  outline-offset: 1px;
+}
+
+.flowchart-demo path,
+.flowchart-demo .jtk-endpoint {
+  cursor: pointer;
+}
+
+.jtk-overlay {
+  background-color: transparent;
+}
+
+.node-title {
+  position: absolute;
+  top: 48px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 10px;
+  color: #e2e8f0;
+  font-weight: 600;
+  text-align: center;
+}
+
+.library-node .node-title {
+  width: 78px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+
+#canvas .node-title {
+  width: max-content;
+  max-width: 120px;
+  white-space: normal;
+  line-height: 1.2;
+  overflow: visible;
+}
+
+.node-icon {
+  position: relative;
+  height: 24px;
+  width: 24px;
+}

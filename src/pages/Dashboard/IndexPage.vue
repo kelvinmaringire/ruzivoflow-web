@@ -18,8 +18,8 @@
                 rounded
                 color="primary"
                 icon-right="rocket_launch"
-                label="Open Workflow Editor"
-                :to="{ name: 'workflows' }"
+                :label="mostRecentWorkflow ? 'Resume latest workflow' : 'Open Workflow Editor'"
+                :to="recentEditorRoute"
                 class="dash-cta full-width"
               />
             </div>
@@ -152,6 +152,23 @@
 
           <q-card-section class="q-pt-md">
             <q-list dense class="dash-list">
+              <q-item
+                v-if="mostRecentWorkflow"
+                clickable
+                v-ripple
+                :to="recentEditorRoute"
+                class="dash-list__item"
+              >
+                <q-item-section avatar><q-icon name="play_arrow" /></q-item-section>
+                <q-item-section>
+                  <q-item-label>Resume {{ mostRecentWorkflow.name }}</q-item-label>
+                  <q-item-label caption class="text-grey-5">
+                    Open your most recent workflow editor
+                  </q-item-label>
+                </q-item-section>
+                <q-item-section side><q-icon name="chevron_right" /></q-item-section>
+              </q-item>
+
               <q-item clickable v-ripple :to="{ name: 'workflows' }" class="dash-list__item">
                 <q-item-section avatar><q-icon name="edit_note" /></q-item-section>
                 <q-item-section>
@@ -202,6 +219,26 @@ const displayName = computed(() => profile.value?.username
 const workflowsCount = computed(() => editorStore.workflows?.length || 0);
 const nodesCount = computed(() => editorStore.nodes?.length || 0);
 const categoriesCount = computed(() => editorStore.node_categories?.length || 0);
+
+function workflowRecency(workflow) {
+  const timestamp = workflow.updated_at ?? workflow.modified_at ?? workflow.created_at;
+  if (timestamp) {
+    const parsed = Date.parse(timestamp);
+    if (!Number.isNaN(parsed)) return parsed;
+  }
+  return Number(workflow.id) || 0;
+}
+
+const mostRecentWorkflow = computed(() => {
+  const { workflows } = editorStore;
+  if (!workflows?.length) return null;
+  return [...workflows].sort((a, b) => workflowRecency(b) - workflowRecency(a))[0];
+});
+
+const recentEditorRoute = computed(() => {
+  if (!mostRecentWorkflow.value) return { name: 'workflows' };
+  return { name: 'editor', params: { id: mostRecentWorkflow.value.id } };
+});
 
 async function refresh() {
   loading.value = true;
