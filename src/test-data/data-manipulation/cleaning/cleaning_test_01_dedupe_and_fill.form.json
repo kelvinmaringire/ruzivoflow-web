@@ -1,0 +1,32 @@
+{
+  "description": "Remove exact duplicates, fill missing quantity/unit_price with the column mean, and standardize text casing.",
+  "node_item_id": 8,
+  "cleaning_pipeline": [
+    {
+      "step": "duplicates",
+      "enabled": true,
+      "config": { "mode": "all" }
+    },
+    {
+      "step": "missing_values",
+      "enabled": true,
+      "config": { "strategy": "fill_mean" }
+    },
+    {
+      "step": "text_clean",
+      "enabled": true,
+      "config": {
+        "trim_whitespace": true,
+        "case_normalization": "lower",
+        "columns": ["customer_name", "region", "status"]
+      }
+    }
+  ],
+  "input_data": {
+    "stats": { "rows": 9, "columns": 9, "column_names": ["order_id", "customer_name", "region", "category", "product", "quantity", "unit_price", "order_date", "status"] }
+  },
+  "expected": {
+    "stats": { "rows": 8, "columns": 9 },
+    "note": "9 rows in, 1 exact duplicate removed = 8 rows out. quantity/unit_price nulls filled; customer_name/region/status trimmed and lowercased."
+  }
+}

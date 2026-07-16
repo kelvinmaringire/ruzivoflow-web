@@ -1,7 +1,7 @@
 <template>
   <div class="editor-node-panel feature-rank-node-container">
     <div
-      v-if="!hasModelSource"
+      v-if="!hasUpstreamConnection"
       class="editor-node-empty text-center q-pa-xl"
     >
       <q-icon
@@ -10,34 +10,73 @@
         class="q-mb-md"
       />
       <div class="text-body1">
-        Connect this node to a trained model node (Train, Hyperparameter Tuning, or Load Model)
-        and run training first so feature importance can be computed.
+        Connect this node to a <strong>Train</strong> or <strong>Evaluation</strong> node,
+        then run that upstream node so a completed model is available.
       </div>
     </div>
 
     <template v-else>
-      <q-banner
-        dense
-        rounded
-        class="feature-rank-banner q-mb-md"
-      >
-        <template #avatar>
+      <div class="upstream-preview q-mb-md">
+        <div
+          v-if="modelSourceContext?.modelReady"
+          class="editor-node-placeholder upstream-preview__empty"
+        >
           <q-icon
-            name="leaderboard"
-            color="primary"
+            name="model_training"
+            size="2em"
+            class="q-mb-sm"
           />
-        </template>
-        <div class="text-body2">
-          Rank features with LightGBM <code>booster.feature_importance()</code> — same data as
-          <a
-            href="https://lightgbm.readthedocs.io/en/latest/pythonapi/lightgbm.plot_importance.html"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="feature-rank-banner__link"
-          >plot_importance</a>.
-          Gain is recommended for model quality; split and cover are also supported.
+          <div class="text-body2">
+            Model ready from connected upstream node.
+          </div>
+          <q-chip
+            dense
+            size="sm"
+            class="q-mt-sm"
+          >
+            {{ sourceNodeItem?.name }}
+          </q-chip>
+          <div
+            v-if="modelSourceSummary"
+            class="upstream-preview__meta text-caption q-mt-xs"
+          >
+            {{ modelSourceSummary }}
+          </div>
         </div>
-      </q-banner>
+        <div
+          v-else
+          class="editor-node-placeholder upstream-preview__empty"
+        >
+          <q-icon
+            name="hourglass_empty"
+            size="2em"
+            class="q-mb-sm"
+          />
+          <div class="text-body2">
+            Run the connected Train or Evaluation node so feature importance can be computed.
+          </div>
+          <q-chip
+            v-if="sourceNodeItem"
+            dense
+            size="sm"
+            class="q-mt-sm"
+          >
+            {{ sourceNodeItem.name }}
+          </q-chip>
+        </div>
+      </div>
+
+      <div class="editor-node-intro q-mb-md">
+        <q-icon
+          name="leaderboard"
+          color="primary"
+          class="editor-node-intro__icon"
+        />
+        <p class="text-body2 editor-node-intro__text q-mb-none">
+          Rank features by how useful they are to your trained model.
+          <strong>Gain</strong> is the best starting point for most workflows.
+        </p>
+      </div>
 
       <q-list
         v-if="activeTrainConfig"
@@ -71,28 +110,11 @@
       </q-list>
 
       <div class="column q-gutter-md q-mb-md">
-        <q-select
-          v-model="modelNodeItemId"
-          :options="modelNodeOptions"
-          label="Model source node"
-          emit-value
-          map-options
-          dense
-          filled
-          dark
-          clearable
-          :hint="modelNodeHint"
-        >
-          <template #prepend>
-            <q-icon name="model_training" />
-          </template>
-        </q-select>
-
         <div class="row q-col-gutter-sm">
           <div class="col-12 col-sm-6">
             <q-select
               v-model="importanceType"
-              :options="importanceTypeOptions"
+              :options="IMPORTANCE_TYPE_OPTIONS"
               label="Importance type"
               emit-value
               map-options
@@ -103,6 +125,14 @@
             >
               <template #prepend>
                 <q-icon name="sort" />
+              </template>
+              <template #option="scope">
+                <q-item v-bind="scope.itemProps">
+                  <q-item-section>
+                    <q-item-label>{{ scope.opt.label }}</q-item-label>
+                    <q-item-label caption>{{ scope.opt.description }}</q-item-label>
+                  </q-item-section>
+                </q-item>
               </template>
             </q-select>
           </div>
@@ -150,7 +180,7 @@
         <div class="row justify-end">
           <q-btn
             color="primary"
-            label="Run feature rank"
+            label="Apply feature rank"
             icon="play_circle"
             dense
             unelevated
@@ -161,23 +191,20 @@
         </div>
       </div>
 
-      <q-banner
+      <div
         v-if="isPassThrough"
-        dense
-        rounded
-        class="feature-rank-pass-through q-mb-md"
+        class="editor-node-intro editor-node-intro--info q-mb-md"
       >
-        <template #avatar>
-          <q-icon
-            name="info"
-            color="grey-5"
-          />
-        </template>
-        <div class="text-body2">
+        <q-icon
+          name="info"
+          color="grey-5"
+          class="editor-node-intro__icon"
+        />
+        <p class="text-body2 editor-node-intro__text q-mb-none">
           Connected — model context is available, but feature importance has not been computed yet.
-          Click <strong>Run feature rank</strong>.
-        </div>
-      </q-banner>
+          Click <strong>Apply feature rank</strong>.
+        </p>
+      </div>
 
       <template v-if="rankConfig && hasRunResult">
         <q-list
@@ -235,39 +262,145 @@
         </q-list>
       </template>
 
-      <section
-        v-show="hasPlotlyFigure || running"
-        class="feature-rank-plot-section q-mb-md"
-      >
-        <div class="feature-rank-plot-heading row items-center no-wrap q-mb-xs">
-          <q-icon
-            name="insights"
-            size="sm"
-            class="q-mr-xs"
-          />
-          <span class="text-subtitle2 text-weight-medium">Importance chart</span>
-          <q-chip
-            v-if="chartMetaLabel"
-            dense
-            outline
-            color="primary"
-            class="q-ml-sm"
-          >
-            {{ chartMetaLabel }}
-          </q-chip>
-        </div>
+      <div class="chart-result-section upstream-preview q-mt-md">
         <div
-          ref="plotHostRef"
-          class="feature-rank-plot-host"
-          :class="{ 'feature-rank-plot-host--loading': running }"
-        />
-      </section>
+          v-if="responseMessage && !hasPlotlyFigure && !running"
+          class="editor-node-placeholder upstream-preview__empty q-mb-md"
+        >
+          <q-icon
+            name="info"
+            size="2.5em"
+            class="q-mb-sm"
+          />
+          <div class="text-body2">
+            {{ responseMessage }}
+          </div>
+        </div>
+
+        <section
+          v-show="hasPlotlyFigure || running"
+          class="feature-rank-plot-section"
+        >
+          <div class="text-subtitle2 text-weight-medium row items-center no-wrap q-mb-xs">
+            <q-icon
+              name="leaderboard"
+              size="sm"
+              class="q-mr-xs"
+            />
+            <span>Importance chart</span>
+            <q-chip
+              v-if="chartMetaLabel"
+              dense
+              outline
+              color="primary"
+              class="q-ml-sm"
+            >
+              {{ chartMetaLabel }}
+            </q-chip>
+            <q-space />
+            <q-btn
+              v-if="hasPlotlyFigure"
+              flat
+              dense
+              no-caps
+              color="primary"
+              icon="open_in_new"
+              label="Expand"
+              class="feature-rank-expand-btn"
+              @click="openChartPreview"
+            >
+              <q-tooltip>Open chart in a larger view</q-tooltip>
+            </q-btn>
+          </div>
+          <div
+            ref="plotHostRef"
+            class="feature-rank-plot-host"
+            :class="{ 'feature-rank-plot-host--loading': running }"
+          />
+        </section>
+
+        <div
+          v-if="!hasPlotlyFigure && !running && !responseMessage && hasUpstreamConnection"
+          class="editor-node-placeholder upstream-preview__empty"
+        >
+          <q-icon
+            name="leaderboard"
+            size="2.5em"
+            class="q-mb-sm"
+          />
+          <div class="text-body2">
+            Configure options and click <strong>Apply feature rank</strong> to generate the chart
+            and ranked table.
+          </div>
+        </div>
+      </div>
+
+      <q-dialog
+        v-model="chartPreviewOpen"
+        :maximized="chartPreviewMaximized"
+        transition-show="slide-up"
+        transition-hide="slide-down"
+        class="feature-rank-preview-dialog"
+      >
+        <q-card
+          class="node-info-dialog"
+          :class="{ 'node-info-dialog--maximized': chartPreviewMaximized }"
+        >
+          <q-bar class="node-info-dialog__bar">
+            <q-space />
+            <q-btn
+              dense
+              flat
+              :icon="chartPreviewMaximized ? 'filter_none' : 'crop_square'"
+              @click="chartPreviewMaximized = !chartPreviewMaximized"
+            >
+              <q-tooltip class="bg-white text-primary">
+                {{ chartPreviewMaximized ? 'Restore down' : 'Maximize' }}
+              </q-tooltip>
+            </q-btn>
+            <q-btn
+              dense
+              flat
+              icon="close"
+              @click="chartPreviewOpen = false"
+            >
+              <q-tooltip class="bg-white text-primary">Close</q-tooltip>
+            </q-btn>
+          </q-bar>
+
+          <q-card-section class="node-info-dialog__head">
+            <div class="node-info-dialog__kicker">Chart preview</div>
+            <div class="node-info-dialog__title node-info-dialog__title-row">
+              <q-icon
+                name="leaderboard"
+                size="sm"
+              />
+              <span>Importance chart</span>
+              <q-chip
+                v-if="chartMetaLabel"
+                dense
+                outline
+                color="primary"
+              >
+                {{ chartMetaLabel }}
+              </q-chip>
+            </div>
+          </q-card-section>
+
+          <q-card-section class="node-info-dialog__body">
+            <div
+              ref="plotDialogHostRef"
+              class="feature-rank-plot-host feature-rank-plot-host--dialog"
+            />
+          </q-card-section>
+        </q-card>
+      </q-dialog>
 
       <q-table
         v-if="scoreRows.length"
         title="Ranked features"
         :rows="scoreRows"
-        :columns="scoreColumns"
+        :columns="SCORE_COLUMNS"
         row-key="feature"
         dense
         flat
@@ -287,52 +420,27 @@
           </q-td>
         </template>
       </q-table>
-
-      <div
-        v-if="responseMessage && !hasRunResult && !running"
-        class="editor-node-placeholder q-mb-md"
-      >
-        <q-icon
-          name="info"
-          size="2em"
-          class="q-mb-sm"
-        />
-        <div class="text-body2">
-          {{ responseMessage }}
-        </div>
-      </div>
-
-      <div
-        v-if="!hasRunResult && !running && !responseMessage"
-        class="editor-node-placeholder"
-      >
-        <q-icon
-          name="leaderboard"
-          size="2.5em"
-          class="q-mb-sm"
-        />
-        <div class="text-body2">
-          Configure options and click <strong>Run feature rank</strong> to generate the chart
-          and ranked table.
-        </div>
-      </div>
     </template>
   </div>
 </template>
 
 <script setup>
 import {
-  ref, computed, watch, onMounted, onBeforeUnmount, nextTick,
+  ref, computed, watch,
 } from 'vue';
 import { useQuasar } from 'quasar';
 import { useEditorStore } from 'src/stores/editor-store';
+import { useNodePanelClear } from 'src/composables/useNodePanelClear';
+import { extractErrorMessage, normalizeBool } from 'src/utils/editorNodeUtils';
+import { usePlotlyFigureHost } from 'src/components/Editor/Visualization/utils/usePlotlyFigureHost';
+import { patchFeatureRankPlotLayout } from './utils/featureRankChartConfig';
 
 defineOptions({ name: 'FeatureRankNodePanel' });
 
 const MODEL_SOURCE_IDS = new Set([
   'train',
-  'hyper_tuning',
-  'hyperparameter_tuning',
+  'evaluation',
+  'evaluate',
   'load_model',
 ]);
 
@@ -340,22 +448,22 @@ const IMPORTANCE_TYPE_OPTIONS = [
   {
     label: 'Gain (recommended)',
     value: 'gain',
-    description: 'Total gain of splits using the feature',
+    description: 'Shows how much each feature improves predictions — best for finding what matters most.',
   },
   {
     label: 'Split',
     value: 'split',
-    description: 'Number of times the feature is used to split',
+    description: 'Shows how often the model uses each feature when making decisions.',
   },
   {
     label: 'Cover',
     value: 'cover',
-    description: 'Average coverage of splits using the feature',
+    description: 'Shows how many rows each feature influences across the whole dataset.',
   },
   {
     label: 'Auto',
     value: 'auto',
-    description: 'Uses split for native LightGBM boosters',
+    description: 'Uses the model’s default method (usually the same as Split). Pick this if unsure.',
   },
 ];
 
@@ -374,12 +482,6 @@ const SCORE_COLUMNS = [
   },
 ];
 
-const PLOTLY_CONFIG = {
-  responsive: true,
-  displayModeBar: true,
-  displaylogo: false,
-};
-
 const props = defineProps({
   nodeItemId: Number,
 });
@@ -387,26 +489,11 @@ const props = defineProps({
 const $q = useQuasar();
 const editorStore = useEditorStore();
 
-const modelNodeItemId = ref(null);
 const importanceType = ref('gain');
 const topN = ref(25);
 const ignoreZero = ref(true);
 const precision = ref(3);
 const running = ref(false);
-const plotHostRef = ref(null);
-
-let resizeObserver = null;
-let resizeRafId = null;
-let lastObservedSize = { w: 0, h: 0 };
-let renderInProgress = false;
-let plotlyModule = null;
-
-async function getPlotly() {
-  if (!plotlyModule) {
-    plotlyModule = (await import('plotly.js-dist-min')).default;
-  }
-  return plotlyModule;
-}
 
 function normalizeResponseData(raw) {
   if (!raw) return null;
@@ -420,22 +507,47 @@ function normalizeResponseData(raw) {
   return raw;
 }
 
-function getModelContextFromNode(n) {
-  if (!n) return null;
-  const rd = normalizeResponseData(n.response_data);
-  const modelFileId = rd?.model_file_id ?? rd?.modelFileId;
+function nodeOriginalId(node) {
+  return String(node?.original_id || '').trim().toLowerCase();
+}
+
+function isModelSourceNode(node) {
+  if (!node) return false;
+  return MODEL_SOURCE_IDS.has(nodeOriginalId(node));
+}
+
+function getModelContextFromNode(node) {
+  if (!isModelSourceNode(node)) return null;
+  const rd = normalizeResponseData(node.response_data);
+  if (!rd) return null;
+
+  const evalCfg = rd.eval_config ?? rd.evalConfig ?? {};
+  const trainConfig = { ...(rd.train_config ?? rd.trainConfig ?? {}) };
+  const modelFileId = rd.model_file_id ?? rd.modelFileId ?? evalCfg.model_file_id;
   if (modelFileId == null) return null;
 
-  const trainConfig = rd.train_config ?? rd.trainConfig ?? {};
-  if (trainConfig.status && trainConfig.status !== 'complete') return null;
+  if (nodeOriginalId(node) === 'evaluation' || nodeOriginalId(node) === 'evaluate') {
+    if (evalCfg.task_type) trainConfig.task_type = evalCfg.task_type;
+    if (evalCfg.target_column) trainConfig.target_column = evalCfg.target_column;
+    if (evalCfg.feature_names) trainConfig.feature_names = evalCfg.feature_names;
+    if (evalCfg.status === 'complete') trainConfig.status = 'complete';
+  }
+
+  const featureNames = trainConfig.feature_names;
+  const hasFeatures = Array.isArray(featureNames) && featureNames.length > 0;
+  const modelReady = modelFileId != null && (
+    trainConfig.status === 'complete'
+    || evalCfg.status === 'complete'
+    || hasFeatures
+  );
 
   return {
     modelFileId: Number(modelFileId),
     trainConfig,
-    nodeId: n.id,
-    htmlId: n.html_id,
-    originalId: n.original_id,
-    isPreferred: MODEL_SOURCE_IDS.has(n.original_id),
+    nodeId: node.id,
+    htmlId: node.html_id,
+    name: node.name,
+    modelReady,
   };
 }
 
@@ -455,39 +567,9 @@ const sourceNodeItem = computed(() => {
   );
 });
 
-const parentModelContext = computed(
+const modelSourceContext = computed(
   () => getModelContextFromNode(sourceNodeItem.value),
 );
-
-const workflowModelNodes = computed(() => {
-  const workflowId = nodeItem.value?.workflow;
-  if (!workflowId) return [];
-
-  return editorStore.node_items
-    .filter((n) => n.workflow === workflowId && n.id !== nodeItem.value?.id)
-    .map((n) => {
-      const ctx = getModelContextFromNode(n);
-      if (!ctx) return null;
-      return {
-        ...ctx,
-        label: `${n.html_id} (#${ctx.modelFileId})`,
-        value: n.id,
-      };
-    })
-    .filter(Boolean)
-    .sort((a, b) => (Number(b.isPreferred) - Number(a.isPreferred))
-      || a.htmlId.localeCompare(b.htmlId));
-});
-
-const modelNodeOptions = computed(() => workflowModelNodes.value);
-
-const selectedModelContext = computed(() => {
-  if (modelNodeItemId.value != null) {
-    const n = editorStore.node_items.find((item) => item.id === modelNodeItemId.value);
-    return getModelContextFromNode(n);
-  }
-  return parentModelContext.value ?? workflowModelNodes.value[0] ?? null;
-});
 
 const outputResponseData = computed(
   () => normalizeResponseData(nodeItem.value?.response_data),
@@ -500,7 +582,7 @@ const rankConfig = computed(
 );
 
 const activeTrainConfig = computed(
-  () => selectedModelContext.value?.trainConfig
+  () => modelSourceContext.value?.trainConfig
     ?? outputResponseData.value?.train_config
     ?? outputResponseData.value?.trainConfig
     ?? null,
@@ -513,13 +595,19 @@ const modelFeatureCount = computed(() => {
   return n != null ? n : null;
 });
 
-const hasModelSource = computed(
-  () => Boolean(
-    parentModelContext.value
-    || workflowModelNodes.value.length
-    || outputResponseData.value?.model_file_id,
-  ),
+const hasUpstreamConnection = computed(
+  () => Boolean(incomingConnection.value && isModelSourceNode(sourceNodeItem.value)),
 );
+
+const modelSourceSummary = computed(() => {
+  const cfg = activeTrainConfig.value;
+  if (!cfg) return '';
+  const parts = [];
+  if (cfg.task_type) parts.push(cfg.task_type);
+  if (cfg.target_column) parts.push(`target: ${cfg.target_column}`);
+  if (modelFeatureCount.value != null) parts.push(`${modelFeatureCount.value} features`);
+  return parts.join(' · ');
+});
 
 const scoreRows = computed(
   () => outputResponseData.value?.feature_importance?.scores
@@ -581,38 +669,32 @@ const plotFigureRenderKey = computed(() => {
   }
 });
 
-const importanceTypeOptions = IMPORTANCE_TYPE_OPTIONS;
-const scoreColumns = SCORE_COLUMNS;
-
 const importanceTypeHint = computed(() => {
   const opt = IMPORTANCE_TYPE_OPTIONS.find((o) => o.value === importanceType.value);
   return opt?.description ?? '';
 });
 
-const modelNodeHint = computed(() => {
-  if (modelNodeItemId.value) return 'Explicit model node for feature importance.';
-  if (parentModelContext.value) {
-    return `Leave empty to use connected parent "${parentModelContext.value.htmlId}".`;
-  }
-  if (workflowModelNodes.value.length) {
-    return 'Leave empty to auto-resolve from the nearest trained model in this workflow.';
-  }
-  return 'Select a trained model node.';
-});
+const canRun = computed(() => Boolean(modelSourceContext.value?.modelReady));
 
-const canRun = computed(() => Boolean(selectedModelContext.value || hasModelSource.value));
+const {
+  plotHostRef,
+  renderPlot,
+  chartPreviewOpen,
+  chartPreviewMaximized,
+  plotDialogHostRef,
+  openChartPreview,
+} = usePlotlyFigureHost({
+  plotlyFigure,
+  plotFigureRenderKey,
+  chartLogTag: 'FeatureRank',
+  busy: running,
+  patchPlotLayout: patchFeatureRankPlotLayout,
+});
 
 function normalizeImportanceType(raw) {
   const allowed = new Set(IMPORTANCE_TYPE_OPTIONS.map((o) => o.value));
   const value = String(raw || 'gain').trim().toLowerCase();
   return allowed.has(value) ? value : 'gain';
-}
-
-function normalizeBool(raw, defaultValue) {
-  if (raw == null) return defaultValue;
-  if (raw === true || raw === false) return raw;
-  if (typeof raw === 'number') return raw === 1;
-  return ['1', 'true', 'yes', 'on'].includes(String(raw).trim().toLowerCase());
 }
 
 function formatScore(value) {
@@ -635,10 +717,9 @@ function buildFormData() {
     precision: precision.value,
   };
 
-  if (modelNodeItemId.value != null) {
-    payload.model_node_item_id = modelNodeItemId.value;
-  } else if (selectedModelContext.value?.modelFileId != null) {
-    payload.model_file_id = selectedModelContext.value.modelFileId;
+  if (sourceNodeItem.value) {
+    payload.model_source_html_id = sourceNodeItem.value.html_id;
+    payload.model_node_item_id = sourceNodeItem.value.id;
   }
 
   return payload;
@@ -646,12 +727,6 @@ function buildFormData() {
 
 function restoreFromFormData(fd) {
   if (!fd || typeof fd !== 'object') return;
-
-  const modelNodeId = fd.model_node_item_id ?? fd.modelNodeItemId
-    ?? fd.train_node_item_id ?? fd.trainNodeItemId;
-  modelNodeItemId.value = modelNodeId != null && modelNodeId !== ''
-    ? Number(modelNodeId)
-    : null;
 
   importanceType.value = normalizeImportanceType(
     fd.importance_type ?? fd.importanceType,
@@ -682,135 +757,17 @@ watch(
   { immediate: true, deep: true },
 );
 
-watch(parentModelContext, (ctx) => {
-  if (!modelNodeItemId.value && ctx?.nodeId) {
-    modelNodeItemId.value = ctx.nodeId;
-  }
-}, { immediate: true });
-
-watch(workflowModelNodes, (nodes) => {
-  if (modelNodeItemId.value != null) {
-    const exists = nodes.some((n) => n.value === modelNodeItemId.value);
-    if (!exists) modelNodeItemId.value = parentModelContext.value?.nodeId ?? null;
-    return;
-  }
-  if (parentModelContext.value?.nodeId) {
-    modelNodeItemId.value = parentModelContext.value.nodeId;
-  } else if (nodes.length === 1) {
-    modelNodeItemId.value = nodes[0].value;
-  }
-}, { immediate: true });
-
-function schedulePlotResize(el) {
-  if (!el || resizeRafId != null) return;
-  resizeRafId = requestAnimationFrame(async () => {
-    resizeRafId = null;
-    if (!plotHostRef.value || !hasPlotlyFigure.value) return;
-    const { width, height } = el.getBoundingClientRect();
-    const w = Math.round(width);
-    const h = Math.round(height);
-    if (w < 2 || h < 2) return;
-    if (w === lastObservedSize.w && h === lastObservedSize.h) return;
-    lastObservedSize = { w, h };
-    try {
-      const Plotly = await getPlotly();
-      Plotly.Plots.resize(el);
-    } catch (err) {
-      console.warn('[FeatureRank] resize skipped', err);
+watch(
+  () => incomingConnection.value?.sourceId,
+  (sourceId) => {
+    if (sourceId && props.nodeItemId) {
+      void editorStore.fetchNodeItem(props.nodeItemId);
     }
-  });
-}
-
-function setupResizeObserver() {
-  if (typeof ResizeObserver === 'undefined' || !plotHostRef.value) return;
-  resizeObserver?.disconnect();
-  lastObservedSize = { w: 0, h: 0 };
-  resizeObserver = new ResizeObserver((entries) => {
-    const entry = entries[0];
-    if (!entry?.target || renderInProgress) return;
-    schedulePlotResize(entry.target);
-  });
-  resizeObserver.observe(plotHostRef.value);
-}
-
-async function renderPlot() {
-  const fig = plotlyFigure.value;
-  const el = plotHostRef.value;
-  if (!fig || !el || renderInProgress) return;
-
-  renderInProgress = true;
-  await nextTick();
-
-  const layout = {
-    ...fig.layout,
-    autosize: true,
-    paper_bgcolor: fig.layout?.paper_bgcolor ?? 'rgba(0,0,0,0)',
-    plot_bgcolor: fig.layout?.plot_bgcolor ?? 'rgba(0,0,0,0)',
-  };
-
-  try {
-    const Plotly = await getPlotly();
-    await Plotly.react(el, fig.data, layout, PLOTLY_CONFIG);
-    lastObservedSize = { w: 0, h: 0 };
-    schedulePlotResize(el);
-  } catch (err) {
-    console.error('[FeatureRank] Plotly render failed', err);
-    $q.notify({ type: 'negative', message: 'Failed to render importance chart' });
-  } finally {
-    renderInProgress = false;
-  }
-}
-
-async function purgePlot() {
-  if (!plotHostRef.value) return;
-  try {
-    const Plotly = await getPlotly();
-    Plotly.purge(plotHostRef.value);
-  } catch {
-    // host may already be detached
-  }
-}
-
-watch(plotFigureRenderKey, (key) => {
-  if (key) {
-    renderPlot();
-  } else {
-    purgePlot();
-  }
-});
-
-watch(plotHostRef, (el) => {
-  if (el && hasPlotlyFigure.value) {
-    setupResizeObserver();
-  }
-});
-
-onMounted(() => {
-  if (hasPlotlyFigure.value) {
-    renderPlot();
-  }
-  setupResizeObserver();
-});
-
-onBeforeUnmount(() => {
-  if (resizeRafId != null) {
-    cancelAnimationFrame(resizeRafId);
-    resizeRafId = null;
-  }
-  resizeObserver?.disconnect();
-  resizeObserver = null;
-  purgePlot();
-});
+  },
+  { immediate: true },
+);
 
 async function handleRun() {
-  if (!canRun.value) {
-    $q.notify({
-      type: 'warning',
-      message: 'Connect to a trained model node and run training first.',
-    });
-    return;
-  }
-
   if (!topN.value || topN.value < 1) {
     $q.notify({ type: 'warning', message: 'Top N must be at least 1' });
     return;
@@ -823,9 +780,12 @@ async function handleRun() {
 
   running.value = true;
   try {
+    const src = sourceNodeItem.value;
+    if (src?.id) {
+      await editorStore.fetchNodeItem(src.id);
+    }
     nodeItem.value.formData = buildFormData();
-    await editorStore.runNodeItem(nodeItem.value);
-    await nextTick();
+    await editorStore.editNodeItemFormData(nodeItem.value);
     await renderPlot();
     if (hasRunResult.value || hasPlotlyFigure.value) {
       $q.notify({ type: 'positive', message: 'Feature rank completed' });
@@ -834,48 +794,54 @@ async function handleRun() {
     } else {
       $q.notify({ type: 'warning', message: 'No feature importance data returned' });
     }
-  } catch {
-    $q.notify({ type: 'negative', message: 'Feature rank failed' });
+  } catch (err) {
+    $q.notify({
+      type: 'negative',
+      message: extractErrorMessage(err) || 'Feature rank failed',
+    });
   } finally {
     running.value = false;
   }
 }
+
+function resetLocalState() {
+  importanceType.value = 'gain';
+  topN.value = 25;
+  ignoreZero.value = true;
+  precision.value = 3;
+}
+
+const { clearConfiguration } = useNodePanelClear({
+  nodeItem,
+  $q,
+  resetLocalState,
+  buildFormPayload: () => buildFormData(),
+  isBusy: running,
+});
+
+defineExpose({
+  clearConfiguration,
+});
 </script>
 
 <style scoped lang="scss">
 @import '../../../css/node-panel-shared.scss';
 
-.feature-rank-banner,
-.feature-rank-pass-through {
-  background: rgba(56, 189, 248, 0.08);
-  border: 1px solid rgba(56, 189, 248, 0.2);
-  color: #e2e8f0;
+.upstream-preview__meta {
+  color: var(--enp-text-muted, rgba(203, 213, 225, 0.72));
 }
 
-.feature-rank-pass-through {
-  background: rgba(148, 163, 184, 0.08);
-  border-color: rgba(148, 163, 184, 0.2);
+.upstream-preview__empty {
+  min-height: min(140px, 22vh);
+  padding: 16px 12px;
 }
 
-.feature-rank-banner :deep(code) {
-  font-size: 0.85em;
-  padding: 0 4px;
-  border-radius: 4px;
-  background: rgba(2, 6, 23, 0.45);
+.chart-result-section {
+  flex-shrink: 0;
 }
 
-.feature-rank-banner__link {
-  color: var(--enp-accent, #38bdf8);
-  text-decoration: none;
-
-  &:hover {
-    text-decoration: underline;
-  }
-}
-
-.feature-rank-plot-heading {
-  color: var(--enp-text, #e2e8f0);
-  opacity: 0.95;
+.feature-rank-expand-btn {
+  flex-shrink: 0;
 }
 
 .feature-rank-plot-section {
@@ -886,6 +852,7 @@ async function handleRun() {
 }
 
 .feature-rank-plot-host {
+  position: relative;
   flex: 1 1 auto;
   min-height: min(320px, 42vh);
   width: 100%;
@@ -893,14 +860,53 @@ async function handleRun() {
   border: 1px solid var(--enp-border-soft, rgba(148, 163, 184, 0.16));
   background: rgba(2, 6, 23, 0.35);
   overflow: hidden;
+
+  :deep(.modebar) {
+    position: absolute !important;
+    top: 0 !important;
+    right: 0 !important;
+    left: auto !important;
+    bottom: auto !important;
+    transform: none !important;
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    background: transparent !important;
+  }
+
+  :deep(.modebar-group) {
+    display: inline-flex !important;
+    flex-direction: row !important;
+    float: none !important;
+    background: transparent !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  :deep(.modebar-btn) {
+    background: transparent !important;
+  }
 }
 
 .feature-rank-plot-host--loading {
   opacity: 0.65;
 }
 
+.feature-rank-plot-host--dialog {
+  flex: 1 1 auto;
+  min-height: min(360px, 50vh);
+  width: 100%;
+}
+
 .feature-rank-scores-table {
   background: rgba(15, 23, 42, 0.45);
   border-radius: 8px;
+}
+</style>
+
+<style lang="scss">
+.feature-rank-preview-dialog .q-dialog__inner {
+  z-index: 7000;
 }
 </style>

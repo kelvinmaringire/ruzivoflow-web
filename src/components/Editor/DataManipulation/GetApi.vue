@@ -1,16 +1,16 @@
 <template>
-  <div class="editor-node-panel get-api-container">
+  <div class="editor-node-panel get-api-node-container">
     <!-- Request Section -->
     <div class="request-section">
       <!-- Method & URL Row (GET only) -->
-      <div class="row q-gutter-sm q-mb-sm items-center no-wrap">
+      <div class="get-api-url-row q-mb-sm">
         <q-chip
           dense
           color="green"
           text-color="white"
           icon="mdi-arrow-down-bold"
           label="GET"
-          class="col-auto"
+          class="get-api-url-row__method"
         />
 
         <q-input
@@ -18,7 +18,8 @@
           placeholder="https://api.example.com/endpoint"
           filled
           dense
-          class="col"
+          hide-bottom-space
+          class="get-api-url-row__input get-api-compact-field"
           :rules="[val => !!val || 'URL is required']"
         >
           <template #append>
@@ -37,13 +38,14 @@
 
         <q-btn
           color="primary"
-          label="Send"
+          label="Apply API"
           icon="send"
-          :disable="!requestConfig.url || sending"
-          :loading="sending"
-          @click="sendRequest"
+          :disable="!requestConfig.url || applying"
+          :loading="applying"
+          @click="handleApply"
           unelevated
           dense
+          class="get-api-url-row__send"
         />
       </div>
 
@@ -52,10 +54,11 @@
         v-model="expandedSections.auth"
         label="Authentication"
         icon="lock"
-        class="q-mb-sm"
+        dense
+        class="get-api-expansion q-mb-sm"
       >
-        <q-card flat bordered>
-          <q-card-section>
+        <q-card flat bordered class="get-api-subcard">
+          <q-card-section class="get-api-subcard__body">
             <q-select
               v-model="requestConfig.auth.type"
               :options="authTypes"
@@ -63,7 +66,8 @@
               label="Auth Type"
               dense
               filled
-              class="q-mb-md"
+              hide-bottom-space
+              class="get-api-compact-field q-mb-sm"
             />
             <div v-if="requestConfig.auth.type === 'bearer'">
               <q-input
@@ -72,6 +76,8 @@
                 type="password"
                 filled
                 dense
+                hide-bottom-space
+                class="get-api-compact-field"
                 placeholder="Enter bearer token"
               />
             </div>
@@ -81,7 +87,8 @@
                 label="Username"
                 filled
                 dense
-                class="q-mb-sm"
+                hide-bottom-space
+                class="get-api-compact-field q-mb-sm"
               />
               <q-input
                 v-model="requestConfig.auth.password"
@@ -89,6 +96,8 @@
                 type="password"
                 filled
                 dense
+                hide-bottom-space
+                class="get-api-compact-field"
               />
             </div>
             <div v-else-if="requestConfig.auth.type === 'apikey'">
@@ -97,7 +106,8 @@
                 label="Key Name"
                 filled
                 dense
-                class="q-mb-sm"
+                hide-bottom-space
+                class="get-api-compact-field q-mb-sm"
                 placeholder="e.g., X-API-Key"
               />
               <q-input
@@ -106,7 +116,8 @@
                 type="password"
                 filled
                 dense
-                class="q-mb-sm"
+                hide-bottom-space
+                class="get-api-compact-field q-mb-sm"
               />
               <q-select
                 v-model="requestConfig.auth.apiKey.location"
@@ -115,6 +126,8 @@
                 label="Location"
                 dense
                 filled
+                hide-bottom-space
+                class="get-api-compact-field"
               />
             </div>
             <div v-else-if="requestConfig.auth.type === 'oauth'">
@@ -124,6 +137,8 @@
                 type="password"
                 filled
                 dense
+                hide-bottom-space
+                class="get-api-compact-field"
                 placeholder="Enter OAuth token"
               />
             </div>
@@ -136,14 +151,15 @@
         v-model="expandedSections.headers"
         label="Headers"
         icon="list"
-        class="q-mb-sm"
+        dense
+        class="get-api-expansion q-mb-sm"
       >
-        <q-card flat bordered>
-          <q-card-section>
+        <q-card flat bordered class="get-api-subcard">
+          <q-card-section class="get-api-subcard__body">
             <div
               v-for="(header, idx) in requestConfig.headers"
               :key="idx"
-              class="row q-gutter-sm q-mb-sm"
+              class="get-api-field-row"
             >
               <q-select
                 v-model="header.key"
@@ -154,7 +170,8 @@
                 label="Header Name"
                 dense
                 filled
-                class="col"
+                hide-bottom-space
+                class="get-api-compact-field get-api-field-row__field"
                 @new-value="createHeaderValue"
               />
               <q-input
@@ -162,7 +179,8 @@
                 label="Value"
                 filled
                 dense
-                class="col"
+                hide-bottom-space
+                class="get-api-compact-field get-api-field-row__field"
               />
               <q-btn
                 flat
@@ -170,6 +188,8 @@
                 round
                 icon="delete"
                 color="negative"
+                size="sm"
+                class="get-api-field-row__action"
                 @click="removeHeader(idx)"
               />
             </div>
@@ -179,6 +199,7 @@
               color="primary"
               outline
               dense
+              size="sm"
               @click="addHeader"
             />
           </q-card-section>
@@ -190,28 +211,31 @@
         v-model="expandedSections.queryParams"
         label="Query Parameters"
         icon="link"
-        class="q-mb-sm"
+        dense
+        class="get-api-expansion q-mb-sm"
       >
-        <q-card flat bordered>
-          <q-card-section>
+        <q-card flat bordered class="get-api-subcard">
+          <q-card-section class="get-api-subcard__body">
             <div
               v-for="(param, idx) in requestConfig.queryParams"
               :key="idx"
-              class="row q-gutter-sm q-mb-sm"
+              class="get-api-field-row"
             >
               <q-input
                 v-model="param.key"
                 label="Parameter Name"
                 filled
                 dense
-                class="col"
+                hide-bottom-space
+                class="get-api-compact-field get-api-field-row__field"
               />
               <q-input
                 v-model="param.value"
                 label="Value"
                 filled
                 dense
-                class="col"
+                hide-bottom-space
+                class="get-api-compact-field get-api-field-row__field"
               />
               <q-btn
                 flat
@@ -219,6 +243,8 @@
                 round
                 icon="delete"
                 color="negative"
+                size="sm"
+                class="get-api-field-row__action"
                 @click="removeQueryParam(idx)"
               />
             </div>
@@ -228,6 +254,7 @@
               color="primary"
               outline
               dense
+              size="sm"
               @click="addQueryParam"
             />
           </q-card-section>
@@ -236,14 +263,6 @@
 
       <!-- Action Buttons -->
       <div class="row q-gutter-sm q-mt-sm">
-        <q-btn
-          label="Sync to workflow"
-          icon="save"
-          color="positive"
-          outline
-          dense
-          @click="syncToWorkflow"
-        />
         <q-btn
           label="Clear"
           icon="clear_all"
@@ -315,7 +334,7 @@
         <q-tab
           v-if="showDataframeTab"
           name="dataframe"
-          label="DataFrame"
+          label="Table"
           icon="table_chart"
         />
         <q-tab name="headers" label="Headers" />
@@ -355,7 +374,12 @@
         >
           <PlotlyTablePreview
             v-if="hasServerDataframePreview"
+            ref="tablePreviewRef"
             :response-data="nodeItem?.response_data"
+            :loading="previewRefreshing || applying"
+            show-row-toggle
+            v-model:preview-max-rows="previewMaxRows"
+            :toggle-disabled="previewRefreshing || applying"
           />
           <div
             v-else-if="dataframeQColumns.length"
@@ -439,7 +463,7 @@
         class="q-mb-sm"
       />
       <div class="text-body2">
-        Send the request to view status, headers, and response body here.
+        Apply the request to view status, headers, and response body here.
       </div>
     </div>
   </div>
@@ -447,13 +471,21 @@
 
 <script setup>
 import {
-  defineProps, ref, computed, onMounted, watch, nextTick,
+  ref, computed, onMounted, watch, nextTick,
 } from 'vue';
 import { useQuasar } from 'quasar';
 import axios from 'axios';
 import { useEditorStore } from 'src/stores/editor-store';
+import { extractErrorMessage } from 'src/utils/editorNodeUtils';
+import { useNodePanelClear } from 'src/composables/useNodePanelClear';
 import PlotlyTablePreview from '../PlotlyTable/PlotlyTablePreview.vue';
-import { hasTablePreviewData } from '../PlotlyTable/plotlyTable';
+import {
+  hasTablePreviewData,
+  normalizePreviewRows,
+  readPreviewMaxRowsFromFormData,
+} from '../PlotlyTable/plotlyTable';
+
+defineOptions({ name: 'GetApiNodePanel' });
 
 const props = defineProps({
   nodeItemId: Number,
@@ -462,7 +494,6 @@ const props = defineProps({
 const $q = useQuasar();
 const editorStore = useEditorStore();
 
-// Auth Types
 const authTypes = ['none', 'bearer', 'basic', 'apikey', 'oauth'];
 
 const authTypeLabels = {
@@ -491,8 +522,11 @@ const commonHeaders = [
   'Accept-Language',
 ];
 
-// Component State
-const sending = ref(false);
+const applying = ref(false);
+const previewRefreshing = ref(false);
+const previewMaxRows = ref(5);
+const tablePreviewRef = ref(null);
+let skipPreviewRefresh = false;
 const response = ref(null);
 const responseView = ref('body');
 const prettyPrint = ref(true);
@@ -503,11 +537,8 @@ const expandedSections = ref({
   queryParams: false,
 });
 
-// Request Configuration
-const requestConfig = ref({
-  method: 'GET',
-  url: '',
-  auth: {
+function defaultAuth() {
+  return {
     type: 'none',
     bearerToken: '',
     username: '',
@@ -518,27 +549,24 @@ const requestConfig = ref({
       location: 'header',
     },
     oauthToken: '',
-  },
-  headers: [],
-  queryParams: [],
-  body: {
-    type: 'json',
-    content: '',
-  },
-});
+  };
+}
 
-// Form Data Fields (for form-data body type)
-const formDataFields = ref([]);
+function createDefaultRequestConfig() {
+  return {
+    url: '',
+    auth: defaultAuth(),
+    headers: [],
+    queryParams: [],
+  };
+}
 
-// URL Encoded Fields (for urlencoded body type)
-const urlEncodedFields = ref([]);
+const requestConfig = ref(createDefaultRequestConfig());
 
-// Node Item
 const nodeItem = computed(() => editorStore.node_items.find(
   (item) => item.id === props.nodeItemId,
 ));
 
-// Computed Properties
 const formattedResponse = computed(() => {
   if (!response.value?.data) return '';
   try {
@@ -668,6 +696,12 @@ watch(showDataframeTab, (show) => {
   }
 });
 
+async function renderTablePreview() {
+  if (tablePreviewRef.value?.hasPlotlyTable) {
+    await tablePreviewRef.value.renderPlot();
+  }
+}
+
 async function focusDataframeTabIfAvailable() {
   await nextTick();
   if (showDataframeTab.value) {
@@ -675,7 +709,6 @@ async function focusDataframeTabIfAvailable() {
   }
 }
 
-// Helper Functions
 const getStatusColor = (status) => {
   if (!status) return 'grey';
   if (status >= 200 && status < 300) return 'positive';
@@ -684,7 +717,6 @@ const getStatusColor = (status) => {
   return 'grey';
 };
 
-// Header Management
 const addHeader = () => {
   requestConfig.value.headers.push({ key: '', value: '' });
 };
@@ -702,7 +734,6 @@ const createHeaderValue = (val, done) => {
   done(val);
 };
 
-// Query Parameter Management
 const addQueryParam = () => {
   requestConfig.value.queryParams.push({ key: '', value: '' });
 };
@@ -711,7 +742,6 @@ const removeQueryParam = (idx) => {
   requestConfig.value.queryParams.splice(idx, 1);
 };
 
-// Copy Functions
 const copyUrl = () => {
   navigator.clipboard.writeText(requestConfig.value.url);
   $q.notify({ type: 'positive', message: 'URL copied to clipboard' });
@@ -728,36 +758,11 @@ const copyResponseBody = () => {
   $q.notify({ type: 'positive', message: 'Response body copied to clipboard' });
 };
 
-// Clear Request
 const clearRequest = () => {
-  requestConfig.value = {
-    method: 'GET',
-    url: '',
-    auth: {
-      type: 'none',
-      bearerToken: '',
-      username: '',
-      password: '',
-      apiKey: {
-        key: '',
-        value: '',
-        location: 'header',
-      },
-      oauthToken: '',
-    },
-    headers: [],
-    queryParams: [],
-    body: {
-      type: 'json',
-      content: '',
-    },
-  };
-  formDataFields.value = [];
-  urlEncodedFields.value = [];
+  requestConfig.value = createDefaultRequestConfig();
   response.value = null;
 };
 
-// Build Request Config for Axios (GET only)
 const buildAxiosConfig = () => {
   const config = {
     method: 'get',
@@ -812,9 +817,12 @@ const buildAxiosConfig = () => {
 
 const buildApiNodeFormDataPayload = () => {
   const payload = {
-    ...requestConfig.value,
-    formDataFields: formDataFields.value,
-    urlEncodedFields: urlEncodedFields.value,
+    url: requestConfig.value.url,
+    auth: requestConfig.value.auth,
+    headers: requestConfig.value.headers,
+    queryParams: requestConfig.value.queryParams,
+    node_item_id: props.nodeItemId,
+    preview_max_rows: normalizePreviewRows(previewMaxRows.value),
   };
   if (response.value) {
     payload.response = response.value;
@@ -826,44 +834,49 @@ const buildApiNodeFormDataPayload = () => {
 
 const syncToWorkflow = async (options = {}) => {
   const {
-    successMessage = 'Synced to workflow successfully',
+    successMessage = 'API applied successfully',
+    failureMessage,
+    failureType,
     quiet = false,
   } = options;
   if (!nodeItem.value) {
     $q.notify({
-      type: 'warning',
-      message: quiet
-        ? 'Request finished but no node was found to sync'
-        : 'No node item to sync',
+      type: failureType ?? (quiet ? 'warning' : 'warning'),
+      message: failureMessage ?? (
+        quiet
+          ? 'Request finished but no node was found to apply'
+          : 'No node item to apply'
+      ),
     });
     return false;
   }
   try {
     nodeItem.value.formData = buildApiNodeFormDataPayload();
     await editorStore.editNodeItemFormData(nodeItem.value);
+    await renderTablePreview();
     await focusDataframeTabIfAvailable();
     if (!quiet) {
       $q.notify({ type: 'positive', message: successMessage });
     }
     return true;
-  } catch {
-    if (quiet) {
-      $q.notify({ type: 'warning', message: 'Request succeeded but could not sync to workflow' });
-    } else {
-      $q.notify({ type: 'negative', message: 'Failed to sync to workflow' });
-    }
+  } catch (err) {
+    const detail = extractErrorMessage(err);
+    const base = failureMessage ?? (
+      quiet
+        ? 'Request succeeded but could not apply to workflow'
+        : 'Failed to apply API'
+    );
+    $q.notify({
+      type: failureType ?? (quiet ? 'warning' : 'negative'),
+      message: detail ? `${base}: ${detail}` : base,
+      timeout: detail && detail.length > 80 ? 8000 : 4000,
+    });
     return false;
   }
 };
 
-// Send Request
-const sendRequest = async () => {
-  if (!requestConfig.value.url) {
-    $q.notify({ type: 'warning', message: 'Please enter a URL' });
-    return;
-  }
-
-  sending.value = true;
+const handleApply = async () => {
+  applying.value = true;
   response.value = null;
 
   const startTime = Date.now();
@@ -883,12 +896,12 @@ const sendRequest = async () => {
       time: responseTime,
     };
 
-    $q.notify({
-      type: 'positive',
-      message: `Request successful (${response.value.status})`,
+    const { status } = response.value;
+    await syncToWorkflow({
+      successMessage: `API applied successfully (${status})`,
+      failureMessage: `Request returned ${status} but could not apply to workflow`,
+      failureType: 'warning',
     });
-
-    await syncToWorkflow({ quiet: true });
   } catch (error) {
     const endTime = Date.now();
     const responseTime = endTime - startTime;
@@ -901,9 +914,13 @@ const sendRequest = async () => {
         data: error.response.data,
         time: responseTime,
       };
+      const detail = extractErrorMessage(error);
       $q.notify({
         type: 'negative',
-        message: `Request failed (${error.response.status})`,
+        message: detail
+          ? `Request failed (${error.response.status}): ${detail}`
+          : `Request failed (${error.response.status})`,
+        timeout: detail && detail.length > 80 ? 8000 : 4000,
       });
     } else {
       response.value = {
@@ -913,46 +930,91 @@ const sendRequest = async () => {
         data: error.message,
         time: responseTime,
       };
+      const detail = extractErrorMessage(error);
       $q.notify({
         type: 'negative',
-        message: 'Network error occurred',
+        message: detail ? `Network error: ${detail}` : 'Network error occurred',
+        timeout: detail && detail.length > 80 ? 8000 : 4000,
       });
     }
   } finally {
-    sending.value = false;
+    applying.value = false;
   }
 };
 
-// Save Response to Backend
 const saveResponse = async () => {
   if (!response.value?.data) {
     $q.notify({ type: 'warning', message: 'No response data to save' });
     return;
   }
 
-  await syncToWorkflow({ successMessage: 'Response saved successfully' });
+  await syncToWorkflow({ successMessage: 'API applied successfully' });
 };
 
-// Load Configuration from formData
-const loadConfiguration = () => {
-  if (nodeItem.value?.formData) {
-    const saved = nodeItem.value.formData;
-    if (saved.url) requestConfig.value.url = saved.url;
-    if (saved.auth) requestConfig.value.auth = { ...requestConfig.value.auth, ...saved.auth };
-    if (saved.headers) requestConfig.value.headers = saved.headers;
-    if (saved.queryParams) requestConfig.value.queryParams = saved.queryParams;
-    if (saved.body) requestConfig.value.body = { ...requestConfig.value.body, ...saved.body };
-    if (saved.formDataFields) formDataFields.value = saved.formDataFields;
-    if (saved.urlEncodedFields) urlEncodedFields.value = saved.urlEncodedFields;
-    if (saved.response) response.value = saved.response;
+async function refreshPreview() {
+  if (!nodeItem.value) return;
+
+  previewRefreshing.value = true;
+  try {
+    nodeItem.value.formData = buildApiNodeFormDataPayload();
+    await editorStore.editNodeItemFormData(nodeItem.value);
+    await renderTablePreview();
+  } catch (err) {
+    const detail = extractErrorMessage(err);
+    $q.notify({
+      type: 'negative',
+      message: detail ? `Failed: ${detail}` : 'Failed to refresh table preview',
+      timeout: detail && detail.length > 80 ? 8000 : 4000,
+    });
+  } finally {
+    previewRefreshing.value = false;
   }
-  requestConfig.value.method = 'GET';
-};
+}
 
-// Initialize
-onMounted(() => {
-  loadConfiguration();
+watch(previewMaxRows, async () => {
+  if (skipPreviewRefresh) return;
+  if (!nodeItem.value?.response_data || !hasServerDataframePreview.value) return;
+  await refreshPreview();
 });
+
+function loadConfiguration() {
+  const saved = nodeItem.value?.formData;
+  if (!saved) return;
+  if (saved.url) requestConfig.value.url = saved.url;
+  if (saved.auth) {
+    requestConfig.value.auth = { ...defaultAuth(), ...saved.auth };
+  }
+  if (saved.headers) requestConfig.value.headers = saved.headers;
+  if (saved.queryParams) requestConfig.value.queryParams = saved.queryParams;
+  if (saved.response) response.value = saved.response;
+  const previewRows = readPreviewMaxRowsFromFormData(saved);
+  if (previewRows != null) {
+    skipPreviewRefresh = true;
+    previewMaxRows.value = previewRows;
+    skipPreviewRefresh = false;
+  }
+}
+
+onMounted(loadConfiguration);
+
+const { clearConfiguration } = useNodePanelClear({
+  nodeItem,
+  $q,
+  resetLocalState: () => {
+    clearRequest();
+  },
+  buildFormPayload: () => ({
+    url: requestConfig.value.url,
+    auth: requestConfig.value.auth,
+    headers: requestConfig.value.headers,
+    queryParams: requestConfig.value.queryParams,
+    node_item_id: props.nodeItemId,
+    preview_max_rows: normalizePreviewRows(previewMaxRows.value),
+  }),
+  isBusy: applying,
+});
+
+defineExpose({ clearConfiguration });
 </script>
 
 <style scoped lang="scss">
@@ -962,8 +1024,27 @@ onMounted(() => {
   margin-bottom: 16px;
 }
 
-.response-section {
-  margin-top: 16px;
+.get-api-url-row {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+
+.get-api-url-row__method {
+  flex: 0 0 auto;
+  margin: 0;
+}
+
+.get-api-url-row__input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.get-api-url-row__send {
+  flex: 0 0 auto;
 }
 
 .get-api-dataframe-panel {

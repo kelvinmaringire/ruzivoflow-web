@@ -39,7 +39,7 @@
          />
        </q-card-section>
        <q-card-section class="q-px-md q-pb-md q-pt-sm">
-         <q-form class="q-gutter-md" @submit.prevent>
+         <q-form class="q-gutter-md" @submit.prevent="onRegister">
            <q-input
              dark
              filled
@@ -145,13 +145,19 @@
 
 <script setup>
 import { computed, ref } from 'vue';
-import { Platform, useMeta } from 'quasar';
+import { useRouter } from 'vue-router';
+import { useQuasar, Platform, useMeta } from 'quasar';
+import { useAuthStore } from '../../stores/auth-store';
 
 defineOptions({
   name: 'RegisterPage',
 });
 
 useMeta({ title: 'Register' });
+
+const authStore = useAuthStore();
+const router = useRouter();
+const $q = useQuasar();
 
 const showBackToHome = computed(
   () => !Platform.is.capacitor && !Platform.is.electron,
@@ -166,6 +172,59 @@ const form = ref({
 
 const isPwd = ref(true);
 const isPwdConfirm = ref(true);
+
+async function onRegister() {
+  const {
+    username, email, password, confirmPassword,
+  } = form.value;
+
+  if (!username || !email || !password || !confirmPassword) {
+    $q.notify({
+      type: 'negative',
+      message: 'Please fill in all fields.',
+      position: 'top',
+    });
+    return;
+  }
+
+  if (password.length < 6) {
+    $q.notify({
+      type: 'negative',
+      message: 'The password must have 6 or more characters.',
+      position: 'top',
+    });
+    return;
+  }
+
+  if (password !== confirmPassword) {
+    $q.notify({
+      type: 'negative',
+      message: 'Passwords do not match.',
+      position: 'top',
+    });
+    return;
+  }
+
+  try {
+    await authStore.doRegister({ username: username.toLowerCase(), email, password });
+
+    $q.notify({
+      type: 'positive',
+      message: 'Account created. You can now log in.',
+      position: 'top',
+    });
+
+    router.push({ name: 'login' });
+  } catch (err) {
+    const data = err.response && err.response.data;
+    const message = (data && (data.detail || Object.values(data)[0]?.[0])) || 'Registration failed.';
+    $q.notify({
+      type: 'negative',
+      message,
+      position: 'top',
+    });
+  }
+}
 </script>
 
 <style scoped>

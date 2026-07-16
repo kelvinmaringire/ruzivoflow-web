@@ -2,7 +2,7 @@
   <q-page class="node-editor-page">
     <NodeEditorMobileGate v-if="isMobile" />
 
-    <div v-else class="row q-col-gutter-md editor-shell">
+    <div v-else class="editor-shell">
       <NodeEditorLibrary
         :workflow-name="workflow?.name"
         :workflow-id="workflowId"
@@ -23,6 +23,11 @@
         :show-transport-play="showTransportPlay"
         :transport-play-label="transportPlayLabel"
         :transport-play-tooltip="transportPlayTooltip"
+        :can-clear-canvas="canClearCanvas"
+        :can-save-code="canSaveCode"
+        :save-code-disabled="saveCodeDisabled"
+        :scheduler-disabled="schedulerDisabled"
+        :clearing="clearingCanvas"
         :on-drag-over="onDragOver"
         :on-drag-enter="onDragEnter"
         :on-drag-leave="onDragLeave"
@@ -30,6 +35,9 @@
         @play="handleWorkflowPlay"
         @pause="handleWorkflowPause"
         @stop="handleWorkflowStop"
+        @clear="handleClearCanvas"
+        @save-code="handleSaveCode"
+        @schedule="handleSchedule"
         @node-dblclick="onNodeDoubleClick"
         @node-contextmenu="onNodeRightClick"
       />
@@ -40,6 +48,7 @@
       :nodeItem="contextMenuNodeItem"
       @open="onNodeDoubleClick"
       @delete="handleDelete"
+      @duplicate="handleDuplicate"
     />
 
     <NodeInfoDialog
@@ -54,6 +63,62 @@
       :summary="aiAssistantSummary"
       :graph-changed="aiAssistantGraphChanged"
     />
+
+    <SaveCode
+      v-if="workflowId"
+      v-model="showSaveCodeDialog"
+      :workflow-id="workflowId"
+      :workflow-name="workflow?.name"
+    />
+
+    <Scheduler
+      v-if="workflowId"
+      v-model="showSchedulerDialog"
+      :workflow-id="workflowId"
+      :workflow-name="workflow?.name"
+    />
+
+    <q-dialog
+      v-model="showClearCanvasDialog"
+      class="editor-clear-dialog"
+    >
+      <q-card class="editor-confirm-dialog" flat bordered>
+        <q-card-section>
+          <div class="text-h6 text-weight-bold">Clear canvas</div>
+        </q-card-section>
+
+        <q-card-section class="text-grey-4">
+          <div>
+            Are you sure you want to clear
+            <span class="text-negative text-weight-bold">{{ workflow?.name }}</span>?
+          </div>
+          <div class="q-mt-sm text-caption text-grey-5">
+            This will permanently remove all associated nodes, data, and connections.
+            This action is irreversible.
+          </div>
+        </q-card-section>
+
+        <q-card-actions align="right">
+          <q-btn
+            label="Clear"
+            color="negative"
+            unelevated
+            rounded
+            no-caps
+            :loading="clearingCanvas"
+            @click="confirmClearCanvas"
+          />
+          <q-btn
+            flat
+            rounded
+            no-caps
+            label="Cancel"
+            color="primary"
+            v-close-popup
+          />
+        </q-card-actions>
+      </q-card>
+    </q-dialog>
   </q-page>
 </template>
 
@@ -68,7 +133,10 @@ import AIAssistant from 'src/components/Editor/MiscellaneousData/AIAssistant.vue
 import NodeEditorMobileGate from 'src/components/Editor/NodeEditor/NodeEditorMobileGate.vue';
 import NodeEditorLibrary from 'src/components/Editor/NodeEditor/NodeEditorLibrary.vue';
 import NodeEditorCanvas from 'src/components/Editor/NodeEditor/NodeEditorCanvas.vue';
+import SaveCode from 'src/components/Editor/SaveCode.vue';
+import Scheduler from 'src/components/Editor/Scheduler.vue';
 import { useEditorStore } from 'src/stores/editor-store';
+import { usePricingStore } from 'src/stores/pricing-store';
 import { useNodeEditorRoute } from 'src/composables/nodeEditor/useNodeEditorRoute';
 import { useNodeRunVisuals } from 'src/composables/nodeEditor/useNodeRunVisuals';
 import { useWorkflowTransport } from 'src/composables/nodeEditor/useWorkflowTransport';
@@ -80,6 +148,7 @@ const NodeInfoDialog = defineAsyncComponent(
 );
 
 const editorStore = useEditorStore();
+const pricingStore = usePricingStore();
 const $q = useQuasar();
 const router = useRouter();
 
@@ -90,6 +159,10 @@ const contextMenuNodeItem = ref({});
 const nodeInfoDialog = ref(false);
 const nodeItemInfo = ref({});
 const nodeInfoDialogShellMounted = ref(false);
+const clearingCanvas = ref(false);
+const showClearCanvasDialog = ref(false);
+const showSaveCodeDialog = ref(false);
+const showSchedulerDialog = ref(false);
 
 watch(nodeInfoDialog, (open) => {
   if (open) nodeInfoDialogShellMounted.value = true;
@@ -131,6 +204,8 @@ const {
   onDragLeave,
   onDrop,
   deleteNodeFromCanvas,
+  duplicateNodeOnCanvas,
+  executeClearWorkflowCanvas,
 } = useJsPlumbCanvas({ workflowId, getWorkflow });
 
 const {
@@ -142,6 +217,29 @@ const {
 } = useNodeEditorAssistant({ applyAssistantGraph });
 
 const isMobile = computed(() => $q.screen.lt.md);
+
+const HIDDEN_NODE_ORIGINAL_IDS = new Set(['save_code', 'savecode', 'scheduler']);
+
+function isVisibleCanvasNodeItem(item) {
+  const originalId = String(item?.original_id || '').toLowerCase();
+  return !HIDDEN_NODE_ORIGINAL_IDS.has(originalId);
+}
+
+const canClearCanvas = computed(() => {
+  const wf = workflow.value;
+  if (!wf) return false;
+  const visible = (wf.node_items || []).filter(isVisibleCanvasNodeItem);
+  return visible.length > 0 || (wf.connections?.length || 0) > 0;
+});
+
+const canSaveCode = computed(() => {
+  const wf = workflow.value;
+  if (!wf) return false;
+  return (wf.node_items || []).some(isVisibleCanvasNodeItem);
+});
+
+const saveCodeDisabled = computed(() => pricingStore.saveCodeDisabled);
+const schedulerDisabled = computed(() => pricingStore.schedulerDisabled);
 
 useMeta(() => ({
   title: workflow.value?.name || 'Node editor',
@@ -157,6 +255,12 @@ onMounted(async () => {
     router.replace({ name: 'workflows' });
     return;
   }
+
+  if (!pricingStore.entitlementsLoaded) {
+    await pricingStore.fetchPlans().catch(() => null);
+  }
+  // Always refresh /pricing/me/ so admin plan changes unlock without a full reload race.
+  await pricingStore.fetchMyEntitlements().catch(() => null);
 
   await nextTick();
 
@@ -189,6 +293,40 @@ async function handleDelete(item) {
   await deleteNodeFromCanvas(item);
   contextMenu.value = false;
 }
+
+async function handleDuplicate(item) {
+  contextMenu.value = false;
+  await duplicateNodeOnCanvas(item);
+}
+
+function handleClearCanvas() {
+  if (isWorkflowRunActive.value || clearingCanvas.value || !canClearCanvas.value) return;
+  showClearCanvasDialog.value = true;
+}
+
+function handleSaveCode() {
+  if (isWorkflowRunActive.value || !canSaveCode.value || saveCodeDisabled.value) return;
+  showSaveCodeDialog.value = true;
+}
+
+function handleSchedule() {
+  if (isWorkflowRunActive.value || !canClearCanvas.value || schedulerDisabled.value) return;
+  showSchedulerDialog.value = true;
+}
+
+async function confirmClearCanvas() {
+  if (clearingCanvas.value) return;
+
+  clearingCanvas.value = true;
+  try {
+    const cleared = await executeClearWorkflowCanvas();
+    if (cleared) {
+      showClearCanvasDialog.value = false;
+    }
+  } finally {
+    clearingCanvas.value = false;
+  }
+}
 </script>
 
 <style lang="scss">
@@ -196,10 +334,33 @@ async function handleDelete(item) {
 
 .node-editor-page {
   background: radial-gradient(circle at top right, #1f2937 0%, #111827 40%, #0b1220 100%);
-  min-height: 100%;
+  min-height: calc(100vh - 52px);
+  height: calc(100vh - 52px);
+  overflow: hidden;
 }
 
 .editor-shell {
-  padding: 12px;
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  gap: 12px;
+  padding: 8px;
+  height: 100%;
+  margin: 0;
+  min-height: 0;
+}
+
+.editor-clear-dialog .q-dialog__backdrop {
+  background: rgba(0, 0, 0, 0.68) !important;
+  backdrop-filter: blur(8px);
+}
+
+.editor-confirm-dialog {
+  border-radius: 18px;
+  background: rgba(12, 12, 14, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(12px);
+  color: #e2e8f0;
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.5);
 }
 </style>

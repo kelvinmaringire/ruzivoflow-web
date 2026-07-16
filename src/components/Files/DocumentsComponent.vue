@@ -1,33 +1,103 @@
 <template>
   <q-page class="q-pa-md bg-grey-10">
-    <!-- Page Header -->
-    <div class="text-h4 text-white q-mb-md">Ruzivoflow Documents</div>
-
     <!-- File Uploader -->
     <q-card dark class="q-mb-md">
       <q-card-section>
-
         <q-uploader
-          label="Upload a file"
-          auto-upload
+          ref="uploaderRef"
+          label="Upload files"
+          multiple
           accept=".json,.csv,.xlsx,.xls"
-          field-name="file"
-          :factory="factoryFn"
-          @uploaded="handleUploadSuccess"
-          @failed="handleUploadError"
+          :auto-upload="false"
+          :disable="uploading"
+          @added="onFilesAdded"
           flat
           bordered
           dark
           class="full-width"
-        >
-        </q-uploader>
+        />
       </q-card-section>
     </q-card>
 
     <!-- Table to Display User's Documents -->
     <q-card dark>
+      <q-card-section class="row items-center q-col-gutter-sm">
+        <div class="col-12 col-sm">
+          <div class="text-subtitle1 text-weight-bold">Your documents</div>
+          <div class="text-caption text-grey-5">
+            {{ filteredDocuments.length }} file(s)
+            <span v-if="selected.length"> • {{ selected.length }} selected</span>
+          </div>
+        </div>
+        <div class="col-12 col-sm-auto">
+          <div class="row items-center justify-start justify-sm-end q-gutter-sm docs-toolbar">
+            <q-btn
+              unelevated
+              rounded
+              no-caps
+              icon="refresh"
+              color="primary"
+              :loading="loading"
+              label="Refresh"
+              class="gt-xs"
+              @click="refreshDocuments"
+            />
+            <q-btn
+              unelevated
+              rounded
+              icon="refresh"
+              color="primary"
+              :loading="loading"
+              class="lt-sm"
+              aria-label="Refresh"
+              @click="refreshDocuments"
+            />
+
+            <q-btn
+              unelevated
+              rounded
+              no-caps
+              icon="delete"
+              color="negative"
+              label="Delete selected"
+              :disable="!selected.length"
+              class="gt-xs"
+              @click="confirmDelete"
+            />
+            <q-btn
+              unelevated
+              rounded
+              icon="delete"
+              color="negative"
+              :disable="!selected.length"
+              class="lt-sm"
+              aria-label="Delete selected"
+              @click="confirmDelete"
+            />
+
+            <q-input
+              v-model="filter"
+              dense
+              outlined
+              dark
+              debounce="250"
+              placeholder="Search…"
+              class="docs-search"
+            >
+              <template #prepend>
+                <q-icon name="search" />
+              </template>
+              <template #append>
+                <q-icon v-if="filter" name="close" class="cursor-pointer" @click="filter = ''" />
+              </template>
+            </q-input>
+          </div>
+        </div>
+      </q-card-section>
+
+      <q-separator />
+
       <q-table
-        title="Documents"
         flat
         bordered
         row-key="id"
@@ -38,20 +108,9 @@
         selection="multiple"
         v-model:selected="selected"
         :selected-rows-label="getSelectedString"
+        :filter="filter"
         dark
       >
-        <!-- Top-right Delete Button -->
-        <template #top-right>
-          <q-btn
-            color="red"
-            icon="delete"
-            label="Delete Selected"
-            :disable="!selected.length"
-            @click="confirmDelete"
-            class="q-ml-md"
-          />
-        </template>
-
         <!-- File Column -->
         <template #body-cell-file="props">
           <q-td :props="props">
@@ -64,6 +123,18 @@
                 {{ getFileExtension(props.row.file) }}
               </q-badge>
             </div>
+          </q-td>
+        </template>
+
+        <template #body-cell-download="props">
+          <q-td :props="props">
+            <a
+              href="#"
+              class="docs-download-link"
+              @click.prevent="handleDownload(props.row)"
+            >
+              Download
+            </a>
           </q-td>
         </template>
 
@@ -102,8 +173,12 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue';
+import {
+  ref, computed, onMounted, nextTick,
+} from 'vue';
 import { useQuasar, date } from 'quasar';
+import { downloadDocument } from 'src/utils/documentDownload';
+import { extractErrorMessage } from 'src/utils/editorNodeUtils';
 import { useAuthStore } from '../../../stores/auth-store';
 import { useContentapiStore } from '../../../stores/contentapi-store';
 
@@ -112,8 +187,11 @@ const authStore = useAuthStore();
 const contentapiStore = useContentapiStore();
 
 const loading = ref(false);
+const uploading = ref(false);
 const selected = ref([]);
 const showDeleteDialog = ref(false);
+const filter = ref('');
+const uploaderRef = ref(null);
 
 const refreshDocuments = async () => {
   loading.value = true;
@@ -149,6 +227,9 @@ const columns = [
   },
   {
     name: 'file_size', label: 'Size', field: 'file_size', align: 'right', sortable: true,
+  },
+  {
+    name: 'download', label: 'Download', field: 'id', align: 'center', sortable: false,
   },
 ];
 
@@ -188,13 +269,58 @@ const getFileIcon = (fileUrl) => {
 
 const getSelectedString = () => (selected.value.length > 0 ? `${selected.value.length} document(s) selected` : '');
 
-const handleUploadSuccess = () => {
-  $q.notify({ type: 'positive', message: 'Document uploaded successfully' });
-  refreshDocuments();
+async function handleDownload(doc) {
+  try {
+    await downloadDocument(doc);
+  } catch (err) {
+    $q.notify({
+      type: 'negative',
+      message: extractErrorMessage(err) || 'Failed to download file',
+    });
+  }
+}
+
+const clearUploaderQueue = async () => {
+  uploading.value = false;
+  await nextTick();
+  uploaderRef.value?.reset();
 };
 
-const handleUploadError = () => {
-  $q.notify({ type: 'negative', message: 'Upload failed. Please contact the administrator.' });
+const onFilesAdded = async (files) => {
+  if (!files.length || uploading.value) return;
+
+  const collectionId = ruzivoflowCollection.value?.id;
+  if (!collectionId) {
+    $q.notify({ type: 'negative', message: 'Collection not ready. Please refresh and try again.' });
+    await clearUploaderQueue();
+    return;
+  }
+
+  uploading.value = true;
+  try {
+    const { created, errors } = await contentapiStore.uploadDocuments(files, collectionId);
+
+    if (created.length) {
+      $q.notify({
+        type: 'positive',
+        message: `${created.length} document(s) uploaded successfully`,
+      });
+      await refreshDocuments();
+    }
+
+    if (errors.length) {
+      const failedNames = errors.map((e) => e.file).join(', ');
+      $q.notify({
+        type: 'warning',
+        message: `${errors.length} file(s) failed to upload`,
+        caption: failedNames,
+      });
+    }
+  } catch {
+    $q.notify({ type: 'negative', message: 'Upload failed. Please contact the administrator.' });
+  } finally {
+    await clearUploaderQueue();
+  }
 };
 
 const confirmDelete = () => {
@@ -221,27 +347,38 @@ const deleteSelected = async () => {
   }
 };
 
-// Factory function to handle file upload with custom headers
-// Simplified factory function - only sends collection ID
-const factoryFn = () => ({
-  url: 'http://127.0.0.1:8000/content_api/documents/',
-  method: 'POST',
-  fieldName: 'file',
-  formFields: [
-    { name: 'collection', value: ruzivoflowCollection.value?.id },
-  ],
-  headers: [
-    { name: 'Authorization', value: `Bearer ${authStore.token.access}` },
-    { name: 'Accept', value: 'application/json' },
-  ],
-});
-
 </script>
 
 <style scoped>
-/* Dark theme override */
 .q-table,
 .q-card {
   background-color: #2d2d2d;
+}
+
+.docs-search {
+  min-width: 260px;
+}
+
+.docs-toolbar {
+  flex-wrap: nowrap;
+}
+
+.docs-download-link {
+  color: #38bdf8;
+  text-decoration: none;
+}
+
+.docs-download-link:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 599px) {
+  .docs-search {
+    min-width: 100%;
+  }
+
+  .docs-toolbar {
+    flex-wrap: wrap;
+  }
 }
 </style>

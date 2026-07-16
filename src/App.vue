@@ -12,7 +12,8 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, watch } from 'vue';
+import { useRoute } from 'vue-router';
 import { useQuasar, useMeta } from 'quasar';
 import { useHomePageStore } from './stores/homepage-store';
 import { useAuthStore } from './stores/auth-store';
@@ -20,6 +21,7 @@ import { useEditorStore } from './stores/editor-store';
 import { useContentapiStore } from './stores/contentapi-store';
 
 const $q = useQuasar();
+const route = useRoute();
 const homepageStore = useHomePageStore();
 const authStore = useAuthStore();
 const editorStore = useEditorStore();
@@ -35,11 +37,35 @@ defineOptions({
   name: 'App',
 });
 
+function isNodeEditorRoute() {
+  return route.name === 'editor';
+}
+
+function syncTawkToVisibility() {
+  const api = window.Tawk_API;
+  if (!api || typeof api.hideWidget !== 'function' || typeof api.showWidget !== 'function') {
+    return;
+  }
+  if (isNodeEditorRoute()) {
+    api.hideWidget();
+  } else {
+    api.showWidget();
+  }
+}
+
 function loadTawkTo() {
   const scriptId = 'tawkto-widget';
-  if (document.getElementById(scriptId)) return;
+  if (document.getElementById(scriptId)) {
+    syncTawkToVisibility();
+    return;
+  }
 
   window.Tawk_API = window.Tawk_API || {};
+  const priorOnLoad = window.Tawk_API.onLoad;
+  window.Tawk_API.onLoad = function onTawkLoad() {
+    if (typeof priorOnLoad === 'function') priorOnLoad();
+    syncTawkToVisibility();
+  };
   window.Tawk_LoadStart = new Date();
 
   const s1 = document.createElement('script');
@@ -52,6 +78,10 @@ function loadTawkTo() {
   const s0 = document.getElementsByTagName('script')[0];
   (s0?.parentNode || document.head || document.body).insertBefore(s1, s0 || null);
 }
+
+watch(() => route.name, () => {
+  syncTawkToVisibility();
+});
 
 // Ensure store initialization
 async function initStore() {
@@ -75,9 +105,12 @@ async function initStore() {
 
     ]);
   } catch (error) {
+    const isNetwork = !error?.response || error?.message === 'Network Error';
     $q.notify({
       type: 'negative',
-      message: 'Could not load all application data. Some features may be unavailable.',
+      message: isNetwork
+        ? 'Could not connect to the server.'
+        : 'Could not load all application data. Some features may be unavailable.',
       caption: error?.message || undefined,
       position: 'top',
       timeout: 8000,

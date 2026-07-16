@@ -10,8 +10,8 @@
         class="q-mb-md"
       />
       <div class="text-body1">
-        Connect this node to an upstream modeling dataset (Feature Select, Preprocess,
-        Schema Editor, Filter, or similar) so rows are available for train/test split.
+        Connect this node to tabular data from an earlier step (Read CSV, Schema Editor, Filter,
+        Cleaning, or similar) so rows are available for train/test split.
       </div>
     </div>
 
@@ -19,8 +19,10 @@
       <div class="upstream-preview q-mb-md">
         <PlotlyTablePreview
           v-if="hasUpstreamTable"
-          title="Upstream dataset"
+          title="Input dataset"
           :response-data="sourceNodeItem?.response_data"
+          show-row-toggle
+          v-model:preview-max-rows="previewMaxRows"
         />
         <div
           v-else
@@ -32,7 +34,7 @@
             class="q-mb-sm"
           />
           <div class="text-body2">
-            Run the upstream node to load its preview here.
+            Run the connected input node to show a table preview here.
           </div>
         </div>
         <div
@@ -43,23 +45,32 @@
         </div>
       </div>
 
-      <q-banner
-        dense
-        rounded
-        class="split-data-banner q-mb-md"
-      >
-        <template #avatar>
-          <q-icon
-            name="call_split"
-            color="primary"
-          />
-        </template>
-        <div class="text-body2">
-          Split rows with scikit-learn <code>train_test_split</code>. Train parquet is the
-          primary downstream output; test set is saved separately as
-          <code>{html_id}_test.parquet</code>.
-        </div>
-      </q-banner>
+      <div class="editor-node-intro q-mb-md">
+        <q-icon
+          name="call_split"
+          color="primary"
+          class="editor-node-intro__icon"
+        />
+        <p class="text-body2 editor-node-intro__text q-mb-none">
+          Divide your dataset into training and test portions. The training split is passed
+          downstream; the test split is saved separately for evaluation. Use
+          <strong>Balanced split</strong> when your outcome has categories (e.g. yes/no churn)
+          so both sets keep similar class proportions.
+        </p>
+      </div>
+
+      <div class="editor-node-intro editor-node-intro--info q-mb-md">
+        <q-icon
+          name="help_outline"
+          color="blue-3"
+          class="editor-node-intro__icon"
+        />
+        <p class="text-body2 editor-node-intro__text q-mb-none">
+          <strong>Balanced split</strong> keeps similar shares of each category in the train and
+          test sets — helpful when predicting labels like churn, fraud, or product type.
+          Turn it off for a plain random split.
+        </p>
+      </div>
 
       <div class="column q-gutter-md q-mb-md">
         <div class="row q-col-gutter-sm">
@@ -73,7 +84,7 @@
               dark
               :min="0"
               step="0.05"
-              hint="Fraction 0–1 (default 0.25) or integer sample count."
+              hint="Fraction 0–1, percent (e.g. 25), or integer sample count."
             >
               <template #prepend>
                 <q-icon name="pie_chart" />
@@ -90,9 +101,8 @@
               dark
               clearable
               :min="0"
-              :max="1"
               step="0.05"
-              hint="Fraction 0–1; overrides test size when set."
+              hint="Fraction 0–1 or percent; overrides test size when set."
             >
               <template #prepend>
                 <q-icon name="school" />
@@ -116,7 +126,7 @@
           </div>
         </div>
 
-        <div class="row q-col-gutter-sm items-center">
+        <div class="row q-col-gutter-sm">
           <div class="col-12 col-sm-4">
             <q-toggle
               v-model="shuffle"
@@ -126,38 +136,81 @@
             />
           </div>
           <div class="col-12 col-sm-4">
-            <q-toggle
-              v-model="stratify"
-              label="Stratified split"
-              color="primary"
+            <q-select
+              v-model="stratifyMode"
+              :options="BALANCED_SPLIT_OPTIONS"
+              label="Balanced split"
+              emit-value
+              map-options
+              dense
+              filled
               dark
-              :disable="!shuffle"
-            />
+              :hint="BALANCED_SPLIT_HINT"
+            >
+              <template #prepend>
+                <q-icon name="layers" />
+              </template>
+            </q-select>
+          </div>
+          <div
+            v-if="stratifyMode !== 'none'"
+            class="col-12 col-sm-4"
+          >
+            <q-select
+              v-model="taskType"
+              :options="TASK_TYPE_OPTIONS"
+              label="Outcome type"
+              emit-value
+              map-options
+              dense
+              filled
+              dark
+              :hint="OUTCOME_TYPE_HINT"
+            >
+              <template #prepend>
+                <q-icon name="psychology" />
+              </template>
+            </q-select>
           </div>
         </div>
 
         <q-select
-          v-if="stratify"
+          v-if="stratifyMode === 'auto' || stratifyMode === 'column'"
           v-model="stratifyColumn"
           :options="columnOptions"
-          label="Stratify column"
+          :label="balanceColumnLabel"
           emit-value
           map-options
           dense
           filled
           dark
-          clearable
-          :hint="stratifyColumnHint"
+          :clearable="stratifyMode === 'auto'"
+          :hint="balanceColumnHint"
         >
           <template #prepend>
-            <q-icon name="layers" />
+            <q-icon name="flag" />
           </template>
         </q-select>
+
+        <div
+          v-if="stratifyMode === 'column' && !shuffle"
+          class="editor-node-intro editor-node-intro--warning"
+        >
+          <q-icon
+            name="warning"
+            color="orange-3"
+            class="editor-node-intro__icon"
+          />
+          <p class="text-body2 editor-node-intro__text q-mb-none">
+            Balancing by column requires row shuffling. Turn on
+            <strong>Shuffle rows</strong> above.
+          </p>
+        </div>
 
         <div class="row justify-end">
           <q-btn
             color="primary"
-            label="Run split"
+            label="Apply split"
             icon="play_circle"
             dense
             unelevated
@@ -167,25 +220,9 @@
         </div>
       </div>
 
-      <q-banner
-        v-if="isPassThrough"
-        dense
-        rounded
-        class="split-data-pass-through q-mb-md"
-      >
-        <template #avatar>
-          <q-icon
-            name="info"
-            color="grey-5"
-          />
-        </template>
-        <div class="text-body2">
-          Connected — upstream data is shown below, but train/test split has not run yet.
-        </div>
-      </q-banner>
-
-      <template v-if="splitConfig && hasRunResult">
+      <template v-if="hasRunResult">
         <q-list
+          :key="splitSummaryKey"
           dense
           bordered
           separator
@@ -199,7 +236,7 @@
               </q-item-label>
             </q-item-section>
             <q-item-section side>
-              <q-badge :color="splitStatusColor">
+              <q-badge color="positive">
                 {{ splitConfig.status }}
               </q-badge>
             </q-item-section>
@@ -254,109 +291,43 @@
               <q-item-label>{{ splitConfig.shuffle ? 'Yes' : 'No' }}</q-item-label>
             </q-item-section>
             <q-item-section>
-              <q-item-label caption>Stratify</q-item-label>
-              <q-item-label>{{ splitConfig.stratify ? 'Yes' : 'No' }}</q-item-label>
+              <q-item-label caption>Balanced split</q-item-label>
+              <q-item-label>{{ formatBalancedSplitMode(splitConfig.stratify_mode) }}</q-item-label>
             </q-item-section>
+            <q-item-section>
+              <q-item-label caption>Class balance applied</q-item-label>
+              <q-item-label>{{ splitConfig.stratify_enabled ? 'Yes' : 'No' }}</q-item-label>
+            </q-item-section>
+          </q-item>
+          <q-item v-if="splitConfig.stratify_column || splitConfig.task_type">
             <q-item-section v-if="splitConfig.stratify_column">
-              <q-item-label caption>Stratify column</q-item-label>
+              <q-item-label caption>Balance column</q-item-label>
               <q-item-label>{{ splitConfig.stratify_column }}</q-item-label>
             </q-item-section>
+            <q-item-section v-if="splitConfig.task_type">
+              <q-item-label caption>Outcome type</q-item-label>
+              <q-item-label>{{ formatTaskTypeLabel(splitConfig.task_type) }}</q-item-label>
+            </q-item-section>
           </q-item>
         </q-list>
+
+        <div
+          v-if="splitConfig.stratify_warning"
+          class="editor-node-intro editor-node-intro--info q-mb-md"
+        >
+          <q-icon
+            name="info"
+            color="blue-3"
+            class="editor-node-intro__icon"
+          />
+          <p class="text-body2 editor-node-intro__text q-mb-none">
+            {{ splitConfig.stratify_warning }}
+          </p>
+        </div>
       </template>
 
-      <PlotlyTablePreview
-        v-if="hasResultTable"
-        ref="resultPreviewRef"
-        :key="resultPreviewKey"
-        title="Train set preview"
-        :response-data="outputResponseData"
-        :loading="running"
-      />
-
       <div
-        v-if="outputStats || testStats"
-        class="stats-container q-mt-sm"
-      >
-        <q-list
-          dense
-          bordered
-          separator
-          dark
-        >
-          <q-item>
-            <q-item-section>
-              <q-item-label class="text-weight-bold">
-                Output datasets
-              </q-item-label>
-            </q-item-section>
-          </q-item>
-          <q-item v-if="outputStats">
-            <q-item-section>
-              <q-item-label caption>Train rows</q-item-label>
-              <q-item-label>{{ outputStats.rows }}</q-item-label>
-            </q-item-section>
-            <q-item-section>
-              <q-item-label caption>Train columns</q-item-label>
-              <q-item-label>{{ outputStats.columns }}</q-item-label>
-            </q-item-section>
-            <q-item-section v-if="trainParquetUrl">
-              <q-item-label caption>Train parquet</q-item-label>
-              <q-item-label>
-                <a
-                  :href="trainParquetUrl"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="split-data-link"
-                >
-                  Download
-                </a>
-              </q-item-label>
-            </q-item-section>
-          </q-item>
-          <q-item v-if="testStats">
-            <q-item-section>
-              <q-item-label caption>Test rows</q-item-label>
-              <q-item-label>{{ testStats.rows }}</q-item-label>
-            </q-item-section>
-            <q-item-section>
-              <q-item-label caption>Test columns</q-item-label>
-              <q-item-label>{{ testStats.columns }}</q-item-label>
-            </q-item-section>
-            <q-item-section v-if="testParquetUrl">
-              <q-item-label caption>Test parquet</q-item-label>
-              <q-item-label>
-                <a
-                  :href="testParquetUrl"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="split-data-link"
-                >
-                  Download
-                </a>
-              </q-item-label>
-            </q-item-section>
-          </q-item>
-        </q-list>
-      </div>
-
-      <div
-        v-if="hasRunResult && !hasResultTable && !running"
-        class="editor-node-placeholder q-mt-md"
-      >
-        <q-icon
-          name="table_view"
-          size="2.5em"
-          class="q-mb-sm"
-        />
-        <div class="text-body2">
-          Split completed and parquet files were saved, but no train table preview is in the
-          response. Check the stats above or connect a downstream node.
-        </div>
-      </div>
-
-      <div
-        v-if="!hasRunResult && !running"
+        v-if="resultPlaceholderMessage"
         class="editor-node-placeholder q-mt-md"
       >
         <q-icon
@@ -365,8 +336,7 @@
           class="q-mb-sm"
         />
         <div class="text-body2">
-          Configure split options and click <strong>Run split</strong> to create train and test
-          sets.
+          {{ resultPlaceholderMessage }}
         </div>
       </div>
     </template>
@@ -375,18 +345,62 @@
 
 <script setup>
 import {
-  ref, computed, watch, nextTick,
+  ref, computed, watch,
 } from 'vue';
 import { useQuasar } from 'quasar';
 import { useEditorStore } from 'src/stores/editor-store';
+import { useNodePanelClear } from 'src/composables/useNodePanelClear';
+import { extractErrorMessage, normalizeBool } from 'src/utils/editorNodeUtils';
+import { useNodeTablePreviewRows } from 'src/composables/useNodeTablePreviewRows';
 import PlotlyTablePreview from '../PlotlyTable/PlotlyTablePreview.vue';
 import { hasTablePreviewData } from '../PlotlyTable/plotlyTable';
 
 defineOptions({ name: 'SplitDataNodePanel' });
 
+const BALANCED_SPLIT_HINT = (
+  'When on, keeps similar category shares in train and test — best for classification targets.'
+);
+const OUTCOME_TYPE_HINT = (
+  'Classification can use class balancing; continuous regression targets usually skip it.'
+);
+
+const BALANCED_SPLIT_OPTIONS = [
+  {
+    label: 'Try to keep class balance (auto)',
+    value: 'auto',
+  },
+  {
+    label: 'Off (random split only)',
+    value: 'none',
+  },
+  {
+    label: 'Balance using a column (column)',
+    value: 'column',
+  },
+];
+
+const BALANCED_SPLIT_LABELS = Object.fromEntries(
+  BALANCED_SPLIT_OPTIONS.map((o) => [o.value, o.label]),
+);
+
+const TASK_TYPE_OPTIONS = [
+  { label: 'Detect automatically (infer from data)', value: 'auto' },
+  { label: 'Categories (Classification)', value: 'classification' },
+  { label: 'Continuous numbers (Regression)', value: 'regression' },
+];
+
+const TASK_TYPE_LABELS = Object.fromEntries(
+  TASK_TYPE_OPTIONS.map((o) => [o.value, o.label]),
+);
+
+const ALLOWED_STRATIFY_MODES = new Set(BALANCED_SPLIT_OPTIONS.map((o) => o.value));
+const ALLOWED_TASK_TYPES = new Set(TASK_TYPE_OPTIONS.map((o) => o.value));
+
 const props = defineProps({
   nodeItemId: Number,
 });
+
+const { previewMaxRows } = useNodeTablePreviewRows();
 
 const $q = useQuasar();
 const editorStore = useEditorStore();
@@ -395,10 +409,79 @@ const testSize = ref(0.25);
 const trainSize = ref(null);
 const randomState = ref(42);
 const shuffle = ref(true);
-const stratify = ref(false);
+const stratifyMode = ref('auto');
+const taskType = ref('auto');
 const stratifyColumn = ref(null);
 const running = ref(false);
-const resultPreviewRef = ref(null);
+const summaryRevision = ref(0);
+
+function pickResponseField(raw, snakeKey, camelKey) {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const snakeVal = raw[snakeKey];
+  if (snakeVal !== undefined && snakeVal !== null) return snakeVal;
+  return raw[camelKey];
+}
+
+function pickFormString(fd, ...keys) {
+  if (!fd || typeof fd !== 'object') return null;
+  const hit = keys.find((key) => {
+    const val = fd[key];
+    return val != null && String(val).trim() !== '';
+  });
+  return hit != null ? String(fd[hit]).trim() : null;
+}
+
+function buildSplitConfigDisplay(responseData, formData) {
+  const raw = responseData?.split_config ?? responseData?.splitConfig;
+  if (!raw || typeof raw !== 'object') return null;
+
+  const cfg = {
+    status: pickResponseField(raw, 'status', 'status'),
+    train_rows: pickResponseField(raw, 'train_rows', 'trainRows'),
+    test_rows: pickResponseField(raw, 'test_rows', 'testRows'),
+    total_rows: pickResponseField(raw, 'total_rows', 'totalRows'),
+    train_fraction: pickResponseField(raw, 'train_fraction', 'trainFraction'),
+    test_fraction: pickResponseField(raw, 'test_fraction', 'testFraction'),
+    test_size: pickResponseField(raw, 'test_size', 'testSize'),
+    train_size: pickResponseField(raw, 'train_size', 'trainSize'),
+    random_state: pickResponseField(raw, 'random_state', 'randomState'),
+    shuffle: pickResponseField(raw, 'shuffle', 'shuffle'),
+    stratify_mode: pickResponseField(raw, 'stratify_mode', 'stratifyMode'),
+    stratify_enabled: pickResponseField(raw, 'stratify_enabled', 'stratifyEnabled'),
+    stratify_column: pickResponseField(raw, 'stratify_column', 'stratifyColumn'),
+    stratify_warning: pickResponseField(raw, 'stratify_warning', 'stratifyWarning'),
+    task_type: pickResponseField(raw, 'task_type', 'taskType'),
+  };
+
+  if (cfg.status === 'complete' && formData && typeof formData === 'object') {
+    if (formData.shuffle != null) {
+      cfg.shuffle = formData.shuffle;
+    }
+    const formStratifyMode = formData.stratify_mode ?? formData.stratifyMode;
+    if (formStratifyMode != null) {
+      cfg.stratify_mode = formStratifyMode;
+    }
+    const formTaskType = formData.task_type ?? formData.taskType;
+    if (formTaskType != null) {
+      cfg.task_type = formTaskType;
+    }
+    const formStratifyCol = pickFormString(
+      formData,
+      'stratify_column',
+      'stratifyColumn',
+      'target_column',
+      'targetColumn',
+    );
+    if (formStratifyCol) {
+      cfg.stratify_column = formStratifyCol;
+    }
+  }
+
+  cfg.shuffle = normalizeBool(cfg.shuffle, true);
+  cfg.stratify_enabled = normalizeBool(cfg.stratify_enabled, false);
+
+  return cfg;
+}
 
 function normalizeResponseData(raw) {
   if (!raw) return null;
@@ -416,29 +499,26 @@ const nodeItem = computed(() => editorStore.node_items.find(
   (item) => item.id === props.nodeItemId,
 ));
 
-const incomingConnection = computed(() => editorStore.connections.find(
-  (c) => c.workflow === nodeItem.value?.workflow
-    && c.targetId === nodeItem.value?.html_id,
-));
-
 const sourceNodeItem = computed(() => {
-  if (!incomingConnection.value?.sourceId) return null;
-  return editorStore.node_items.find(
-    (n) => n.html_id === incomingConnection.value.sourceId,
+  const node = nodeItem.value;
+  if (!node) return null;
+  const connection = editorStore.connections.find(
+    (c) => c.workflow === node.workflow && c.targetId === node.html_id,
   );
+  if (!connection?.sourceId) return null;
+  return editorStore.node_items.find((n) => n.html_id === connection.sourceId);
 });
 
 const availableColumns = computed(
   () => sourceNodeItem.value?.response_data?.stats?.column_names ?? [],
 );
 
-const parentMlTarget = computed(() => {
-  const parentRd = sourceNodeItem.value?.response_data;
-  const ml = parentRd?.ml_config ?? parentRd?.mlConfig ?? {};
-  return ml.target_column ?? ml.targetColumn ?? null;
+const hasUpstreamData = computed(() => {
+  const rd = sourceNodeItem.value?.response_data;
+  if (!rd) return false;
+  if (rd.parquet_file_id != null) return true;
+  return availableColumns.value.length > 0;
 });
-
-const hasUpstreamData = computed(() => availableColumns.value.length > 0);
 
 const hasUpstreamTable = computed(
   () => hasTablePreviewData(sourceNodeItem.value?.response_data),
@@ -448,52 +528,37 @@ const outputResponseData = computed(
   () => normalizeResponseData(nodeItem.value?.response_data),
 );
 
-const hasResultTable = computed(
-  () => hasTablePreviewData(outputResponseData.value),
-);
+const splitConfig = computed(() => buildSplitConfigDisplay(
+  outputResponseData.value,
+  nodeItem.value?.formData,
+));
 
-const outputStats = computed(() => outputResponseData.value?.stats ?? null);
-const testStats = computed(() => outputResponseData.value?.test_stats ?? null);
-
-const splitConfig = computed(
-  () => outputResponseData.value?.split_config
-    ?? outputResponseData.value?.splitConfig
-    ?? null,
-);
+const splitSummaryKey = computed(() => {
+  const cfg = splitConfig.value;
+  if (!cfg) return `none-${summaryRevision.value}`;
+  return [
+    summaryRevision.value,
+    cfg.status,
+    cfg.train_rows,
+    cfg.test_rows,
+    cfg.test_size,
+    cfg.shuffle,
+    cfg.stratify_mode,
+    cfg.stratify_enabled,
+    cfg.stratify_column,
+    cfg.task_type,
+    cfg.stratify_warning,
+  ].join('|');
+});
 
 const hasRunResult = computed(
   () => splitConfig.value?.status === 'complete',
 );
 
-const isPassThrough = computed(
-  () => splitConfig.value?.status === 'not_executed',
-);
-
-const splitStatusColor = computed(() => {
-  const status = splitConfig.value?.status;
-  if (status === 'complete') return 'positive';
-  if (status === 'not_executed') return 'grey-7';
-  return 'warning';
-});
-
-const trainParquetUrl = computed(
-  () => outputResponseData.value?.parquet_file_url ?? null,
-);
-
-const testParquetUrl = computed(
-  () => outputResponseData.value?.test_parquet_file_url ?? null,
-);
-
-const resultPreviewKey = computed(() => {
-  const rd = outputResponseData.value;
-  if (!rd) return 'no-response';
-  return [
-    rd.parquet_file_id,
-    rd.test_parquet_file_id,
-    rd.stats?.rows,
-    rd.test_stats?.rows,
-    splitConfig.value?.status,
-  ].filter((v) => v != null).join('-') || 'response';
+const resultPlaceholderMessage = computed(() => {
+  if (running.value || hasRunResult.value) return '';
+  return outputResponseData.value?.message
+    ?? 'Configure split options and click Apply split to create train and test sets.';
 });
 
 const upstreamStatsSummary = computed(() => {
@@ -509,33 +574,47 @@ const columnOptions = computed(() => availableColumns.value.map(
   (col) => ({ label: col, value: col }),
 ));
 
-const stratifyColumnHint = computed(() => {
-  if (stratifyColumn.value) return 'Column used for stratified sampling.';
-  if (parentMlTarget.value) {
-    return `Leave empty to use parent target "${parentMlTarget.value}" from Feature Select.`;
+const balanceColumnLabel = computed(() => (
+  stratifyMode.value === 'column'
+    ? 'Column to balance on'
+    : 'Column to balance on (optional)'
+));
+
+const balanceColumnHint = computed(() => {
+  if (stratifyMode.value === 'column') {
+    return 'Pick the category column (e.g. churned). Each category needs at least two rows.';
   }
-  return 'Required when stratify is on unless parent provides ml_config.target_column.';
+  if (stratifyColumn.value) {
+    return 'This column will be used to keep class proportions similar in train and test.';
+  }
+  return 'Leave empty to auto-detect a suitable category column from earlier steps, if available.';
 });
+
+function formatBalancedSplitMode(mode) {
+  if (mode == null || String(mode).trim() === '') return '—';
+  const key = String(mode).trim().toLowerCase();
+  return BALANCED_SPLIT_LABELS[key] ?? mode;
+}
+
+function formatTaskTypeLabel(value) {
+  if (value == null || String(value).trim() === '') return '—';
+  const key = String(value).trim().toLowerCase();
+  return TASK_TYPE_LABELS[key] ?? value;
+}
+
+function normalizeStratifyMode(raw) {
+  const mode = raw != null ? String(raw).trim().toLowerCase() : '';
+  return ALLOWED_STRATIFY_MODES.has(mode) ? mode : 'auto';
+}
+
+function normalizeTaskType(raw) {
+  const value = raw != null ? String(raw).trim().toLowerCase() : 'auto';
+  return ALLOWED_TASK_TYPES.has(value) ? value : 'auto';
+}
 
 function formatFraction(value) {
   if (value == null || Number.isNaN(value)) return '—';
   return `${(Number(value) * 100).toFixed(1)}%`;
-}
-
-function pickFormString(fd, ...keys) {
-  if (!fd || typeof fd !== 'object') return null;
-  const hit = keys.find((key) => {
-    const val = fd[key];
-    return val != null && String(val).trim() !== '';
-  });
-  return hit != null ? String(fd[hit]).trim() : null;
-}
-
-function normalizeBool(raw, defaultValue) {
-  if (raw == null) return defaultValue;
-  if (raw === true || raw === false) return raw;
-  if (typeof raw === 'number') return raw === 1;
-  return ['1', 'true', 'yes', 'on'].includes(String(raw).trim().toLowerCase());
 }
 
 function buildFormData() {
@@ -544,18 +623,19 @@ function buildFormData() {
     test_size: testSize.value,
     random_state: randomState.value,
     shuffle: shuffle.value,
-    stratify: stratify.value,
+    stratify_mode: stratifyMode.value,
+    task_type: taskType.value,
   };
 
   if (sourceNodeItem.value?.response_data) {
     payload.input_data = sourceNodeItem.value.response_data;
   }
 
-  if (trainSize.value != null && trainSize.value !== '' && !Number.isNaN(trainSize.value)) {
+  if (trainSize.value != null && !Number.isNaN(trainSize.value)) {
     payload.train_size = trainSize.value;
   }
 
-  if (stratify.value && stratifyColumn.value) {
+  if (stratifyColumn.value) {
     payload.stratify_column = stratifyColumn.value;
   }
 
@@ -585,7 +665,8 @@ function restoreFromFormData(fd) {
   }
 
   shuffle.value = normalizeBool(fd.shuffle, true);
-  stratify.value = normalizeBool(fd.stratify, false);
+  stratifyMode.value = normalizeStratifyMode(fd.stratify_mode ?? fd.stratifyMode);
+  taskType.value = normalizeTaskType(fd.task_type ?? fd.taskType);
 
   const stratCol = pickFormString(
     fd,
@@ -605,29 +686,17 @@ watch(
   () => ({
     fd: nodeItem.value?.formData,
     cols: availableColumns.value,
+    upstreamReady: hasUpstreamData.value,
   }),
-  ({ fd, cols }) => {
-    if (!cols.length) return;
+  ({ fd, cols, upstreamReady }) => {
+    if (!upstreamReady) return;
     restoreFromFormData(fd);
+    if (stratifyColumn.value && !cols.includes(stratifyColumn.value)) {
+      stratifyColumn.value = null;
+    }
   },
   { immediate: true, deep: true },
 );
-
-watch(availableColumns, (cols) => {
-  if (stratifyColumn.value && !cols.includes(stratifyColumn.value)) {
-    stratifyColumn.value = null;
-  }
-});
-
-watch(shuffle, (enabled) => {
-  if (!enabled) stratify.value = false;
-});
-
-watch(resultPreviewKey, async () => {
-  if (!hasResultTable.value) return;
-  await nextTick();
-  await resultPreviewRef.value?.renderPlot?.();
-});
 
 async function handleRun() {
   if (testSize.value == null || Number.isNaN(testSize.value)) {
@@ -635,24 +704,56 @@ async function handleRun() {
     return;
   }
 
-  if (stratify.value && !shuffle.value) {
-    $q.notify({ type: 'warning', message: 'Stratified split requires shuffle to be enabled' });
+  if (stratifyMode.value === 'column' && !shuffle.value) {
+    $q.notify({
+      type: 'warning',
+      message: 'Balancing by column requires Shuffle rows to be enabled',
+    });
+    return;
+  }
+
+  if (stratifyMode.value === 'column' && !stratifyColumn.value) {
+    $q.notify({ type: 'warning', message: 'Select the column to balance on' });
     return;
   }
 
   running.value = true;
   try {
     nodeItem.value.formData = buildFormData();
-    await editorStore.runNodeItem(nodeItem.value);
-    await nextTick();
-    await resultPreviewRef.value?.renderPlot?.();
+    await editorStore.editNodeItemFormData(nodeItem.value);
+    summaryRevision.value += 1;
     $q.notify({ type: 'positive', message: 'Train/test split completed' });
-  } catch {
-    $q.notify({ type: 'negative', message: 'Split failed' });
+  } catch (err) {
+    $q.notify({
+      type: 'negative',
+      message: extractErrorMessage(err) || 'Split failed',
+    });
   } finally {
     running.value = false;
   }
 }
+
+function resetLocalState() {
+  testSize.value = 0.25;
+  trainSize.value = null;
+  randomState.value = 42;
+  shuffle.value = true;
+  stratifyMode.value = 'auto';
+  taskType.value = 'auto';
+  stratifyColumn.value = null;
+}
+
+const { clearConfiguration } = useNodePanelClear({
+  nodeItem,
+  $q,
+  resetLocalState,
+  buildFormPayload: () => buildFormData(),
+  isBusy: running,
+});
+
+defineExpose({
+  clearConfiguration,
+});
 </script>
 
 <style scoped lang="scss">
@@ -665,34 +766,5 @@ async function handleRun() {
 .upstream-preview__empty {
   min-height: min(140px, 22vh);
   padding: 16px 12px;
-}
-
-.split-data-banner,
-.split-data-pass-through {
-  background: rgba(56, 189, 248, 0.08);
-  border: 1px solid rgba(56, 189, 248, 0.2);
-  color: #e2e8f0;
-}
-
-.split-data-pass-through {
-  background: rgba(148, 163, 184, 0.08);
-  border-color: rgba(148, 163, 184, 0.2);
-}
-
-.split-data-banner :deep(code),
-.split-data-pass-through :deep(code) {
-  font-size: 0.85em;
-  padding: 0 4px;
-  border-radius: 4px;
-  background: rgba(2, 6, 23, 0.45);
-}
-
-.split-data-link {
-  color: var(--enp-accent, #38bdf8);
-  text-decoration: none;
-
-  &:hover {
-    text-decoration: underline;
-  }
 }
 </style>

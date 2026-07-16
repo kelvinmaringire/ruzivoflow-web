@@ -1,0 +1,11 @@
+{
+  "description": "sheet_name = 'Customers' — an exact match, loads that sheet instead of the default.",
+  "node_item_id": 2,
+  "file_id": 102,
+  "sheet_name": "Customers",
+  "expected": {
+    "sheet_names": ["Orders", "Customers"],
+    "sheet_name": "Customers",
+    "stats": { "rows": 8, "columns": 5 }
+  }
+}

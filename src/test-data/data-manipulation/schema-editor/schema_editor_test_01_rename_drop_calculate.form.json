@@ -1,0 +1,32 @@
+{
+  "description": "Rename customer_name → customer, drop order_date, add a calculated line_total column.",
+  "node_item_id": 9,
+  "schema_pipeline": [
+    {
+      "step": "rename",
+      "enabled": true,
+      "config": { "renames": [{ "from": "customer_name", "to": "customer" }] }
+    },
+    {
+      "step": "drop",
+      "enabled": true,
+      "config": { "columns": ["order_date"] }
+    },
+    {
+      "step": "calculate",
+      "enabled": true,
+      "config": {
+        "expressions": [
+          { "output_column": "line_total", "expression": "quantity * unit_price" }
+        ]
+      }
+    }
+  ],
+  "input_data": {
+    "stats": { "rows": 13, "columns": 9, "column_names": ["order_id", "customer_name", "region", "category", "product", "quantity", "unit_price", "order_date", "status"] }
+  },
+  "expected": {
+    "stats": { "rows": 13, "columns": 9 },
+    "column_names": ["order_id", "customer", "region", "category", "product", "quantity", "unit_price", "status", "line_total"]
+  }
+}

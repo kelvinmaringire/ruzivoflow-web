@@ -49,6 +49,7 @@ export const useBlogStore = defineStore('blog', {
     async fetchPosts(params = {}) {
       this.loading = true;
       this.error = null;
+      this.posts = [];
       try {
         const response = await api.get('blog/posts/', { params });
         this.posts = response.data.results || response.data;
@@ -91,6 +92,7 @@ export const useBlogStore = defineStore('blog', {
     async fetchPostsByCategory(categorySlug) {
       this.loading = true;
       this.error = null;
+      this.posts = [];
       try {
         const response = await api.get(`blog/posts/category/${categorySlug}/`);
         this.posts = response.data.results || response.data;

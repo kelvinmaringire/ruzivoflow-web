@@ -1,0 +1,13 @@
+{
+  "description": "Single condition: status equals 'shipped'.",
+  "node_item_id": 5,
+  "filter_pipeline": [
+    { "column": "status", "operator": "eq", "value": "shipped" }
+  ],
+  "input_data": {
+    "stats": { "rows": 13, "columns": 9, "column_names": ["order_id", "customer_name", "region", "category", "product", "quantity", "unit_price", "order_date", "status"] }
+  },
+  "expected": {
+    "stats": { "rows": 8, "columns": 9 }
+  }
+}

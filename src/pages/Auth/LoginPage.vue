@@ -121,6 +121,7 @@ import { ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { useQuasar, Platform, useMeta } from 'quasar';
 import { useAuthStore } from '../../stores/auth-store';
+import { useEditorStore } from '../../stores/editor-store';
 
 defineOptions({
   name: 'LoginPage',
@@ -129,6 +130,7 @@ defineOptions({
 useMeta({ title: 'Login' });
 
 const authStore = useAuthStore();
+const editorStore = useEditorStore();
 const router = useRouter();
 const $q = useQuasar();
 
@@ -158,7 +160,10 @@ async function onLogin() {
   } else {
     try {
       // Call the doLogin action from the Pinia store with the provided credentials
-      await authStore.doLogin(credentials.value);
+      await authStore.doLogin({
+        ...credentials.value,
+        username: credentials.value.username.toLowerCase(),
+      });
 
       $q.notify({
         type: 'positive',
@@ -166,7 +171,9 @@ async function onLogin() {
         position: 'top',
       });
 
-      router.push({ name: 'dashboard' }); // Make sure to import 'router' if you're using Vue Router
+      await editorStore.fetchWorkflows();
+      const hasWorkflows = (editorStore.workflows?.length || 0) > 0;
+      router.push({ name: hasWorkflows ? 'editor-home' : 'workflows' });
     } catch (err) {
       if (err.response.data.detail) {
         $q.notify({

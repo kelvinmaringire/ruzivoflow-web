@@ -1,28 +1,28 @@
 <template>
-  <div class="col-md-3 col-12 library-column">
-    <div
-      v-if="workflowName"
-      class="workflow-header q-px-sm q-pt-sm q-pb-xs"
-    >
-      <q-btn
-        dense
-        unelevated
-        rounded
-        size="md"
-        icon="keyboard_backspace"
-        class="workflow-back-btn"
-        aria-label="Back to workflows"
-        @click="router.push({ name: 'workflows' })"
-      >
-        <q-tooltip class="bg-grey-10 text-grey-2">Back to workflows</q-tooltip>
-      </q-btn>
-      <div class="workflow-header-text">
-        <div class="workflow-header-kicker">Workflow</div>
-        <div class="workflow-title">{{ workflowName }}</div>
-      </div>
-    </div>
-
+  <div class="library-column">
     <div class="node-library-shell flowchart-demo">
+      <div
+        v-if="workflowName"
+        class="workflow-header q-px-sm q-py-sm"
+      >
+        <q-btn
+          dense
+          unelevated
+          rounded
+          size="md"
+          icon="keyboard_backspace"
+          class="workflow-back-btn"
+          aria-label="Back to editor home"
+          @click="router.push({ name: 'workflows' })"
+        >
+          <q-tooltip class="bg-grey-10 text-grey-2">Back to editor</q-tooltip>
+        </q-btn>
+        <div class="workflow-header-text">
+          <div class="workflow-header-kicker">Workflow</div>
+          <div class="workflow-title">{{ workflowName }}</div>
+        </div>
+      </div>
+
       <q-list class="node-library" separator>
         <template
           v-for="(cat, index) in categories"
@@ -45,11 +45,12 @@
                 >
                   <div v-for="node in chunk" :key="node.id" class="col-3">
                     <div
-                      v-if="node.show"
                       :id="node.html_id"
                       class="window jtk-node relative library-node"
-                      draggable="true"
-                      @dragstart="$emit('drag-start', $event)"
+                      :class="{ 'library-node--disabled': node.disabled }"
+                      :draggable="!node.disabled"
+                      :aria-disabled="node.disabled ? 'true' : undefined"
+                      @dragstart="onLibraryDragStart(node, $event)"
                     >
                       <img
                         ondragstart="event.preventDefault();"
@@ -58,6 +59,12 @@
                         :src="node.icon_url"
                       />
                       <span class="node-title">{{ node.name }}</span>
+                      <q-tooltip
+                        v-if="node.disabled"
+                        class="bg-grey-10 text-grey-2"
+                      >
+                        Disabled — unavailable to add
+                      </q-tooltip>
                     </div>
                   </div>
                 </div>
@@ -104,23 +111,32 @@ defineProps({
   },
 });
 
-defineEmits(['drag-start', 'assistant-response']);
+const emit = defineEmits(['drag-start', 'assistant-response']);
 
 const router = useRouter();
 
 function isMiscellaneousCategory(cat) {
   return /miscellaneous/i.test(String(cat?.name ?? ''));
 }
+
+function onLibraryDragStart(node, event) {
+  if (node?.disabled) {
+    event.preventDefault();
+    return;
+  }
+  emit('drag-start', event);
+}
 </script>
 
 <style scoped>
 .library-column {
-  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  flex: 0 0 22%;
+  width: 22%;
+  max-width: 340px;
+  min-width: 240px;
   min-height: 0;
-  max-height: calc(100vh - 100px);
 }
 
 .workflow-header {
@@ -128,11 +144,10 @@ function isMiscellaneousCategory(cat) {
   align-items: center;
   gap: 10px;
   flex-shrink: 0;
-  border-radius: 16px;
-  border: 1px solid rgba(147, 197, 253, 0.22);
-  background: rgba(2, 6, 23, 0.42);
+  border-bottom: 1px solid rgba(147, 197, 253, 0.18);
+  background: rgba(2, 6, 23, 0.55);
   backdrop-filter: blur(10px);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  box-shadow: inset 0 -1px 0 rgba(15, 23, 42, 0.45);
 }
 
 .workflow-back-btn {
@@ -178,11 +193,11 @@ function isMiscellaneousCategory(cat) {
 }
 
 .node-library-shell {
-  position: relative;
-  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - 68px);
   min-height: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
+  overflow: hidden;
   border: 1px solid rgba(147, 197, 253, 0.25);
   border-radius: 16px;
   background-color: #0f172a;
@@ -192,12 +207,16 @@ function isMiscellaneousCategory(cat) {
   background-size: 24px 24px;
   box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.6), 0 10px 30px rgba(2, 6, 23, 0.35);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
-  -webkit-overflow-scrolling: touch;
 }
 
 .node-library {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
   background: transparent;
   padding: 4px 6px 10px;
+  -webkit-overflow-scrolling: touch;
 }
 
 .node-library :deep(.q-item__label),
@@ -259,5 +278,26 @@ function isMiscellaneousCategory(cat) {
 
 .library-node:hover {
   border-color: rgba(56, 189, 248, 0.65);
+}
+
+.library-node--disabled {
+  opacity: 0.42;
+  filter: grayscale(0.85);
+  cursor: not-allowed;
+  border-color: rgba(100, 116, 139, 0.35);
+  box-shadow: none;
+  pointer-events: auto;
+}
+
+.library-node--disabled:hover {
+  border-color: rgba(100, 116, 139, 0.45);
+}
+
+.library-node--disabled .node-icon {
+  opacity: 0.7;
+}
+
+.library-node--disabled .node-title {
+  color: rgba(148, 163, 184, 0.75);
 }
 </style>

@@ -1,89 +1,115 @@
 <template>
-  <q-page class="q-pa-md blog-surface">
-    <div class="container q-mx-auto" style="max-width: 1200px">
-      <div
-        v-if="!blogStore.loading && !blogStore.error && featuredPost"
-        class="latest-hero q-mb-lg"
-      >
-        <q-card flat bordered class="latest-hero__card">
+  <q-page class="blog-page">
+    <div class="blog-wrap">
+      <section class="blog-hero" aria-labelledby="blog-title">
+        <div class="blog-hero__copy">
+          <div class="text-overline text-grey-5">Insights</div>
+          <h1 id="blog-title" class="blog-hero__title">Blog</h1>
+          <p class="blog-hero__subtitle">
+            Articles and updates on visual data workflows, the node editor, and building
+            with Ruzivoflow.
+          </p>
+
+          <div v-if="featuredPost" class="blog-hero__ctaRow">
+            <q-btn
+              rounded
+              outline
+              glossy
+              color="primary"
+              class="blog-hero__cta"
+              icon-right="arrow_forward"
+              :label="featuredCtaLabel"
+              :to="{ name: 'blog-post', params: { slug: featuredPost.slug } }"
+            />
+          </div>
+        </div>
+
+        <div class="blog-hero__visual">
           <router-link
-            class="latest-hero__mediaLink"
+            v-if="featuredPost?.featured_image_url"
+            class="blog-hero__mediaLink"
             :to="{ name: 'blog-post', params: { slug: featuredPost.slug } }"
+            :aria-label="`Read ${featuredPost.title}`"
           >
-            <q-img
-              v-if="featuredPost.featured_image_url"
+            <img
               :src="featuredPost.featured_image_url"
               :alt="featuredPost.title"
-              :ratio="16 / 9"
-              class="latest-hero__img"
-              loading="lazy"
+              class="blog-hero__featuredImg"
+              loading="eager"
+              decoding="async"
             />
-            <div v-else class="latest-hero__imgFallback">
-              <q-icon name="article" size="44px" color="grey-6" />
-            </div>
           </router-link>
+          <img
+            v-else
+            src="~assets/instant-analysis.svg"
+            alt=""
+            class="blog-hero__img blog-hero__img--bounce"
+            width="480"
+            height="360"
+          />
+        </div>
+      </section>
 
-          <q-card-section class="q-pb-none">
-            <div class="latest-hero__kicker">Featured</div>
-            <router-link
-              class="latest-hero__titleLink"
-              :to="{ name: 'blog-post', params: { slug: featuredPost.slug } }"
-            >
-              <div class="latest-hero__title">
-                {{ featuredPost.title }}
-              </div>
-            </router-link>
-          </q-card-section>
-
-          <q-card-section v-if="featuredPost.excerpt" class="q-pt-sm">
-            <div class="latest-hero__excerpt" v-html="featuredPost.excerpt" />
-          </q-card-section>
-
-          <q-card-actions align="right" class="q-pt-none">
-            <q-btn
-              unelevated
-              rounded
-              color="primary"
-              :to="{ name: 'blog-post', params: { slug: featuredPost.slug } }"
-              label="Read article"
-              icon-right="arrow_forward"
-            />
-          </q-card-actions>
-        </q-card>
-      </div>
-
-      <!-- Loading State -->
       <div v-if="blogStore.loading && !blogStore.posts.length" class="flex flex-center q-pa-xl">
         <q-spinner color="primary" size="3em" />
       </div>
 
-      <!-- Error State -->
       <q-banner
         v-else-if="blogStore.error"
         class="bg-negative text-white q-mb-md"
         rounded
       >
-        <template v-slot:avatar>
+        <template #avatar>
           <q-icon name="error" />
         </template>
         {{ blogStore.error }}
-        <template v-slot:action>
+        <template #action>
           <q-btn flat label="Retry" @click="loadPosts" />
         </template>
       </q-banner>
 
-      <!-- Posts Grid -->
-      <div v-else-if="displayedPosts.length > 0" class="row q-col-gutter-md">
-        <div
-          v-for="post in displayedPosts"
-          :key="post.id"
-          class="col-12 col-md-6 col-lg-4 post-col"
-        >
-          <PostCard :post="post" />
+      <section
+        v-else-if="displayedPosts.length > 0"
+        class="blog-posts"
+        aria-label="Articles"
+      >
+        <div class="blog-posts__header">
+          <h2 class="blog-posts__title">Latest articles</h2>
+          <div class="blog-posts__meta text-caption text-grey-5">
+            {{ postsRangeLabel }}
+          </div>
         </div>
-      </div>
+        <div class="row q-col-gutter-md">
+          <div
+            v-for="post in paginatedPosts"
+            :key="post.id"
+            class="col-12 col-md-6 col-lg-4 post-col"
+          >
+            <PostCard :post="post" />
+          </div>
+        </div>
 
-      <!-- Empty State -->
+        <div
+          v-if="pageCount > 1"
+          class="blog-posts__pagination"
+        >
+          <q-pagination
+            v-model="currentPage"
+            :max="pageCount"
+            :max-pages="6"
+            direction-links
+            boundary-links
+            color="primary"
+            active-color="primary"
+            active-text-color="dark"
+            text-color="grey-5"
+            size="md"
+            aria-label="Blog pages"
+            @update:model-value="scrollToPosts"
+          />
+        </div>
+      </section>
+
       <div v-else class="text-center q-pa-xl">
         <q-icon name="article" size="4em" color="grey-5" />
         <div class="text-h6 q-mt-md text-grey-7">No posts found</div>
@@ -92,32 +118,21 @@
         </div>
       </div>
 
-      <!-- Categories Sidebar (Optional) -->
-      <div v-if="visibleCategories.length > 0" class="q-mt-xl">
-        <q-separator class="q-mb-md" />
-        <div class="text-h6 q-mb-md">Categories</div>
-        <div class="row q-col-gutter-sm">
-          <div
+      <div v-if="visibleCategories.length > 0" class="blog-categories">
+        <h2 class="blog-categories__title">Categories</h2>
+        <div class="blog-categories__list">
+          <router-link
             v-for="category in visibleCategories"
             :key="category.id"
-            class="col-auto"
+            class="blog-catChip"
+            :to="{ name: 'blog-category', params: { slug: category.slug } }"
           >
-            <q-chip
-              :label="category.name"
-              clickable
-              :to="{ name: 'blog-category', params: { slug: category.slug } }"
-              outline
-              class="blog-catChip q-px-sm"
-              active-class="blog-catChip--active"
-            >
-              <q-badge
-                v-if="category.posts_count"
-                :label="category.posts_count"
-                floating
-                class="blog-catChip__badge"
-              />
-            </q-chip>
-          </div>
+            <span class="blog-catChip__label">{{ category.name }}</span>
+            <span
+              v-if="category.posts_count"
+              class="blog-catChip__count"
+            >{{ category.posts_count }}</span>
+          </router-link>
         </div>
       </div>
     </div>
@@ -125,24 +140,56 @@
 </template>
 
 <script setup>
-import { onMounted, computed, ref } from 'vue';
+import {
+  onMounted, computed, ref, watch,
+} from 'vue';
 import { useMeta } from 'quasar';
 import { useBlogStore } from '../../stores/blog-store';
 import PostCard from '../../components/Blog/PostCard.vue';
 
 const blogStore = useBlogStore();
 
+const POSTS_PER_PAGE = 6;
+
 /** Picked once per successful load so the hero does not reshuffle on re-renders */
 const featuredPost = ref(null);
+const currentPage = ref(1);
 
 useMeta({
   title: 'Blog',
   meta: {
-    description: { name: 'description', content: 'Latest articles and insights from Ruzivoflow' },
+    description: {
+      name: 'description',
+      content: 'Latest articles and insights from Ruzivoflow',
+    },
   },
 });
 
 const displayedPosts = computed(() => blogStore.posts || []);
+
+const pageCount = computed(() => (
+  Math.max(1, Math.ceil(displayedPosts.value.length / POSTS_PER_PAGE))
+));
+
+const paginatedPosts = computed(() => {
+  const start = (currentPage.value - 1) * POSTS_PER_PAGE;
+  return displayedPosts.value.slice(start, start + POSTS_PER_PAGE);
+});
+
+const postsRangeLabel = computed(() => {
+  const total = displayedPosts.value.length;
+  if (!total) return '';
+  const start = (currentPage.value - 1) * POSTS_PER_PAGE + 1;
+  const end = Math.min(currentPage.value * POSTS_PER_PAGE, total);
+  return `Showing ${start}–${end} of ${total}`;
+});
+
+const featuredCtaLabel = computed(() => {
+  const title = featuredPost.value?.title;
+  if (!title) return 'Read featured article';
+  const short = title.length > 45 ? `${title.slice(0, 46).trim()}…` : title;
+  return `Read: ${short}`;
+});
 
 const HIDDEN_CATEGORY_SLUGS = new Set(['our-products']);
 const visibleCategories = computed(() => (blogStore.categories || []).filter(
@@ -154,12 +201,15 @@ const pickFeaturedPost = (posts) => {
     featuredPost.value = null;
     return;
   }
-  const idx = Math.floor(Math.random() * posts.length);
-  featuredPost.value = posts[idx];
+  const withImage = posts.filter((p) => p.featured_image_url);
+  const pool = withImage.length ? withImage : posts;
+  const idx = Math.floor(Math.random() * pool.length);
+  featuredPost.value = pool[idx];
 };
 
 const loadPosts = async () => {
   featuredPost.value = null;
+  currentPage.value = 1;
   try {
     await blogStore.fetchPosts();
     pickFeaturedPost(blogStore.posts || []);
@@ -176,6 +226,19 @@ const loadCategories = async () => {
   }
 };
 
+watch(pageCount, (count) => {
+  if (currentPage.value > count) {
+    currentPage.value = count;
+  }
+});
+
+const scrollToPosts = () => {
+  const section = document.querySelector('.blog-posts');
+  if (section) {
+    section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+};
+
 onMounted(() => {
   loadPosts();
   loadCategories();
@@ -183,75 +246,151 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.blog-surface {
+.blog-page {
   background: transparent;
   color: rgba(255, 255, 255, 0.9);
 }
 
-.container {
+.blog-wrap {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 28px 16px 56px;
+}
+
+.blog-hero {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 28px;
+  align-items: center;
+  margin-bottom: 36px;
+}
+
+.blog-hero__title {
+  margin: 8px 0 0;
+  font-weight: 950;
+  letter-spacing: 0.2px;
+  line-height: 1.05;
+  font-size: clamp(2rem, 5vw, 3.2rem);
+  background-image: linear-gradient(to bottom, #ff9800, rgba(255, 255, 255, 0.88));
+  color: transparent;
+  background-clip: text;
+  -webkit-background-clip: text;
+}
+
+.blog-hero__subtitle {
+  margin: 14px 0 0;
+  max-width: 38em;
+  font-size: 1.05rem;
+  line-height: 1.7;
+  color: rgba(255, 255, 255, 0.72);
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.blog-hero__ctaRow {
+  margin-top: 20px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.blog-hero__cta {
+  text-transform: none;
+  font-weight: 850;
+  letter-spacing: 0.2px;
+  padding: 10px 18px;
+  min-width: min(100%, 420px);
+  max-width: 100%;
+  justify-content: space-between;
+  box-shadow: 0 12px 28px rgba(255, 152, 0, 0.18);
+}
+
+.blog-hero__cta :deep(.q-btn__content) {
   width: 100%;
+  justify-content: space-between;
+  gap: 12px;
 }
 
-.latest-hero__card {
-  border-radius: 18px;
-  overflow: hidden;
-  background: rgba(255, 255, 255, 0.02);
+.blog-hero__cta :deep(.block) {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  white-space: normal;
+  line-height: 1.35;
 }
 
-.latest-hero__mediaLink {
-  display: block;
-  text-decoration: none;
-  color: inherit;
-}
-
-.latest-hero__img {
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-}
-
-.latest-hero__imgFallback {
-  aspect-ratio: 16 / 9;
+.blog-hero__visual {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(255, 255, 255, 0.04);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
 
-.latest-hero__kicker {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-weight: 900;
-  letter-spacing: 0.24px;
-  color: rgba(255, 152, 0, 0.95);
-  text-transform: uppercase;
-  font-size: 0.78rem;
-}
-
-.latest-hero__titleLink {
+.blog-hero__mediaLink {
   display: block;
+  width: min(480px, 92vw);
   text-decoration: none;
-  color: inherit;
+  border-radius: 4px;
+  overflow: hidden;
 }
 
-.latest-hero__title {
-  margin-top: 8px;
-  font-weight: 950;
-  letter-spacing: 0.2px;
-  line-height: 1.1;
-  font-size: clamp(1.5rem, 3.2vw, 2.4rem);
-}
-
-.latest-hero__excerpt {
-  color: rgba(255, 255, 255, 0.7);
-  line-height: 1.7;
-  font-size: 1rem;
-}
-
-.latest-hero__titleLink:focus-visible {
+.blog-hero__mediaLink:focus-visible {
   outline: 2px solid rgba(255, 152, 0, 0.9);
   outline-offset: 4px;
-  border-radius: 12px;
+}
+
+.blog-hero__featuredImg {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  object-fit: contain;
+  vertical-align: top;
+}
+
+.blog-hero__img {
+  width: min(480px, 92vw);
+  height: auto;
+}
+
+.blog-hero__img--bounce {
+  animation: up-down 2.2s ease-in-out infinite alternate-reverse both;
+  will-change: transform;
+}
+
+@keyframes up-down {
+  0% { transform: translateY(8px); }
+  100% { transform: translateY(-8px); }
+}
+
+.blog-posts__header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.blog-posts__title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 750;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.blog-posts__meta {
+  letter-spacing: 0.02em;
+}
+
+.blog-posts__pagination {
+  display: flex;
+  justify-content: center;
+  margin-top: 28px;
+  padding-top: 8px;
+}
+
+.blog-posts__pagination :deep(.q-btn) {
+  min-width: 36px;
 }
 
 .post-col {
@@ -262,24 +401,77 @@ onMounted(() => {
   flex: 1;
 }
 
+.blog-categories {
+  margin-top: 48px;
+  padding-top: 28px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.blog-categories__title {
+  margin: 0 0 14px;
+  font-size: 1.15rem;
+  font-weight: 750;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.blog-categories__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
 .blog-catChip {
-  border-color: rgba(255, 255, 255, 0.16);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
   color: rgba(255, 255, 255, 0.78);
   background: rgba(255, 255, 255, 0.03);
-  border-radius: 999px;
+  text-decoration: none;
+  font-size: 0.92rem;
+  font-weight: 600;
+  transition: border-color 160ms ease, color 160ms ease, background 160ms ease;
 }
 
 .blog-catChip:hover {
   border-color: rgba(255, 152, 0, 0.35);
-}
-
-.blog-catChip--active {
-  border-color: rgba(255, 152, 0, 0.75);
   color: rgba(255, 255, 255, 0.92);
 }
 
-.blog-catChip__badge {
+.blog-catChip:focus-visible {
+  outline: 2px solid rgba(255, 152, 0, 0.9);
+  outline-offset: 3px;
+}
+
+.blog-catChip__count {
+  min-width: 1.4em;
+  padding: 1px 7px;
+  border-radius: 999px;
   background: rgba(255, 152, 0, 0.95);
   color: #0b0f17;
+  font-size: 0.75rem;
+  font-weight: 750;
+  line-height: 1.4;
+  text-align: center;
+}
+
+@media (min-width: 900px) {
+  .blog-wrap {
+    padding: 40px 18px 64px;
+  }
+
+  .blog-hero {
+    grid-template-columns: 1.1fr 0.9fr;
+    gap: 36px;
+    margin-bottom: 48px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .blog-hero__img--bounce {
+    animation: none;
+  }
 }
 </style>

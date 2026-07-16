@@ -6,28 +6,41 @@ const authChildren = [
   { path: 'password-reset', name: 'password_reset', component: () => import('pages/Auth/ForgotPasswordPage.vue') },
 ];
 
-const blogRoutes = {
-  path: '/blog',
-  component: () => import('layouts/BlogLayout.vue'),
-  children: [
-    { path: '', name: 'blog-index', component: () => import('pages/Blog/BlogPage.vue') },
-    { path: 'post/:slug', name: 'blog-post', component: () => import('pages/Blog/BlogDetailPage.vue') },
-    { path: 'category/:slug', name: 'blog-category', component: () => import('pages/Blog/CategoryPage.vue') },
-    { path: 'tag/:slug', name: 'blog-tag', component: () => import('pages/Blog/TagPage.vue') },
-    {
-      path: 'knowledgebase',
-      name: 'blog-knowledgebase',
-      component: () => import('pages/Dashboard/Knowledgebase/KnowledgebasePage.vue'),
-    },
-  ],
-};
+const publicSiteChildren = [
+  { path: '', name: 'homepage', component: () => import('pages/IndexPage.vue') },
+  { path: 'blog', name: 'blog-index', component: () => import('pages/Blog/BlogPage.vue') },
+  { path: 'blog/post/:slug', name: 'blog-post', component: () => import('pages/Blog/BlogDetailPage.vue') },
+  { path: 'blog/category/:slug', name: 'blog-category', component: () => import('pages/Blog/CategoryPage.vue') },
+  { path: 'blog/tag/:slug', name: 'blog-tag', component: () => import('pages/Blog/TagPage.vue') },
+  { path: 'blog/knowledgebase', redirect: { name: 'public-documentation' } },
+  { path: 'blog/documentation', redirect: { name: 'public-documentation' } },
+  { path: 'knowledgebase', redirect: { name: 'public-documentation' } },
+  {
+    path: 'documentation',
+    name: 'public-documentation',
+    component: () => import('pages/Dashboard/Documentation/DocumentationPage.vue'),
+  },
+  { path: 'pricing', name: 'pricing', component: () => import('pages/PricingPage.vue') },
+  { path: 'privacy-policy', name: 'privacy-policy', component: () => import('pages/PrivacyPolicyPage.vue') },
+  { path: 'terms-of-service', name: 'terms-of-service', component: () => import('pages/TermsOfServicePage.vue') },
+];
 
 const dashboardChildren = [
-  { path: '', name: 'dashboard', component: () => import('pages/Dashboard/IndexPage.vue') },
-  { path: 'editor', name: 'workflows', component: () => import('pages/Dashboard/Editor/WorkFlows.vue') },
+  { path: '', name: 'dashboard', redirect: { name: 'editor-home' } },
+  {
+    path: 'editor',
+    name: 'editor-home',
+    component: () => import('pages/Dashboard/Editor/EditorHome.vue'),
+  },
+  {
+    path: 'workflows',
+    name: 'workflows',
+    component: () => import('pages/Dashboard/Editor/WorkFlows.vue'),
+  },
   { path: 'documents', name: 'documents', component: () => import('pages/Dashboard/Files/DocumentsPage.vue') },
   { path: 'editor/:id', name: 'editor', component: () => import('pages/Dashboard/Editor/NodeEditor.vue') },
-  { path: 'knowledgebase', name: 'knowledgebase', component: () => import('pages/Dashboard/Knowledgebase/KnowledgebasePage.vue') },
+  { path: 'knowledgebase', redirect: { name: 'documentation' } },
+  { path: 'documentation', name: 'documentation', component: () => import('pages/Dashboard/Documentation/DocumentationPage.vue') },
   { path: 'profile', name: 'profile', component: () => import('pages/Dashboard/Profile/ProfilePage.vue') },
 ];
 
@@ -40,7 +53,7 @@ const dashboardRoutesWeb = {
 
 const dashboardRoutesElectron = {
   path: '/dashboard',
-  component: () => import('layouts/ElectronLayout.vue'),
+  component: () => import('layouts/DashboardLayout.vue'),
   meta: { requiresAuth: true },
   children: dashboardChildren,
 };
@@ -54,21 +67,20 @@ const webRoutes = [
   {
     path: '/',
     component: () => import('layouts/MainLayout.vue'),
-    children: [
-      { path: '', name: 'homepage', component: () => import('pages/IndexPage.vue') },
-      { path: 'privacy-policy', name: 'privacy-policy', component: () => import('pages/PrivacyPolicyPage.vue') },
-      { path: 'terms-of-service', name: 'terms-of-service', component: () => import('pages/TermsOfServicePage.vue') },
-    ],
+    children: publicSiteChildren,
   },
   {
     path: '/auth',
     component: () => import('layouts/AuthenticationLayout.vue'),
     children: authChildren,
   },
-  blogRoutes,
   dashboardRoutesWeb,
   catchAll,
 ];
+
+const electronDocumentationChildren = publicSiteChildren.filter(
+  (route) => route.name === 'public-documentation',
+);
 
 const electronRoutes = [
   {
@@ -81,11 +93,34 @@ const electronRoutes = [
     ],
   },
   {
+    path: '/blog',
+    component: () => import('layouts/MainLayout.vue'),
+    children: [
+      { path: '', name: 'blog-index', component: () => import('pages/Blog/BlogPage.vue') },
+      { path: 'post/:slug', name: 'blog-post', component: () => import('pages/Blog/BlogDetailPage.vue') },
+      { path: 'category/:slug', name: 'blog-category', component: () => import('pages/Blog/CategoryPage.vue') },
+      { path: 'tag/:slug', name: 'blog-tag', component: () => import('pages/Blog/TagPage.vue') },
+      { path: 'knowledgebase', redirect: { name: 'public-documentation' } },
+      { path: 'documentation', redirect: { name: 'public-documentation' } },
+    ],
+  },
+  {
+    path: '/knowledgebase',
+    redirect: { name: 'public-documentation' },
+  },
+  {
+    path: '/documentation',
+    component: () => import('layouts/MainLayout.vue'),
+    children: electronDocumentationChildren.map((route) => ({
+      ...route,
+      path: '',
+    })),
+  },
+  {
     path: '/auth',
     component: () => import('layouts/ElectronLayout.vue'),
     children: authChildren,
   },
-  blogRoutes,
   dashboardRoutesElectron,
   catchAll,
 ];

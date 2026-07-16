@@ -39,7 +39,7 @@ export default route((/* { store, ssrContext } */) => {
     }
 
     if (Platform.is.electron && to.name === 'dashboard') {
-      next({ name: 'workflows', replace: true });
+      next({ name: 'editor-home', replace: true });
       return;
     }
 

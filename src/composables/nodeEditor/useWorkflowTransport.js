@@ -2,7 +2,8 @@ import { computed } from 'vue';
 import { useQuasar } from 'quasar';
 import { useEditorStore } from 'src/stores/editor-store';
 import { useWorkflowRun } from 'src/composables/useWorkflowRun';
-import { buildWorkflowExecutionOrder } from './workflowExecutionOrder';
+import { useWorkflowLive } from 'src/composables/useWorkflowLive';
+import { assertWorkflowHasNoCycle } from './workflowExecutionOrder';
 
 /**
  * Run / pause / resume / stop controls and workflow-run WebSocket integration.
@@ -18,11 +19,20 @@ export function useWorkflowTransport({
   const editorStore = useEditorStore();
   const notifyFn = notify || ((opts) => $q.notify(opts));
 
+  const applyNodeResult = (htmlId, nodeItemId) => {
+    nodeRunVisuals.setNodeRunHighlight(htmlId, false);
+    nodeRunVisuals.setNodeRunState(htmlId, 'success');
+    if (nodeItemId) {
+      void editorStore.fetchNodeItem(nodeItemId);
+    }
+  };
+
   const {
     workflowRunStatus,
     pauseRequested,
     isWorkflowRunActive,
     workflowRunStatusLabel,
+    currentRunId,
     startRun: startWorkflowRun,
     pauseRun: pauseWorkflowRun,
     resumeRun: resumeWorkflowRun,
@@ -30,13 +40,7 @@ export function useWorkflowTransport({
   } = useWorkflowRun({
     getNodeItems,
     onNodeStarted: (htmlId) => nodeRunVisuals.setNodeRunHighlight(htmlId, true),
-    onNodeDone: (htmlId, nodeItemId) => {
-      nodeRunVisuals.setNodeRunHighlight(htmlId, false);
-      nodeRunVisuals.setNodeRunState(htmlId, 'success');
-      if (nodeItemId) {
-        void editorStore.fetchNodeItem(nodeItemId);
-      }
-    },
+    onNodeDone: applyNodeResult,
     onNodeFailed: (htmlId, message) => {
       nodeRunVisuals.setNodeRunHighlight(htmlId, false);
       nodeRunVisuals.setNodeRunState(htmlId, 'failed');
@@ -57,14 +61,23 @@ export function useWorkflowTransport({
       nodeRunVisuals.setNodeRunHighlight(htmlId, false);
       if (htmlId) nodeRunVisuals.setNodeRunState(htmlId, 'paused');
     },
-    onRunCompleted: (status, errorMessage) => {
+    onRunCompleted: (status, errorMessage, extras = {}) => {
       nodeRunVisuals.clearWorkflowRunHighlights();
+      const graphSaved = Boolean(extras?.graph_document?.document_id);
       if (status === 'success') {
-        notifyFn({ type: 'positive', message: 'Workflow run finished', position: 'top' });
+        notifyFn({
+          type: 'positive',
+          message: graphSaved
+            ? 'Workflow run finished — graph saved to documents'
+            : 'Workflow run finished',
+          position: 'top',
+        });
       } else if (status === 'partial') {
         notifyFn({
           type: 'warning',
-          message: 'Workflow finished with skipped nodes',
+          message: graphSaved
+            ? 'Workflow finished with skipped nodes — graph saved to documents'
+            : 'Workflow finished with skipped nodes',
           position: 'top',
         });
       } else if (status === 'failed') {
@@ -77,6 +90,47 @@ export function useWorkflowTransport({
       }
     },
     notify: notifyFn,
+  });
+
+  // Schedule (and other background runs) use the same run_workflow path but need
+  // a workflow-scoped socket so the open editor refreshes node data live.
+  useWorkflowLive({
+    workflowId,
+    shouldIgnoreRunId: () => currentRunId.value,
+    onNodeDone: applyNodeResult,
+    onNodeFailed: (htmlId, message) => {
+      nodeRunVisuals.setNodeRunState(htmlId, 'failed');
+      if (message) {
+        notifyFn({
+          type: 'warning',
+          message: `Scheduled run — node failed: ${nodeRunVisuals.nodeNameForHtmlId(htmlId)}`,
+          caption: message,
+          position: 'top',
+        });
+      }
+    },
+    onRunCompleted: (status, errorMessage) => {
+      if (status === 'success') {
+        notifyFn({
+          type: 'positive',
+          message: 'Scheduled workflow run finished',
+          position: 'top',
+        });
+      } else if (status === 'failed') {
+        notifyFn({
+          type: 'negative',
+          message: 'Scheduled workflow run failed',
+          caption: errorMessage || undefined,
+          position: 'top',
+        });
+      } else if (status === 'partial') {
+        notifyFn({
+          type: 'warning',
+          message: 'Scheduled workflow finished with skipped nodes',
+          position: 'top',
+        });
+      }
+    },
   });
 
   const transportPanelClass = computed(() => ({
@@ -125,7 +179,7 @@ export function useWorkflowTransport({
     }
 
     try {
-      buildWorkflowExecutionOrder(items, getWorkflow()?.connections || []);
+      assertWorkflowHasNoCycle(items, getWorkflow()?.connections || []);
     } catch (err) {
       notifyFn({
         type: 'negative',

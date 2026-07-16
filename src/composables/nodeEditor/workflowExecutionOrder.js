@@ -1,7 +1,7 @@
 /**
- * Topological order of workflow nodes (sources first). Throws if the graph has a cycle.
+ * Throws if the workflow graph has a cycle (used before starting a run).
  */
-export function buildWorkflowExecutionOrder(nodeItems, connections) {
+export function assertWorkflowHasNoCycle(nodeItems, connections) {
   const htmlIds = new Set(nodeItems.map((n) => n.html_id));
   const inDegree = new Map();
   const adjacency = new Map();
@@ -22,10 +22,10 @@ export function buildWorkflowExecutionOrder(nodeItems, connections) {
     if (degree === 0) queue.push(id);
   });
 
-  const order = [];
+  let visited = 0;
   while (queue.length) {
     const id = queue.shift();
-    order.push(id);
+    visited += 1;
     (adjacency.get(id) || []).forEach((nextId) => {
       const nextDegree = inDegree.get(nextId) - 1;
       inDegree.set(nextId, nextDegree);
@@ -33,11 +33,7 @@ export function buildWorkflowExecutionOrder(nodeItems, connections) {
     });
   }
 
-  if (order.length !== htmlIds.size) {
+  if (visited !== htmlIds.size) {
     throw new Error('Workflow has a cycle — fix connections before running.');
   }
-
-  return order
-    .map((htmlId) => nodeItems.find((n) => n.html_id === htmlId))
-    .filter(Boolean);
 }

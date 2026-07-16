@@ -16,7 +16,6 @@
     "update:browserslist": "npx update-browserslist-db@latest"
   },
   "dependencies": {
-    "@google/genai": "^2.8.0",
     "@jsplumb/browser-ui": "^6.2.10",
     "@quasar/extras": "^1.16.12",
     "axios": "^1.2.1",

@@ -1,0 +1,18 @@
+{
+  "description": "Read CSV fixtures: load the shared Orders sample as a CSV file.",
+  "exampleWorkflow": "Read CSV → Schema Editor → Save File",
+  "source_file": "../_shared/orders.json",
+  "how_to_use_source": "Save ../_shared/orders.json as orders.csv (Excel/Sheets: File > Save As > CSV, or any JSON-to-CSV converter) and upload it in the file picker.",
+  "form_files": {
+    "basic": "read_csv_test_01_basic.form.json"
+  },
+  "setup_steps": [
+    "Convert _shared/orders.json to orders.csv and upload it via Documents.",
+    "Add a Read CSV node and pick orders.csv in the file picker.",
+    "Click Apply CSV and confirm the preview shows 13 rows, 9 columns."
+  ],
+  "notes": [
+    "Read CSV's only setting is file_id — see read_csv_test_01_basic.form.json.",
+    "This is the node used to start most other Data Manipulation doc screenshots — reuse the same orders.csv everywhere for a consistent look."
+  ]
+}

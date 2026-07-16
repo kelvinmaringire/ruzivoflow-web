@@ -10,17 +10,32 @@
         class="q-mb-md"
       />
       <div class="text-body1">
-        Connect this node to a tabular upstream node (Read JSON, Read CSV, Read Excel, Schema
+        Connect this node to a table from an earlier step (Read JSON, Read CSV, Read Excel, Schema
         Editor, Filter, Cleaning, or similar) so column names appear for grouping and metrics.
       </div>
     </div>
 
     <template v-else>
+      <div class="editor-node-intro q-mb-md">
+        <q-icon
+          name="functions"
+          color="primary"
+          class="editor-node-intro__icon"
+        />
+        <p class="text-body2 editor-node-intro__text q-mb-none">
+          Group and summarize columns, or build a pivot table. Add optional calculated
+          columns first, then choose group-by keys and aggregation rules. Apply to preview
+          the result.
+        </p>
+      </div>
+
       <div class="upstream-preview q-mb-md">
         <PlotlyTablePreview
           v-if="hasUpstreamTable"
           title="Source table"
           :response-data="sourceNodeItem?.response_data"
+          show-row-toggle
+          v-model:preview-max-rows="previewMaxRows"
         />
         <div
           v-else
@@ -32,7 +47,7 @@
             class="q-mb-sm"
           />
           <div class="text-body2">
-            Run the upstream node to load its preview here.
+            Run the connected input node to show a table preview here.
           </div>
         </div>
         <div
@@ -56,6 +71,82 @@
           class="aggregation-mode-toggle"
         />
 
+        <div class="text-subtitle2 text-weight-medium row items-center q-mb-xs q-mt-sm">
+          <q-icon
+            name="calculate"
+            size="sm"
+            class="q-mr-xs"
+          />
+          Calculated columns (optional)
+        </div>
+        <div class="text-caption text-grey-5 q-mb-sm">
+          Add new columns from a formula first (e.g. unit_price * quantity).
+          Then pick them in the rules below — they are not in the source table yet.
+        </div>
+        <div
+          v-for="(row, idx) in customExpressions"
+          :key="'expr-' + idx"
+          class="aggregation-rule q-mb-xs"
+        >
+          <div class="aggregation-rule__row row items-center no-wrap q-col-gutter-sm">
+            <div class="aggregation-rule__field aggregation-rule__field--name">
+              <q-input
+                v-model="row.output_column"
+                label="New column name"
+                dense
+                filled
+                dark
+                hide-bottom-space
+              />
+            </div>
+            <div class="aggregation-rule__field">
+              <q-input
+                v-model="row.expression"
+                label="Expression"
+                dense
+                filled
+                dark
+                hide-bottom-space
+              />
+            </div>
+            <div class="aggregation-rule__actions row items-center no-wrap">
+              <q-btn
+                flat
+                round
+                dense
+                icon="remove"
+                color="negative"
+                aria-label="Remove expression"
+                @click="removeExpression(idx)"
+              >
+                <q-tooltip>Remove expression</q-tooltip>
+              </q-btn>
+              <q-btn
+                v-if="idx === customExpressions.length - 1"
+                flat
+                round
+                dense
+                icon="add"
+                color="primary"
+                aria-label="Add expression"
+                @click="addExpression"
+              >
+                <q-tooltip>Add expression</q-tooltip>
+              </q-btn>
+            </div>
+          </div>
+        </div>
+        <q-btn
+          v-if="customExpressions.length === 0"
+          flat
+          dense
+          color="primary"
+          icon="add"
+          label="Add calculated column"
+          class="q-mb-md"
+          @click="addExpression"
+        />
+
         <!-- Standard GROUP BY -->
         <template v-if="aggregationMode === 'groupby'">
           <q-select
@@ -69,7 +160,7 @@
             dense
             filled
             dark
-            hint="Columns that define each group (SQL GROUP BY)."
+            hint="Pick the columns that identify each group. Rows that match are combined."
           >
             <template #prepend>
               <q-icon name="account_tree" />
@@ -94,91 +185,91 @@
             Aggregation rules
           </div>
           <div class="text-caption q-mb-sm text-grey-5">
-            One row per metric: pick column, operation, and optionally rename the output column.
+            Add a rule for each total or average you want.
+            <span v-if="calculatedColumnNames.length">
+              Calculated columns appear in the list as “(calculated)”.
+            </span>
           </div>
 
-          <q-list
-            bordered
-            separator
-            dark
-            dense
-            class="rounded-borders aggregation-rules-list"
+          <div
+            v-for="(rule, idx) in aggregationRules"
+            :key="idx"
+            class="aggregation-rule"
           >
-            <q-item
-              v-for="(rule, idx) in aggregationRules"
-              :key="idx"
-            >
-              <q-item-section>
-                <div class="row q-col-gutter-xs items-center">
-                  <div class="col-12 col-sm-4">
-                    <q-select
-                      v-model="rule.column"
-                      :options="columnOptions"
-                      label="Column"
-                      emit-value
-                      map-options
-                      dense
-                      filled
-                      dark
-                      clearable
-                    />
-                  </div>
-                  <div class="col-12 col-sm-3">
-                    <q-select
-                      v-model="rule.operation"
-                      :options="operationOptions"
-                      label="Operation"
-                      emit-value
-                      map-options
-                      dense
-                      filled
-                      dark
-                    />
-                  </div>
-                  <div class="col-12 col-sm-4">
-                    <q-input
-                      v-model="rule.output_column"
-                      label="Output name (optional)"
-                      dense
-                      filled
-                      dark
-                      clearable
-                      hint="Leave empty for default (e.g. sales_sum)"
-                    />
-                  </div>
-                  <div class="col-auto flex flex-center">
-                    <q-btn
-                      flat
-                      round
-                      dense
-                      icon="delete"
-                      color="negative"
-                      :disable="aggregationRules.length <= 1"
-                      @click="removeRule(idx)"
-                    >
-                      <q-tooltip>Remove rule</q-tooltip>
-                    </q-btn>
-                  </div>
-                </div>
-              </q-item-section>
-            </q-item>
-          </q-list>
-          <q-btn
-            flat
-            dense
-            color="primary"
-            icon="add"
-            label="Add rule"
-            class="q-mt-xs"
-            @click="addRule"
-          />
+            <div class="aggregation-rule__row row items-center no-wrap q-col-gutter-sm">
+              <div class="aggregation-rule__field">
+                <q-select
+                  v-model="rule.column"
+                  :options="columnOptions"
+                  label="Column"
+                  emit-value
+                  map-options
+                  dense
+                  filled
+                  dark
+                  clearable
+                  hide-bottom-space
+                />
+              </div>
+              <div class="aggregation-rule__field aggregation-rule__field--op">
+                <q-select
+                  v-model="rule.operation"
+                  :options="OPERATIONS"
+                  label="Operation"
+                  emit-value
+                  map-options
+                  dense
+                  filled
+                  dark
+                  hide-bottom-space
+                />
+              </div>
+              <div class="aggregation-rule__field">
+                <q-input
+                  v-model="rule.output_column"
+                  label="Output name"
+                  dense
+                  filled
+                  dark
+                  clearable
+                  hide-bottom-space
+                />
+              </div>
+              <div class="aggregation-rule__actions row items-center no-wrap">
+                <q-btn
+                  v-if="aggregationRules.length > 1"
+                  flat
+                  round
+                  dense
+                  icon="remove"
+                  color="negative"
+                  aria-label="Remove rule"
+                  @click="removeRule(idx)"
+                >
+                  <q-tooltip>Remove rule</q-tooltip>
+                </q-btn>
+                <q-btn
+                  v-if="idx === aggregationRules.length - 1"
+                  flat
+                  round
+                  dense
+                  icon="add"
+                  color="primary"
+                  aria-label="Add rule"
+                  @click="addRule"
+                >
+                  <q-tooltip>Add rule</q-tooltip>
+                </q-btn>
+              </div>
+            </div>
+          </div>
         </template>
 
         <!-- Pivot mode -->
         <template v-else>
           <div class="text-caption q-mb-sm text-grey-5">
-            Pivot layout: row keys, optional column keys, and value columns with one aggregate for
-            all values (pandas pivot_table style).
+            Pick what goes down the rows, what goes across the columns (optional),
+            and which numbers to add up or average.
           </div>
           <q-select
             v-model="pivotRows"
@@ -230,7 +321,7 @@
           </q-select>
           <q-select
             v-model="pivotAggfunc"
-            :options="operationOptions"
+            :options="OPERATIONS"
             label="Aggregate for values"
             emit-value
             map-options
@@ -252,6 +343,7 @@
           filled
           dark
           clearable
+          hide-bottom-space
           hint="Python-style on result columns, e.g. sales_sum > 10000 or country == 'SA'"
         >
           <template #prepend>
@@ -259,12 +351,17 @@
           </template>
         </q-input>
 
-        <div class="row q-col-gutter-sm items-end">
-          <div class="col-12 col-sm-6">
+        <div
+          v-if="sortSectionHint"
+          class="aggregation-post__hint text-caption q-mt-sm q-mb-xs"
+        >
+          {{ sortSectionHint }}
+        </div>
+        <div class="row q-col-gutter-sm items-center no-wrap aggregation-inline-row">
+          <div class="aggregation-inline-row__field">
             <q-select
               v-model="sortColumn"
               :options="sortColumnOptions"
-              :hint="sortColumnOptionsHint"
               label="Sort by column"
               emit-value
               map-options
@@ -272,13 +369,14 @@
               filled
               dark
               clearable
+              hide-bottom-space
             >
               <template #prepend>
                 <q-icon name="sort" />
               </template>
             </q-select>
           </div>
-          <div class="col-12 col-sm-3">
+          <div class="aggregation-inline-row__field aggregation-inline-row__field--narrow">
             <q-select
               v-model="sortOrder"
               :options="sortOrderOptions"
@@ -288,20 +386,21 @@
               dense
               filled
               dark
+              hide-bottom-space
               :disable="!sortColumn"
             />
           </div>
-          <div class="col-12 col-sm-3">
+          <div class="aggregation-inline-row__field aggregation-inline-row__field--narrow">
             <q-input
               v-model.number="limitRows"
               type="number"
-              label="Limit rows (top N)"
+              label="Limit rows"
               dense
               filled
               dark
               clearable
+              hide-bottom-space
               :min="1"
-              hint="Optional cap after sort"
             >
               <template #prepend>
                 <q-icon name="vertical_align_top" />
@@ -324,82 +423,22 @@
             class="q-pa-sm bg-grey-10"
           >
             <div class="text-weight-medium q-mb-xs">
-              Custom columns before aggregation
-            </div>
-            <div class="text-caption text-grey-5 q-mb-sm">
-              Evaluated in order; use upstream column names (e.g. price * quantity). Backend
-              should evaluate safely (e.g. pandas.eval).
-            </div>
-            <q-list
-              bordered
-              separator
-              dense
-              dark
-              class="rounded-borders q-mb-md"
-            >
-              <q-item
-                v-for="(row, idx) in customExpressions"
-                :key="'expr-' + idx"
-              >
-                <q-item-section>
-                  <div class="row q-col-gutter-xs items-center">
-                    <div class="col-12 col-sm-4">
-                      <q-input
-                        v-model="row.output_column"
-                        label="New column name"
-                        dense
-                        filled
-                        dark
-                      />
-                    </div>
-                    <div class="col-12 col-sm-7">
-                      <q-input
-                        v-model="row.expression"
-                        label="Expression"
-                        dense
-                        filled
-                        dark
-                      />
-                    </div>
-                    <div class="col-auto">
-                      <q-btn
-                        flat
-                        round
-                        dense
-                        icon="delete"
-                        color="negative"
-                        @click="removeExpression(idx)"
-                      />
-                    </div>
-                  </div>
-                </q-item-section>
-              </q-item>
-            </q-list>
-            <q-btn
-              flat
-              dense
-              color="primary"
-              icon="add"
-              label="Add expression"
-              class="q-mb-md"
-              @click="addExpression"
-            />
-
-            <div class="text-weight-medium q-mb-xs">
               Time buckets (optional)
             </div>
             <div class="text-caption text-grey-5 q-mb-sm">
-              Truncate a date/datetime column into periods and include that bucket in the grouping
-              (with your Group by columns). If upstream stats expose dtypes, only date/datetime-like
-              columns are listed; otherwise every column is shown and the execution layer still
-              validates types.
+              Summarize by day, week, or month using a date column, along with your Group by picks.
             </div>
-            <div class="row q-col-gutter-sm">
-              <div class="col-12 col-sm-6">
+            <div
+              v-if="timeBucketSectionHint"
+              class="aggregation-post__hint text-caption q-mb-xs"
+            >
+              {{ timeBucketSectionHint }}
+            </div>
+            <div class="row q-col-gutter-sm items-center no-wrap aggregation-inline-row">
+              <div class="aggregation-inline-row__field">
                 <q-select
                   v-model="timeBucketColumn"
                   :options="timeBucketColumnOptions"
-                  :hint="timeBucketColumnFieldHint"
                   label="Date column"
                   emit-value
                   map-options
@@ -407,9 +446,10 @@
                   filled
                   dark
                   clearable
+                  hide-bottom-space
                 />
               </div>
-              <div class="col-12 col-sm-6">
+              <div class="aggregation-inline-row__field aggregation-inline-row__field--narrow">
                 <q-select
                   v-model="timeBucket"
                   :options="timeBucketOptions"
@@ -419,6 +459,7 @@
                   dense
                   filled
                   dark
+                  hide-bottom-space
                   :disable="!timeBucketColumn"
                 />
               </div>
@@ -440,63 +481,34 @@
         </div>
       </div>
 
-      <PlotlyTablePreview
-        v-if="hasResultTable"
-        class="q-mt-md"
-        title="Aggregated result"
-        :response-data="nodeItem?.response_data"
-        :loading="applying"
-      />
-
-      <div
-        v-if="nodeItem?.response_data?.stats"
-        class="stats-container q-mt-sm"
-      >
-        <q-list
-          dense
-          bordered
-          separator
-          dark
-        >
-          <q-item>
-            <q-item-section>
-              <q-item-label class="text-weight-bold">
-                Result statistics
-              </q-item-label>
-            </q-item-section>
-          </q-item>
-          <q-item>
-            <q-item-section>
-              <q-item-label caption>Rows</q-item-label>
-              <q-item-label>{{ nodeItem.response_data.stats.rows }}</q-item-label>
-            </q-item-section>
-            <q-item-section>
-              <q-item-label caption>Columns</q-item-label>
-              <q-item-label>{{ nodeItem.response_data.stats.columns }}</q-item-label>
-            </q-item-section>
-          </q-item>
-          <q-item v-if="nodeItem.response_data.stats.column_names?.length">
-            <q-item-section>
-              <q-item-label caption>Column names</q-item-label>
-              <q-item-label class="text-caption">
-                {{ nodeItem.response_data.stats.column_names.join(', ') }}
-              </q-item-label>
-            </q-item-section>
-          </q-item>
-        </q-list>
-      </div>
-
-      <div
-        v-if="!hasResultTable && !nodeItem?.response_data?.stats"
-        class="editor-node-placeholder q-mt-md"
-      >
-        <q-icon
-          name="analytics"
-          size="2.5em"
-          class="q-mb-sm"
+      <div class="upstream-preview q-mt-md">
+        <PlotlyTablePreview
+          v-if="hasResultTable"
+          title="Aggregated result"
+          :response-data="nodeItem?.response_data"
+          show-row-toggle
+          v-model:preview-max-rows="previewMaxRows"
+          :toggle-disabled="applying"
+          :loading="applying"
         />
-        <div class="text-body2">
-          Apply aggregation to preview the grouped dataset here.
+        <div
+          v-else
+          class="editor-node-placeholder upstream-preview__empty"
+        >
+          <q-icon
+            name="analytics"
+            size="2.5em"
+            class="q-mb-sm"
+          />
+          <div class="text-body2">
+            Apply aggregation to preview the grouped dataset here.
+          </div>
+        </div>
+        <div
+          v-if="resultStatsSummary"
+          class="upstream-preview__meta text-caption q-mt-xs"
+        >
+          {{ resultStatsSummary }}
         </div>
       </div>
     </template>
@@ -507,41 +519,38 @@
 import { ref, computed, watch } from 'vue';
 import { useQuasar } from 'quasar';
 import { useEditorStore } from 'src/stores/editor-store';
+import { extractErrorMessage } from 'src/utils/editorNodeUtils';
+import { useNodePanelClear } from 'src/composables/useNodePanelClear';
+import { useNodeTablePreviewRows } from 'src/composables/useNodeTablePreviewRows';
 import PlotlyTablePreview from '../PlotlyTable/PlotlyTablePreview.vue';
 import { hasTablePreviewData } from '../PlotlyTable/plotlyTable';
+import {
+  AGGREGATION_OPERATIONS as OPERATIONS,
+  defaultAggregationRule,
+  defaultAggregationState,
+  parseAggregationFormData,
+  buildAggregationFormData,
+  canApplyAggregation,
+  getTimeBucketEligibleColumnNames,
+  getCalculatedColumnNames,
+  getReferencedOffUpstreamColumns,
+  inferAggregatedOutputColumns,
+} from './utils/aggregationPipeline';
 
 defineOptions({ name: 'AggregationNodePanel' });
-
-const OPERATIONS = [
-  { label: 'Sum', value: 'sum' },
-  { label: 'Mean', value: 'mean' },
-  { label: 'Median', value: 'median' },
-  { label: 'Min', value: 'min' },
-  { label: 'Max', value: 'max' },
-  { label: 'Count', value: 'count' },
-  { label: 'N unique', value: 'nunique' },
-  { label: 'Std dev', value: 'std' },
-  { label: 'Variance', value: 'var' },
-  { label: 'First', value: 'first' },
-  { label: 'Last', value: 'last' },
-];
 
 const props = defineProps({
   nodeItemId: Number,
 });
 
+const { previewMaxRows } = useNodeTablePreviewRows();
+
 const $q = useQuasar();
 const editorStore = useEditorStore();
 
-const allowedOps = new Set(OPERATIONS.map((o) => o.value));
-
-function emptyRule() {
-  return { column: null, operation: 'sum', output_column: '' };
-}
-
 const aggregationMode = ref('groupby');
 const groupBy = ref([]);
-const aggregationRules = ref([emptyRule()]);
+const aggregationRules = ref([defaultAggregationRule()]);
 const postAggregationFilter = ref('');
 const sortColumn = ref(null);
 const sortOrder = ref('asc');
@@ -563,7 +572,6 @@ const modeToggleOptions = [
   { label: 'Pivot', value: 'pivot' },
 ];
 
-const operationOptions = OPERATIONS;
 const sortOrderOptions = [
   { label: 'Ascending', value: 'asc' },
   { label: 'Descending', value: 'desc' },
@@ -595,43 +603,26 @@ const availableColumns = computed(
   () => sourceNodeItem.value?.response_data?.stats?.column_names ?? [],
 );
 
-const upstreamStats = computed(() => sourceNodeItem.value?.response_data?.stats ?? null);
+const aggregationState = computed(() => ({
+  aggregationMode: aggregationMode.value,
+  groupBy: groupBy.value,
+  aggregationRules: aggregationRules.value,
+  postAggregationFilter: postAggregationFilter.value,
+  sortColumn: sortColumn.value,
+  sortOrder: sortOrder.value,
+  limitRows: limitRows.value,
+  pivotRows: pivotRows.value,
+  pivotColumns: pivotColumns.value,
+  pivotValues: pivotValues.value,
+  pivotAggfunc: pivotAggfunc.value,
+  customExpressions: customExpressions.value,
+  timeBucketColumn: timeBucketColumn.value,
+  timeBucket: timeBucket.value,
+}));
 
-/**
- * Best-effort map of column name → dtype string from upstream stats (shape varies by backend).
- * Used only to narrow the time-bucket picker; execution still validates coercion.
- */
-function buildDtypeColumnMap(stats) {
-  if (!stats || typeof stats !== 'object') return null;
-  const names = stats.column_names;
-  const raw = stats.dtypes ?? stats.column_dtypes ?? stats.dtype_map;
-  if (raw && typeof raw === 'object' && !Array.isArray(raw)) return raw;
-  if (Array.isArray(raw) && Array.isArray(names) && raw.length === names.length) {
-    const m = {};
-    names.forEach((n, i) => {
-      m[n] = raw[i];
-    });
-    return m;
-  }
-  return null;
-}
-
-function dtypeLooksTemporal(dtypeStr) {
-  if (dtypeStr == null || typeof dtypeStr !== 'string') return false;
-  const s = dtypeStr.toLowerCase();
-  if (s.includes('timedelta')) return false;
-  return s.includes('datetime') || s.includes('datetimetz') || s.includes('timestamp')
-    || /\bdate\b/.test(s);
-}
-
-const timeBucketEligibleNames = computed(() => {
-  const stats = upstreamStats.value;
-  const map = buildDtypeColumnMap(stats);
-  if (!map) return null;
-  const names = stats?.column_names;
-  if (!Array.isArray(names)) return null;
-  return names.filter((n) => dtypeLooksTemporal(map[n]));
-});
+const timeBucketEligibleNames = computed(() => getTimeBucketEligibleColumnNames(
+  sourceNodeItem.value?.response_data?.stats,
+));
 
 const timeBucketColumnOptions = computed(() => {
   const eligible = timeBucketEligibleNames.value;
@@ -644,9 +635,9 @@ const timeBucketColumnOptions = computed(() => {
   if (cur && !seen.has(cur)) {
     let suffix = '(not in preview)';
     if (eligible != null && eligible.length > 0 && !eligible.includes(cur)) {
-      suffix = '(preview dtypes: not date/datetime — backend may reject)';
+      suffix = '(preview types: not date/time — this column may be rejected)';
     } else if (eligible != null && eligible.length === 0) {
-      suffix = '(no date/datetime dtypes in preview — backend may reject)';
+      suffix = '(no date/time types in preview — this column may be rejected)';
     }
     opts.push({ label: `${cur} ${suffix}`, value: cur });
     seen.add(cur);
@@ -654,15 +645,15 @@ const timeBucketColumnOptions = computed(() => {
   return opts;
 });
 
-const timeBucketColumnFieldHint = computed(() => {
+const timeBucketSectionHint = computed(() => {
   const eligible = timeBucketEligibleNames.value;
   if (eligible == null) {
-    return 'Upstream preview has no dtype map: any column is selectable; backend validates date parsing.';
+    return 'Column types were not detected — pick the date column yourself; bad choices are caught when you apply.';
   }
   if (eligible.length === 0) {
-    return 'No date/datetime-like dtypes in upstream stats — clear this or fix upstream before applying.';
+    return 'No date or time columns in the preview. Clear this or fix the source data.';
   }
-  return 'Listed columns are date/datetime-like in upstream stats dtypes.';
+  return '';
 });
 
 const hasUpstreamData = computed(() => availableColumns.value.length > 0);
@@ -675,37 +666,40 @@ const hasResultTable = computed(
   () => hasTablePreviewData(nodeItem.value?.response_data),
 );
 
-const upstreamStatsSummary = computed(() => {
-  const stats = upstreamStats.value;
+function statsSummary(node) {
+  const stats = node?.response_data?.stats;
   if (!stats) return '';
   const parts = [];
   if (stats.rows != null) parts.push(`${stats.rows} rows`);
   if (stats.columns != null) parts.push(`${stats.columns} columns`);
   return parts.join(' · ');
-});
+}
+
+const upstreamStatsSummary = computed(() => statsSummary(sourceNodeItem.value));
+const resultStatsSummary = computed(() => statsSummary(nodeItem.value));
 
 /**
  * Upstream preview columns drive the picker list. Saved or in-progress choices that are not in
  * that preview are still shown (backend remains the strict validator on execute).
  */
-const referencedOffUpstreamColumns = computed(() => {
-  const upstream = new Set(availableColumns.value);
-  const refs = new Set();
-  function add(c) {
-    if (typeof c === 'string' && c.trim() && !upstream.has(c)) refs.add(c.trim());
-  }
-  groupBy.value.forEach(add);
-  pivotRows.value.forEach(add);
-  pivotColumns.value.forEach(add);
-  pivotValues.value.forEach(add);
-  aggregationRules.value.forEach((r) => add(r.column));
-  add(timeBucketColumn.value);
-  return [...refs];
-});
+const calculatedColumnNames = computed(() => getCalculatedColumnNames(aggregationState.value));
+
+const referencedOffUpstreamColumns = computed(() => getReferencedOffUpstreamColumns(
+  aggregationState.value,
+  availableColumns.value,
+));
 
 const columnOptions = computed(() => {
   const opts = availableColumns.value.map((col) => ({ label: col, value: col }));
   const seen = new Set(availableColumns.value);
+
+  calculatedColumnNames.value.forEach((col) => {
+    if (!seen.has(col)) {
+      opts.push({ label: `${col} (calculated)`, value: col });
+      seen.add(col);
+    }
+  });
+
   referencedOffUpstreamColumns.value.forEach((col) => {
     if (!seen.has(col)) {
       opts.push({ label: `${col} (not in preview)`, value: col });
@@ -715,75 +709,56 @@ const columnOptions = computed(() => {
   return opts;
 });
 
-const inferredAggregationResultColumns = computed(() => {
-  if (aggregationMode.value === 'pivot') {
-    const rows = pivotRows.value
-      .filter((c) => typeof c === 'string' && c.trim())
-      .map((c) => c.trim());
-    const aggf = pivotAggfunc.value || 'sum';
-    const fromValues = pivotValues.value
-      .filter((v) => typeof v === 'string' && v.trim())
-      .map((v) => `${v.trim()}_${aggf}`);
-    return [...new Set([...rows, ...fromValues])];
-  }
-  const out = [];
-  groupBy.value.forEach((c) => {
-    if (typeof c === 'string' && c.trim()) out.push(c.trim());
-  });
-  aggregationRules.value.forEach((r) => {
-    if (!r.column || !allowedOps.has(r.operation)) return;
-    const custom = r.output_column != null && String(r.output_column).trim();
-    out.push(custom || `${r.column}_${r.operation}`);
-  });
-  return [...new Set(out)];
-});
+const inferredAggregatedOutputColumns = computed(() => inferAggregatedOutputColumns(
+  aggregationState.value,
+));
 
 const sortColumnOptions = computed(() => {
+  const opts = [];
+  const seen = new Set();
   const resultCols = nodeItem.value?.response_data?.stats?.column_names;
-  const fromExecution = Array.isArray(resultCols) && resultCols.length > 0;
-  const names = fromExecution
-    ? [...resultCols]
-    : [...inferredAggregationResultColumns.value];
-  if (names.length === 0) {
-    return columnOptions.value;
+  const hasExecuted = Array.isArray(resultCols) && resultCols.length > 0;
+
+  function add(col, label) {
+    const key = typeof col === 'string' ? col.trim() : '';
+    if (!key || seen.has(key)) return;
+    seen.add(key);
+    opts.push({ label: label || key, value: key });
   }
-  const seen = new Set(names);
-  const labelSuffix = fromExecution ? '' : ' (expected)';
-  const opts = names.map((c) => ({ label: labelSuffix ? `${c}${labelSuffix}` : c, value: c }));
+
+  if (hasExecuted) {
+    resultCols.forEach((col) => add(col, col));
+  }
+
+  inferredAggregatedOutputColumns.value.forEach((col) => {
+    add(col, hasExecuted ? col : `${col} (aggregated)`);
+  });
+
+  calculatedColumnNames.value.forEach((col) => {
+    add(col, `${col} (calculated)`);
+  });
+
+  availableColumns.value.forEach((col) => {
+    add(col, col);
+  });
+
   const cur = typeof sortColumn.value === 'string' ? sortColumn.value.trim() : '';
-  if (cur && !seen.has(cur)) {
-    opts.push({ label: `${cur} (not in list)`, value: cur });
-  }
-  return opts;
+  if (cur) add(cur, `${cur} (saved)`);
+
+  return opts.length ? opts : columnOptions.value;
 });
 
-const sortColumnOptionsHint = computed(() => {
+const sortSectionHint = computed(() => {
   const resultCols = nodeItem.value?.response_data?.stats?.column_names;
-  if (Array.isArray(resultCols) && resultCols.length > 0) return undefined;
-  if (inferredAggregationResultColumns.value.length > 0) {
-    return 'Predicted from current rules; run the node for exact names (pivot layouts vary).';
+  if (Array.isArray(resultCols) && resultCols.length > 0) return '';
+  if (inferredAggregatedOutputColumns.value.length > 0) {
+    return 'Aggregated names are predicted from your rules; run Apply for the exact list.';
   }
-  return 'Run this node to list result columns, or pick an upstream column for now.';
+  return '';
 });
-
-function normalizeOperation(op) {
-  if (!op || typeof op !== 'string') return 'sum';
-  return allowedOps.has(op) ? op : 'sum';
-}
-
-function cloneRules(rules) {
-  if (!Array.isArray(rules) || rules.length === 0) {
-    return [emptyRule()];
-  }
-  return rules.map((r) => ({
-    column: typeof r.column === 'string' && r.column ? r.column : null,
-    operation: normalizeOperation(r.operation),
-    output_column: r.output_column != null && r.output_column !== '' ? String(r.output_column) : '',
-  }));
-}
 
 function addRule() {
-  aggregationRules.value.push(emptyRule());
+  aggregationRules.value.push(defaultAggregationRule());
 }
 
 function removeRule(idx) {
@@ -799,214 +774,71 @@ function removeExpression(idx) {
   customExpressions.value.splice(idx, 1);
 }
 
-const canApply = computed(() => {
-  if (aggregationMode.value === 'pivot') {
-    return pivotRows.value.length > 0
-      && pivotValues.value.length > 0
-      && Boolean(pivotAggfunc.value);
-  }
-  if (groupBy.value.length === 0) return false;
-  return aggregationRules.value.some(
-    (r) => r.column && allowedOps.has(r.operation),
-  );
-});
+const canApply = computed(() => canApplyAggregation(aggregationState.value));
 
-/** Backend reads `pivot_mode` / `pivotMode` only; not `aggregation_mode`. */
-function pivotModeFromFormData(fd) {
-  if (!fd || typeof fd !== 'object') return false;
-  const raw = fd.pivot_mode ?? fd.pivotMode;
-  if (raw === true || raw === 1 || raw === '1' || raw === 'true') return true;
-  if (raw === false || raw === 0 || raw === '0' || raw === 'false') return false;
-  return fd.aggregation_mode === 'pivot';
-}
-
-function loadFromFormData(fd) {
-  if (!fd || typeof fd !== 'object') {
-    aggregationMode.value = 'groupby';
-    groupBy.value = [];
-    aggregationRules.value = [emptyRule()];
-    postAggregationFilter.value = '';
-    sortColumn.value = null;
-    sortOrder.value = 'asc';
-    limitRows.value = null;
-    pivotRows.value = [];
-    pivotColumns.value = [];
-    pivotValues.value = [];
-    pivotAggfunc.value = 'sum';
-    customExpressions.value = [];
-    timeBucketColumn.value = null;
-    timeBucket.value = 'day';
-    return;
-  }
-  aggregationMode.value = pivotModeFromFormData(fd) ? 'pivot' : 'groupby';
-  if (Array.isArray(fd.group_by)) {
-    groupBy.value = fd.group_by.filter((c) => typeof c === 'string' && c.trim());
-  } else {
-    groupBy.value = [];
-  }
-  if (Array.isArray(fd.aggregation_rules)) {
-    aggregationRules.value = cloneRules(fd.aggregation_rules);
-  } else {
-    aggregationRules.value = [emptyRule()];
-  }
-  postAggregationFilter.value = fd.post_aggregation_filter != null ? String(fd.post_aggregation_filter) : '';
-  sortColumn.value = fd.sort_column && typeof fd.sort_column === 'string' ? fd.sort_column : null;
-  sortOrder.value = fd.sort_descending ? 'desc' : 'asc';
-  if (fd.limit_rows != null && fd.limit_rows !== '') {
-    const n = Number(fd.limit_rows);
-    limitRows.value = Number.isFinite(n) && n > 0 ? n : null;
-  } else {
-    limitRows.value = null;
-  }
-  if (Array.isArray(fd.pivot_rows)) {
-    pivotRows.value = fd.pivot_rows.filter((c) => typeof c === 'string' && c.trim());
-  } else {
-    pivotRows.value = [];
-  }
-  if (Array.isArray(fd.pivot_columns)) {
-    pivotColumns.value = fd.pivot_columns.filter((c) => typeof c === 'string' && c.trim());
-  } else {
-    pivotColumns.value = [];
-  }
-  if (Array.isArray(fd.pivot_values)) {
-    pivotValues.value = fd.pivot_values.filter((c) => typeof c === 'string' && c.trim());
-  } else {
-    pivotValues.value = [];
-  }
-  if (fd.pivot_aggfunc) {
-    pivotAggfunc.value = normalizeOperation(fd.pivot_aggfunc);
-  } else {
-    pivotAggfunc.value = 'sum';
-  }
-  if (Array.isArray(fd.custom_expressions)) {
-    customExpressions.value = fd.custom_expressions
-      .filter((e) => e && typeof e === 'object')
-      .map((e) => ({
-        output_column: e.output_column != null ? String(e.output_column) : '',
-        expression: e.expression != null ? String(e.expression) : '',
-      }));
-  } else {
-    customExpressions.value = [];
-  }
-  const rawCol = fd.time_bucket_column && typeof fd.time_bucket_column === 'string'
-    ? fd.time_bucket_column.trim()
-    : '';
-  const tb = fd.time_bucket;
-  const periodOk = tb === 'week' || tb === 'month' || tb === 'day';
-  if (rawCol) {
-    timeBucketColumn.value = rawCol;
-    timeBucket.value = periodOk ? tb : 'day';
-  } else {
-    timeBucketColumn.value = null;
-    timeBucket.value = 'day';
-  }
-}
-
-/** Never send time_bucket without a non-empty column (matches backend guard). */
-function resolvedTimeBucketPayload() {
-  const col = typeof timeBucketColumn.value === 'string' && timeBucketColumn.value.trim()
-    ? timeBucketColumn.value.trim()
-    : null;
-  if (!col) return { time_bucket_column: null, time_bucket: null };
-  const p = timeBucket.value;
-  const period = p === 'week' || p === 'month' || p === 'day' ? p : 'day';
-  return { time_bucket_column: col, time_bucket: period };
+function applyAggregationState(state) {
+  aggregationMode.value = state.aggregationMode;
+  groupBy.value = [...state.groupBy];
+  aggregationRules.value = state.aggregationRules.map((r) => ({ ...r }));
+  postAggregationFilter.value = state.postAggregationFilter;
+  sortColumn.value = state.sortColumn;
+  sortOrder.value = state.sortOrder;
+  limitRows.value = state.limitRows;
+  pivotRows.value = [...state.pivotRows];
+  pivotColumns.value = [...state.pivotColumns];
+  pivotValues.value = [...state.pivotValues];
+  pivotAggfunc.value = state.pivotAggfunc;
+  customExpressions.value = state.customExpressions.map((e) => ({ ...e }));
+  timeBucketColumn.value = state.timeBucketColumn;
+  timeBucket.value = state.timeBucket;
+  advancedOpen.value = state.advancedOpen;
 }
 
 watch(
   () => nodeItem.value?.formData,
   (fd) => {
-    loadFromFormData(fd);
+    applyAggregationState(parseAggregationFormData(fd));
   },
   { immediate: true },
 );
 
 function buildFormPayload() {
-  const rules = aggregationRules.value
-    .filter((r) => r.column && allowedOps.has(r.operation))
-    .map((r) => ({
-      column: r.column,
-      operation: r.operation,
-      ...(r.output_column && String(r.output_column).trim()
-        ? { output_column: String(r.output_column).trim() }
-        : {}),
-    }));
-
-  const expressions = customExpressions.value
-    .filter((e) => e.output_column?.trim() && e.expression?.trim())
-    .map((e) => ({
-      output_column: e.output_column.trim(),
-      expression: e.expression.trim(),
-    }));
-
-  const payload = {
-    node_item_id: nodeItem.value.id,
-    pivot_mode: aggregationMode.value === 'pivot',
-    post_aggregation_filter: postAggregationFilter.value?.trim() || '',
-    sort_column: sortColumn.value || null,
-    sort_descending: sortOrder.value === 'desc',
-    limit_rows: limitRows.value != null && limitRows.value !== '' && Number(limitRows.value) > 0
-      ? Math.floor(Number(limitRows.value))
-      : null,
-    custom_expressions: expressions,
-    ...resolvedTimeBucketPayload(),
-  };
-
-  if (aggregationMode.value === 'pivot') {
-    payload.pivot_rows = [...pivotRows.value];
-    payload.pivot_columns = [...pivotColumns.value];
-    payload.pivot_values = [...pivotValues.value];
-    payload.pivot_aggfunc = pivotAggfunc.value;
-    payload.group_by = [];
-    payload.aggregation_rules = [];
-  } else {
-    payload.group_by = [...groupBy.value];
-    payload.aggregation_rules = rules;
-    payload.pivot_rows = [];
-    payload.pivot_columns = [];
-    payload.pivot_values = [];
-    payload.pivot_aggfunc = null;
-  }
-
-  return payload;
+  return buildAggregationFormData(aggregationState.value, nodeItem.value.id);
 }
 
 async function handleApply() {
-  if (!canApply.value) {
-    if (aggregationMode.value === 'groupby') {
-      $q.notify({
-        type: 'warning',
-        message: 'Choose at least one group-by column and one complete aggregation rule.',
-      });
-    } else {
-      $q.notify({
-        type: 'warning',
-        message: 'Pivot mode needs at least one row key and one value column.',
-      });
-    }
-    return;
-  }
-
   applying.value = true;
   try {
     nodeItem.value.formData = buildFormPayload();
     await editorStore.editNodeItemFormData(nodeItem.value);
-    $q.notify({ type: 'positive', message: 'Aggregation saved successfully' });
-  } catch (error) {
-    $q.notify({ type: 'negative', message: 'Failed to save aggregation' });
+    $q.notify({ type: 'positive', message: 'Aggregation applied successfully' });
+  } catch (err) {
+    const detail = extractErrorMessage(err);
+    $q.notify({
+      type: 'negative',
+      message: detail ? `Failed: ${detail}` : 'Failed to apply aggregation',
+      timeout: detail && detail.length > 80 ? 8000 : 4000,
+    });
   } finally {
     applying.value = false;
   }
 }
+
+const { clearConfiguration } = useNodePanelClear({
+  nodeItem,
+  $q,
+  resetLocalState: () => {
+    applyAggregationState(defaultAggregationState());
+  },
+  buildFormPayload: () => buildFormPayload(),
+  isBusy: applying,
+});
+
+defineExpose({ clearConfiguration });
 </script>
 
 <style scoped lang="scss">
 @import '../../../css/node-panel-shared.scss';
-
-.upstream-preview__heading {
-  color: var(--enp-text, #e2e8f0);
-  opacity: 0.95;
-}
 
 .upstream-preview__meta {
   color: var(--enp-text-muted, rgba(203, 213, 225, 0.72));
@@ -1017,9 +849,49 @@ async function handleApply() {
   padding: 16px 12px;
 }
 
-.aggregation-rules-list :deep(.q-item) {
-  padding-top: 10px;
-  padding-bottom: 10px;
+.aggregation-rule {
+  margin-bottom: 8px;
+}
+
+.aggregation-rule__row {
+  flex-wrap: nowrap;
+}
+
+.aggregation-rule__field {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.aggregation-rule__field--op {
+  flex: 0 1 140px;
+  max-width: 160px;
+}
+
+.aggregation-rule__field--name {
+  flex: 0 1 180px;
+  max-width: 200px;
+}
+
+.aggregation-rule__actions {
+  flex: 0 0 auto;
+}
+
+.aggregation-inline-row {
+  flex-wrap: nowrap;
+}
+
+.aggregation-post__hint {
+  color: var(--enp-text-muted, rgba(203, 213, 225, 0.72));
+}
+
+.aggregation-inline-row__field {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.aggregation-inline-row__field--narrow {
+  flex: 0 1 140px;
+  max-width: 160px;
 }
 
 .aggregation-mode-toggle {
@@ -1028,5 +900,21 @@ async function handleApply() {
 
 .aggregation-advanced-header {
   padding-left: 4px;
+}
+
+@media (max-width: 599px) {
+  .aggregation-rule__row,
+  .aggregation-inline-row {
+    flex-wrap: wrap;
+  }
+
+  .aggregation-rule__field,
+  .aggregation-rule__field--op,
+  .aggregation-rule__field--name,
+  .aggregation-inline-row__field,
+  .aggregation-inline-row__field--narrow {
+    flex: 1 1 100%;
+    max-width: none;
+  }
 }
 </style>

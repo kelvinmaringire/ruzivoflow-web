@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia';
 import { api } from '../boot/axios.js';
 import { useAuthStore } from './auth-store.js';
+import { usePricingStore } from './pricing-store.js';
 
 /** Backend FK as `user`, `user_id`, or nested `{ id }`. */
 function workflowOwnerUserId(workflow) {
@@ -10,6 +11,29 @@ function workflowOwnerUserId(workflow) {
   if (u == null) return undefined;
   if (typeof u === 'object') return u.id ?? u.pk;
   return u;
+}
+
+function indexById(items, id) {
+  return items.findIndex((item) => item?.id === id);
+}
+
+function chunkArray(array, chunkSize) {
+  const chunked = [];
+  for (let i = 0; i < array.length; i += chunkSize) {
+    chunked.push(array.slice(i, i + chunkSize));
+  }
+  return chunked;
+}
+
+function withPlanDisabledFlag(node, disabledHtmlIds) {
+  const htmlId = String(node?.html_id || '').toLowerCase();
+  if (!htmlId || !disabledHtmlIds?.size) {
+    return { ...node, disabled: false };
+  }
+  return {
+    ...node,
+    disabled: disabledHtmlIds.has(htmlId),
+  };
 }
 
 export const useEditorStore = defineStore('editor', {
@@ -22,34 +46,28 @@ export const useEditorStore = defineStore('editor', {
   }),
 
   getters: {
-    node_cats(state) {
-      return state.node_categories.map((cat) => ({
-        ...cat, // Spread the original category properties
-        chunk_nodes: state.nodes.filter((node) => node.category === cat.id),
-      }));
-    },
     node_categories_chunk(state) {
-      // Helper function to chunk the array
-      const chunkArray = (array, chunkSize) => {
-        const chunked = [];
-        for (let i = 0; i < array.length; i += chunkSize) {
-          chunked.push(array.slice(i, i + chunkSize));
-        }
-        return chunked;
-      };
-
+      const pricing = usePricingStore();
+      const useClientGates = Boolean(pricing.featureGates);
+      const disabledHtmlIds = new Set(
+        (pricing.disabledNodeHtmlIds || []).map((id) => String(id).toLowerCase()),
+      );
       return state.node_categories.map((cat) => ({
-        ...cat, // Spread the original category properties
+        ...cat,
         chunk_nodes: chunkArray(
-          state.nodes.filter((node) => node.category === cat.id),
-          4, // Chunk size of 4
+          state.nodes
+            .filter((node) => node.category === cat.id && node.show === true)
+            .map((node) => (
+              useClientGates
+                ? withPlanDisabledFlag(node, disabledHtmlIds)
+                : node
+            )),
+          4,
         ),
       }));
     },
     workflow_node_items(state) {
-      const { workflows } = state;
-      const { connections } = state;
-      const nodeItems = state.node_items;
+      const { workflows, connections, node_items: nodeItems } = state;
 
       workflows.forEach((workflow) => {
         workflow.node_items = nodeItems.filter((nod) => nod.workflow === workflow.id);
@@ -57,7 +75,6 @@ export const useEditorStore = defineStore('editor', {
       });
       return workflows;
     },
-
   },
 
   actions: {
@@ -89,37 +106,29 @@ export const useEditorStore = defineStore('editor', {
     },
     async editNodeItemFormData(nodeItem) {
       const response = await api.put(`node_editor/node_item/form_data/${nodeItem.id}/`, nodeItem);
-      const editedNodeItem = this.node_items.find((nd) => nd.id === nodeItem.id);
-      const index = this.node_items.indexOf(editedNodeItem);
-      this.node_items[index] = response.data;
+      const index = indexById(this.node_items, nodeItem.id);
+      if (index >= 0) {
+        this.node_items[index] = response.data;
+      }
+      console.log(response.data);
       return response.data;
     },
     async fetchNodeItem(nodeItemId) {
       const response = await api.get(`node_editor/node_item/${nodeItemId}/`);
-      const index = this.node_items.findIndex((nd) => nd.id === nodeItemId);
+      const index = indexById(this.node_items, nodeItemId);
       if (index >= 0) {
         this.node_items[index] = response.data;
       }
       return response.data;
     },
-    /** Save formData, execute the node on the server, and refresh response_data in the store. */
-    async runNodeItem(nodeItem) {
-      await api.put(`node_editor/node_item/form_data/${nodeItem.id}/`, nodeItem);
-      return this.fetchNodeItem(nodeItem.id);
-    },
     addNodeItem(nodeItem) {
       this.node_items.push(nodeItem);
     },
     editNodeItem(nodeItem) {
-      const editedNodeItem = this.node_items.find((nd) => nd.id === nodeItem.id);
-      const index = this.node_items.indexOf(editedNodeItem);
-      this.node_items[index] = nodeItem;
-    },
-    async patchNodeItem(nodeItem, nodeObject) {
-      const response = await api.patch(`node_editor/node_item/${nodeItem.id}/`, nodeObject);
-      const editedNodeItem = this.node_items.find((nd) => nd.id === nodeItem.id);
-      const index = this.node_items.indexOf(editedNodeItem);
-      this.node_items[index] = response.data;
+      const index = indexById(this.node_items, nodeItem.id);
+      if (index >= 0) {
+        this.node_items[index] = nodeItem;
+      }
     },
     async renameNodeItem(nodeItem, newName) {
       const name = String(newName ?? '').trim().slice(0, 15);
@@ -127,8 +136,7 @@ export const useEditorStore = defineStore('editor', {
         `node_editor/node_item/${nodeItem.id}/`,
         { ...nodeItem, name },
       );
-      const editedNodeItem = this.node_items.find((nd) => nd.id === nodeItem.id);
-      const index = this.node_items.indexOf(editedNodeItem);
+      const index = indexById(this.node_items, nodeItem.id);
       if (index >= 0) {
         this.node_items[index] = response.data;
       }
@@ -136,9 +144,10 @@ export const useEditorStore = defineStore('editor', {
     },
     async deleteNodeItem(nodeItem) {
       await api.delete(`node_editor/node_item/${nodeItem.id}/`);
-      const deletedNodeItem = this.node_items.find((nd) => nd.id === nodeItem.id);
-      const index = this.node_items.indexOf(deletedNodeItem);
-      this.node_items.splice(index, 1);
+      const index = indexById(this.node_items, nodeItem.id);
+      if (index >= 0) {
+        this.node_items.splice(index, 1);
+      }
     },
     async fetchConnections() {
       const response = await api.get('node_editor/connection/');
@@ -148,26 +157,145 @@ export const useEditorStore = defineStore('editor', {
       this.connections.push(conn);
     },
     deleteConnection(conn) {
-      const deletedConnection = this.connections.find((con) => con.id === conn.id);
-      const index = this.connections.indexOf(deletedConnection);
-      this.connections.splice(index, 1);
+      const index = indexById(this.connections, conn.id);
+      if (index >= 0) {
+        this.connections.splice(index, 1);
+      }
     },
     async createWorkflow(workflow) {
       const response = await api.post('node_editor/', workflow);
       this.workflows.unshift(response.data);
+      return response.data;
     },
     async editWorkflow(workflow) {
       const response = await api.put(`node_editor/${workflow.id}/`, workflow);
-      const editedWorkflow = this.workflows.find((wf) => wf.id === workflow.id);
-      const index = this.workflows.indexOf(editedWorkflow);
-      this.workflows[index] = response.data;
+      const index = indexById(this.workflows, workflow.id);
+      if (index >= 0) {
+        this.workflows[index] = response.data;
+      }
     },
     async deleteWorkflow(workflow) {
       await api.delete(`node_editor/${workflow.id}/`);
-      const deletedWorkflow = this.workflows.find((wf) => wf.id === workflow.id);
-      const index = this.workflows.indexOf(deletedWorkflow);
-      this.workflows.splice(index, 1);
+      const index = indexById(this.workflows, workflow.id);
+      if (index >= 0) {
+        this.workflows.splice(index, 1);
+      }
     },
+    async deleteWorkflows(ids) {
+      const idList = (ids || []).map((id) => Number(id)).filter((id) => !Number.isNaN(id));
+      if (!idList.length) return { deleted: [] };
 
+      const response = await api.post('node_editor/bulk_delete/', { ids: idList });
+      const deleted = response.data?.deleted || idList;
+      const deletedSet = new Set(deleted.map((id) => Number(id)));
+      this.workflows = this.workflows.filter((wf) => !deletedSet.has(Number(wf.id)));
+      return response.data;
+    },
+    async saveWorkflowCode(workflowId, formData) {
+      const access = useAuthStore().token?.access;
+      if (!access) {
+        throw new Error('You must be logged in to export workflow code.');
+      }
+      const response = await api.post(
+        `node_editor/${workflowId}/save_code/`,
+        formData,
+        { headers: { Authorization: `Bearer ${access}` } },
+      );
+      const { data } = response;
+      await this.syncSaveCodeNodeItem(data?.node_item_id);
+      return data;
+    },
+    async fetchWorkflowSaveCode(workflowId) {
+      const access = useAuthStore().token?.access;
+      if (!access) {
+        throw new Error('You must be logged in to load workflow code.');
+      }
+      const response = await api.get(
+        `node_editor/${workflowId}/save_code/`,
+        { headers: { Authorization: `Bearer ${access}` } },
+      );
+      const { data } = response;
+      await this.syncSaveCodeNodeItem(data?.node_item_id);
+      return data;
+    },
+    async deleteWorkflowSaveCode(workflowId) {
+      const access = useAuthStore().token?.access;
+      if (!access) {
+        throw new Error('You must be logged in to delete workflow code.');
+      }
+      const response = await api.delete(
+        `node_editor/${workflowId}/save_code/`,
+        { headers: { Authorization: `Bearer ${access}` } },
+      );
+      const { data } = response;
+      await this.syncSaveCodeNodeItem(data?.node_item_id);
+      return data;
+    },
+    async syncSaveCodeNodeItem(nodeItemId) {
+      const id = Number(nodeItemId);
+      if (!id || Number.isNaN(id)) return;
+      try {
+        const data = await this.fetchNodeItem(id);
+        const index = indexById(this.node_items, id);
+        if (index < 0 && data) {
+          this.node_items.push(data);
+        }
+      } catch {
+        // Hidden node may not be available yet; ignore refresh failures.
+      }
+    },
+    async saveWorkflowScheduler(workflowId, formData) {
+      const access = useAuthStore().token?.access;
+      if (!access) {
+        throw new Error('You must be logged in to save a workflow schedule.');
+      }
+      const response = await api.post(
+        `node_editor/${workflowId}/scheduler/`,
+        formData,
+        { headers: { Authorization: `Bearer ${access}` } },
+      );
+      const { data } = response;
+      await this.syncSchedulerNodeItem(data?.node_item_id);
+      return data;
+    },
+    async fetchWorkflowScheduler(workflowId) {
+      const access = useAuthStore().token?.access;
+      if (!access) {
+        throw new Error('You must be logged in to load a workflow schedule.');
+      }
+      const response = await api.get(
+        `node_editor/${workflowId}/scheduler/`,
+        { headers: { Authorization: `Bearer ${access}` } },
+      );
+      const { data } = response;
+      await this.syncSchedulerNodeItem(data?.node_item_id);
+      return data;
+    },
+    async deleteWorkflowScheduler(workflowId) {
+      const access = useAuthStore().token?.access;
+      if (!access) {
+        throw new Error('You must be logged in to delete a workflow schedule.');
+      }
+      const response = await api.delete(
+        `node_editor/${workflowId}/scheduler/`,
+        { headers: { Authorization: `Bearer ${access}` } },
+      );
+      const { data } = response;
+      await this.syncSchedulerNodeItem(data?.node_item_id);
+      return data;
+    },
+    async syncSchedulerNodeItem(nodeItemId) {
+      const id = Number(nodeItemId);
+      if (!id || Number.isNaN(id)) return;
+      try {
+        const data = await this.fetchNodeItem(id);
+        const index = indexById(this.node_items, id);
+        if (index < 0 && data) {
+          this.node_items.push(data);
+        }
+      } catch {
+        // Hidden node may not be available yet; ignore refresh failures.
+      }
+    },
   },
 });

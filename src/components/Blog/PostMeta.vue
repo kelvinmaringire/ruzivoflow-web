@@ -13,15 +13,13 @@
       </div>
 
       <div v-if="category" class="col-auto">
-        <q-chip
-          :icon="categoryIcon"
-          :label="category.name"
-          size="sm"
-          color="secondary"
-          text-color="white"
-          clickable
+        <router-link
+          class="post-meta__cat"
           :to="{ name: 'blog-category', params: { slug: category.slug } }"
-        />
+        >
+          <q-icon :name="categoryIcon" size="14px" />
+          {{ category.name }}
+        </router-link>
       </div>
 
       <div v-if="publishedAt || createdAt || updatedAt" class="col-auto text-caption text-grey-7">
@@ -109,5 +107,29 @@ const formattedUpdatedDate = computed(() => formatDate(props.updatedAt));
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
+}
+
+.post-meta__cat {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(38, 166, 154, 0.18);
+  border: 1px solid rgba(38, 166, 154, 0.45);
+  color: rgba(255, 255, 255, 0.9);
+  text-decoration: none;
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+
+.post-meta__cat:hover {
+  border-color: rgba(38, 166, 154, 0.8);
+  background: rgba(38, 166, 154, 0.28);
+}
+
+.post-meta__cat:focus-visible {
+  outline: 2px solid rgba(255, 152, 0, 0.9);
+  outline-offset: 2px;
 }
 </style>

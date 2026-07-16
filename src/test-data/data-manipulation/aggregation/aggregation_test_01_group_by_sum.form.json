@@ -1,0 +1,23 @@
+{
+  "description": "Group-by mode: total quantity ordered per region.",
+  "node_item_id": 6,
+  "pivot_mode": false,
+  "group_by": ["region"],
+  "aggregation_rules": [
+    { "column": "quantity", "operation": "sum", "output_column": "total_quantity" }
+  ],
+  "sort_column": "total_quantity",
+  "sort_descending": true,
+  "input_data": {
+    "stats": { "rows": 13, "columns": 9, "column_names": ["order_id", "customer_name", "region", "category", "product", "quantity", "unit_price", "order_date", "status"] }
+  },
+  "expected": {
+    "stats": { "rows": 4, "columns": 2 },
+    "rows_preview": [
+      { "region": "South", "total_quantity": 13 },
+      { "region": "North", "total_quantity": 12 },
+      { "region": "East", "total_quantity": 10 },
+      { "region": "West", "total_quantity": 4 }
+    ]
+  }
+}

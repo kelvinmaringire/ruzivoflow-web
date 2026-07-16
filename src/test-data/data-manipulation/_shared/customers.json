@@ -1,0 +1,10 @@
+[
+  { "customer_name": "Aiko Tanaka", "email": "aiko.tanaka@example.com", "region": "East", "signup_date": "2025-03-11", "tier": "gold" },
+  { "customer_name": "Liam Carter", "email": "liam.carter@example.com", "region": "West", "signup_date": "2025-05-02", "tier": "silver" },
+  { "customer_name": "Priya Nair", "email": "priya.nair@example.com", "region": "East", "signup_date": "2025-01-20", "tier": "gold" },
+  { "customer_name": "Marcus Diallo", "email": "marcus.diallo@example.com", "region": "South", "signup_date": "2025-07-09", "tier": "bronze" },
+  { "customer_name": "Elena Petrova", "email": "elena.petrova@example.com", "region": "North", "signup_date": "2025-02-14", "tier": "silver" },
+  { "customer_name": "Sofia Reyes", "email": "sofia.reyes@example.com", "region": "West", "signup_date": "2025-09-30", "tier": "bronze" },
+  { "customer_name": "Noah Kim", "email": "noah.kim@example.com", "region": "South", "signup_date": "2025-04-18", "tier": "gold" },
+  { "customer_name": "Zara Ahmed", "email": "zara.ahmed@example.com", "region": "North", "signup_date": "2025-11-01", "tier": "silver" }
+]

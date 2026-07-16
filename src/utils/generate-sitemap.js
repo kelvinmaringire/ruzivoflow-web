@@ -7,7 +7,8 @@ const baseUrl = process.env.SITE_URL || 'https://ruzivoflow.com'
 const staticRoutes = [
   '/',
   '/blog',
-  '/blog/knowledgebase',
+  '/documentation',
+  '/pricing',
   '/auth/login',
   '/auth/register',
   '/privacy-policy',

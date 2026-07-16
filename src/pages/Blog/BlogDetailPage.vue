@@ -43,7 +43,6 @@
               loading="lazy"
               decoding="async"
             />
-            <div class="post-hero__scrim" />
           </div>
 
           <div class="post-hero__body">
@@ -183,6 +182,7 @@ onMounted(() => {
 
 .post-hero__media {
   position: relative;
+  width: 100%;
 }
 
 .post-hero__img {
@@ -190,17 +190,8 @@ onMounted(() => {
   width: 100%;
   max-width: 100%;
   height: auto;
-}
-
-.post-hero__scrim {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    180deg,
-    rgba(11, 15, 23, 0.15),
-    rgba(11, 15, 23, 0.85) 70%,
-    rgba(11, 15, 23, 0.98)
-  );
+  object-fit: contain;
+  vertical-align: top;
 }
 
 .post-hero__body {

@@ -10,8 +10,8 @@
         class="q-mb-md"
       />
       <div class="text-body1">
-        Connect this node to a tabular upstream node (Read CSV, Read Excel, Schema Editor, Filter,
-        Cleaning, or similar) so column names are available for target and feature select.
+        Connect this node to a table from an earlier step (Read CSV, Read Excel, Schema Editor,
+        Filter, Cleaning, or Split Data) so column names are available for schema configuration.
       </div>
     </div>
 
@@ -21,6 +21,8 @@
           v-if="hasUpstreamTable"
           title="Source table"
           :response-data="sourceNodeItem?.response_data"
+          show-row-toggle
+          v-model:preview-max-rows="previewMaxRows"
         />
         <div
           v-else
@@ -32,7 +34,7 @@
             class="q-mb-sm"
           />
           <div class="text-body2">
-            Run the upstream node to load its preview here.
+            Run the connected input node to show a table preview here.
           </div>
         </div>
         <div
@@ -43,23 +45,18 @@
         </div>
       </div>
 
-      <q-banner
-        dense
-        rounded
-        class="feature-select-banner q-mb-md"
-      >
-        <template #avatar>
-          <q-icon
-            name="tune"
-            color="primary"
-          />
-        </template>
-        <div class="text-body2">
-          Score candidate predictors with scikit-learn and output a modeling-ready parquet:
-          passthrough columns, target, and selected features. Downstream ML nodes can read
-          <code>response_data.ml_config</code>.
-        </div>
-      </q-banner>
+      <div class="editor-node-intro q-mb-md">
+        <q-icon
+          name="tune"
+          color="primary"
+          class="editor-node-intro__icon"
+        />
+        <p class="text-body2 editor-node-intro__text q-mb-none">
+          Define the modeling schema: target, task type, feature columns (including categoricals),
+          ID passthrough, and ignored columns. This node does not transform data — run Preprocess
+          downstream for encoding, scaling, and optional statistical feature selection.
+        </p>
+      </div>
 
       <div class="column q-gutter-md q-mb-md">
         <div class="row q-col-gutter-sm">
@@ -73,7 +70,7 @@
               dense
               filled
               dark
-              hint="Required to run selection."
+              hint="Required to save the schema."
             >
               <template #prepend>
                 <q-icon name="flag" />
@@ -83,7 +80,7 @@
           <div class="col-12 col-sm-6">
             <q-select
               v-model="taskType"
-              :options="taskTypeOptions"
+              :options="TASK_TYPE_OPTIONS"
               label="Task type"
               emit-value
               map-options
@@ -111,7 +108,7 @@
               filled
               dark
               clearable
-              hint="Kept in output, not scored."
+              hint="Passthrough — kept in output, not used as a feature."
             >
               <template #prepend>
                 <q-icon name="badge" />
@@ -120,9 +117,9 @@
           </div>
           <div class="col-12 col-sm-6">
             <q-select
-              v-model="excludeColumns"
+              :model-value="excludeColumns"
               :options="excludeColumnOptions"
-              label="Exclude columns (optional)"
+              label="Ignored columns (optional)"
               multiple
               use-chips
               emit-value
@@ -131,7 +128,8 @@
               filled
               dark
               clearable
-              hint="Passthrough only — not used as features."
+              hint="Dropped from features — not imputed or encoded."
+              @update:model-value="excludeColumns = normalizeMultiSelect($event)"
             >
               <template #prepend>
                 <q-icon name="block" />
@@ -141,7 +139,7 @@
         </div>
 
         <q-select
-          v-model="featureColumns"
+          :model-value="featureColumns"
           :options="featureColumnOptions"
           label="Feature columns (optional)"
           multiple
@@ -152,117 +150,18 @@
           filled
           dark
           clearable
-          hint="Leave empty to use all numeric columns except target and passthrough."
+          hint="Leave empty for all columns except target, ID, and ignored. Strings allowed."
+          @update:model-value="featureColumns = normalizeMultiSelect($event)"
         >
           <template #prepend>
             <q-icon name="view_column" />
           </template>
         </q-select>
 
-        <q-select
-          v-model="method"
-          :options="methodOptions"
-          label="Selection method"
-          emit-value
-          map-options
-          dense
-          filled
-          dark
-        >
-          <template #prepend>
-            <q-icon name="filter_alt" />
-          </template>
-        </q-select>
-
-        <div
-          v-if="method === 'select_k_best'"
-          class="row q-col-gutter-sm"
-        >
-          <div class="col-12 col-sm-4">
-            <q-input
-              v-model.number="k"
-              type="number"
-              label="k (top features)"
-              dense
-              filled
-              dark
-              :min="1"
-              hint="Default 10; capped at candidate count."
-            />
-          </div>
-          <div class="col-12 col-sm-8">
-            <q-select
-              v-model="scoreFunc"
-              :options="scoreFuncOptions"
-              label="Score function"
-              emit-value
-              map-options
-              dense
-              filled
-              dark
-              clearable
-              hint="Leave empty for default (f-test)."
-            />
-          </div>
-        </div>
-
-        <div
-          v-else-if="method === 'select_percentile'"
-          class="row q-col-gutter-sm"
-        >
-          <div class="col-12 col-sm-4">
-            <q-input
-              v-model.number="percentile"
-              type="number"
-              label="Percentile"
-              dense
-              filled
-              dark
-              :min="0"
-              :max="100"
-              step="1"
-              hint="Keep top percentile by score (default 25)."
-            />
-          </div>
-          <div class="col-12 col-sm-8">
-            <q-select
-              v-model="scoreFunc"
-              :options="scoreFuncOptions"
-              label="Score function"
-              emit-value
-              map-options
-              dense
-              filled
-              dark
-              clearable
-              hint="Leave empty for default (f-test)."
-            />
-          </div>
-        </div>
-
-        <div
-          v-else-if="method === 'variance_threshold'"
-          class="row q-col-gutter-sm"
-        >
-          <div class="col-12 col-sm-6">
-            <q-input
-              v-model.number="varianceThreshold"
-              type="number"
-              label="Variance threshold"
-              dense
-              filled
-              dark
-              :min="0"
-              step="0.01"
-              hint="Unsupervised — drops low-variance features (default 0)."
-            />
-          </div>
-        </div>
-
         <div class="row justify-end">
           <q-btn
             color="primary"
-            label="Run feature select"
+            label="Apply schema"
             icon="play_circle"
             dense
             unelevated
@@ -284,7 +183,7 @@
           <q-item>
             <q-item-section>
               <q-item-label class="text-weight-bold">
-                Selection summary
+                Schema summary
               </q-item-label>
             </q-item-section>
           </q-item>
@@ -297,133 +196,45 @@
               <q-item-label caption>Task</q-item-label>
               <q-item-label>{{ mlConfig.task_type }}</q-item-label>
             </q-item-section>
-            <q-item-section>
-              <q-item-label caption>Method</q-item-label>
-              <q-item-label>{{ mlConfig.method }}</q-item-label>
-            </q-item-section>
           </q-item>
           <q-item>
             <q-item-section>
-              <q-item-label caption>Selected</q-item-label>
+              <q-item-label caption>Features</q-item-label>
               <q-item-label>
-                {{ mlConfig.n_selected }} / {{ mlConfig.n_candidates }} candidates
+                {{ mlConfig.n_selected }} / {{ mlConfig.n_candidates }} columns
               </q-item-label>
             </q-item-section>
           </q-item>
           <q-item v-if="mlConfig.selected_features?.length">
             <q-item-section>
-              <q-item-label caption>Selected features</q-item-label>
+              <q-item-label caption>Selected feature names</q-item-label>
               <q-item-label class="text-caption">
                 {{ mlConfig.selected_features.join(', ') }}
+              </q-item-label>
+            </q-item-section>
+          </q-item>
+          <q-item v-if="mlConfig.passthrough_columns?.length">
+            <q-item-section>
+              <q-item-label caption>Passthrough</q-item-label>
+              <q-item-label class="text-caption">
+                {{ mlConfig.passthrough_columns.join(', ') }}
               </q-item-label>
             </q-item-section>
           </q-item>
         </q-list>
       </template>
 
-      <q-table
-        v-if="scoreRows.length"
-        title="Feature scores"
-        :rows="scoreRows"
-        :columns="scoreColumns"
-        row-key="feature"
-        dense
-        flat
-        bordered
-        dark
-        class="feature-scores-table q-mb-md"
-        :pagination="{ rowsPerPage: 15 }"
-      >
-        <template #body-cell-selected="props">
-          <q-td :props="props">
-            <q-icon
-              :name="props.row.selected ? 'check_circle' : 'radio_button_unchecked'"
-              :color="props.row.selected ? 'positive' : 'grey-6'"
-              size="sm"
-            />
-          </q-td>
-        </template>
-        <template #body-cell-score="props">
-          <q-td :props="props">
-            {{ formatScore(props.row.score) }}
-          </q-td>
-        </template>
-      </q-table>
-
-      <PlotlyTablePreview
-        v-if="hasResultTable"
-        ref="resultPreviewRef"
-        :key="resultPreviewKey"
-        title="Modeling-ready output"
-        :response-data="outputResponseData"
-        :loading="running"
-      />
-
       <div
-        v-if="outputStats"
-        class="stats-container q-mt-sm"
-      >
-        <q-list
-          dense
-          bordered
-          separator
-          dark
-        >
-          <q-item>
-            <q-item-section>
-              <q-item-label class="text-weight-bold">
-                Output dataset
-              </q-item-label>
-            </q-item-section>
-          </q-item>
-          <q-item>
-            <q-item-section>
-              <q-item-label caption>Rows</q-item-label>
-              <q-item-label>{{ outputStats.rows }}</q-item-label>
-            </q-item-section>
-            <q-item-section>
-              <q-item-label caption>Columns</q-item-label>
-              <q-item-label>{{ outputStats.columns }}</q-item-label>
-            </q-item-section>
-          </q-item>
-          <q-item v-if="outputStats.column_names?.length">
-            <q-item-section>
-              <q-item-label caption>Column names</q-item-label>
-              <q-item-label class="text-caption">
-                {{ outputStats.column_names.join(', ') }}
-              </q-item-label>
-            </q-item-section>
-          </q-item>
-        </q-list>
-      </div>
-
-      <div
-        v-if="hasRunResult && !hasResultTable && !running"
+        v-if="resultPlaceholderMessage"
         class="editor-node-placeholder q-mt-md"
       >
         <q-icon
-          name="table_view"
+          name="schema"
           size="2.5em"
           class="q-mb-sm"
         />
         <div class="text-body2">
-          Feature select finished and the output parquet was saved, but no interactive
-          table preview is in the response. Check the output stats above or connect a
-          downstream node.
-        </div>
-      </div>
-
-      <div
-        v-if="!hasRunResult && !running"
-        class="editor-node-placeholder q-mt-md"
-      >
-        <q-icon
-          name="model_training"
-          size="2.5em"
-          class="q-mb-sm"
-        />
-        <div class="text-body2">
-          Set a target column and run feature select to preview the output parquet here.
+          {{ resultPlaceholderMessage }}
         </div>
       </div>
     </template>
@@ -432,10 +243,12 @@
 
 <script setup>
 import {
-  ref, computed, watch, nextTick,
+  ref, computed, watch,
 } from 'vue';
 import { useQuasar } from 'quasar';
 import { useEditorStore } from 'src/stores/editor-store';
+import { useNodePanelClear } from 'src/composables/useNodePanelClear';
+import { useNodeTablePreviewRows } from 'src/composables/useNodeTablePreviewRows';
 import PlotlyTablePreview from '../PlotlyTable/PlotlyTablePreview.vue';
 import { hasTablePreviewData } from '../PlotlyTable/plotlyTable.js';
 
@@ -447,40 +260,13 @@ const TASK_TYPE_OPTIONS = [
   { label: 'Regression', value: 'regression' },
 ];
 
-const METHOD_OPTIONS = [
-  { label: 'Select K best', value: 'select_k_best' },
-  { label: 'Select percentile', value: 'select_percentile' },
-  { label: 'Variance threshold', value: 'variance_threshold' },
-];
-
-const CLASSIFICATION_SCORES = [
-  { label: 'F-test (classification)', value: 'f_classif' },
-  { label: 'Mutual information (classification)', value: 'mutual_info_classif' },
-];
-
-const REGRESSION_SCORES = [
-  { label: 'F-test (regression)', value: 'f_regression' },
-  { label: 'Mutual information (regression)', value: 'mutual_info_regression' },
-];
-
-const SCORE_COLUMNS = [
-  {
-    name: 'rank', label: 'Rank', field: 'rank', align: 'right', sortable: true,
-  },
-  {
-    name: 'feature', label: 'Feature', field: 'feature', align: 'left', sortable: true,
-  },
-  {
-    name: 'score', label: 'Score', field: 'score', align: 'right', sortable: true,
-  },
-  {
-    name: 'selected', label: 'Selected', field: 'selected', align: 'center',
-  },
-];
+const ALLOWED_TASK_TYPES = new Set(TASK_TYPE_OPTIONS.map((o) => o.value));
 
 const props = defineProps({
   nodeItemId: Number,
 });
+
+const { previewMaxRows } = useNodeTablePreviewRows();
 
 const $q = useQuasar();
 const editorStore = useEditorStore();
@@ -489,14 +275,8 @@ const targetColumn = ref(null);
 const idColumn = ref(null);
 const excludeColumns = ref([]);
 const featureColumns = ref([]);
-const method = ref('select_k_best');
-const k = ref(10);
-const percentile = ref(25);
-const scoreFunc = ref(null);
-const varianceThreshold = ref(0);
 const taskType = ref('auto');
 const running = ref(false);
-const resultPreviewRef = ref(null);
 
 function normalizeResponseData(raw) {
   if (!raw) return null;
@@ -514,23 +294,42 @@ const nodeItem = computed(() => editorStore.node_items.find(
   (item) => item.id === props.nodeItemId,
 ));
 
-const incomingConnection = computed(() => editorStore.connections.find(
-  (c) => c.workflow === nodeItem.value?.workflow
-    && c.targetId === nodeItem.value?.html_id,
-));
-
 const sourceNodeItem = computed(() => {
-  if (!incomingConnection.value?.sourceId) return null;
-  return editorStore.node_items.find(
-    (n) => n.html_id === incomingConnection.value.sourceId,
+  const node = nodeItem.value;
+  if (!node) return null;
+  const connection = editorStore.connections.find(
+    (c) => c.workflow === node.workflow && c.targetId === node.html_id,
   );
+  if (!connection?.sourceId) return null;
+  return editorStore.node_items.find((n) => n.html_id === connection.sourceId);
 });
 
 const availableColumns = computed(
   () => sourceNodeItem.value?.response_data?.stats?.column_names ?? [],
 );
 
-const hasUpstreamData = computed(() => availableColumns.value.length > 0);
+const upstreamColumnsKey = computed(
+  () => availableColumns.value.join('\0'),
+);
+
+const formRestoreKey = computed(() => {
+  const fd = nodeItem.value?.formData;
+  if (!fd || typeof fd !== 'object') return '';
+  return JSON.stringify({
+    target_column: fd.target_column ?? fd.targetColumn ?? null,
+    id_column: fd.id_column ?? fd.idColumn ?? null,
+    exclude_columns: fd.exclude_columns ?? fd.excludeColumns ?? null,
+    feature_columns: fd.feature_columns ?? fd.featureColumns ?? null,
+    task_type: fd.task_type ?? fd.taskType ?? null,
+  });
+});
+
+const hasUpstreamData = computed(() => {
+  const rd = sourceNodeItem.value?.response_data;
+  if (!rd) return false;
+  if (rd.parquet_file_id != null) return true;
+  return availableColumns.value.length > 0;
+});
 
 const hasUpstreamTable = computed(
   () => hasTablePreviewData(sourceNodeItem.value?.response_data),
@@ -539,23 +338,6 @@ const hasUpstreamTable = computed(
 const outputResponseData = computed(
   () => normalizeResponseData(nodeItem.value?.response_data),
 );
-
-const hasResultTable = computed(
-  () => hasTablePreviewData(outputResponseData.value),
-);
-
-const outputStats = computed(() => outputResponseData.value?.stats ?? null);
-
-const resultPreviewKey = computed(() => {
-  const rd = outputResponseData.value;
-  if (!rd) return 'no-response';
-  return [
-    rd.parquet_file_id,
-    rd.stats?.rows,
-    rd.stats?.columns,
-    rd.ml_config?.n_selected,
-  ].filter((v) => v != null).join('-') || 'response';
-});
 
 const upstreamStatsSummary = computed(() => {
   const stats = sourceNodeItem.value?.response_data?.stats;
@@ -583,39 +365,14 @@ const featureColumnOptions = computed(() => availableColumns.value
   })
   .map((col) => ({ label: col, value: col })));
 
-const taskTypeOptions = TASK_TYPE_OPTIONS;
-const methodOptions = METHOD_OPTIONS;
-const scoreColumns = SCORE_COLUMNS;
-
-const scoreFuncOptions = computed(() => {
-  if (taskType.value === 'classification') return CLASSIFICATION_SCORES;
-  if (taskType.value === 'regression') return REGRESSION_SCORES;
-  return [...CLASSIFICATION_SCORES, ...REGRESSION_SCORES];
-});
-
 const mlConfig = computed(() => outputResponseData.value?.ml_config ?? null);
 
-const scoreRows = computed(
-  () => outputResponseData.value?.feature_select?.scores
-    ?? outputResponseData.value?.feature_selection?.scores
-    ?? [],
-);
-
-const hasRunResult = computed(
-  () => Boolean(mlConfig.value || scoreRows.value.length),
-);
+const resultPlaceholderMessage = computed(() => {
+  if (running.value || mlConfig.value) return '';
+  return 'Set a target column and apply schema to validate features for downstream Preprocess.';
+});
 
 const canRun = computed(() => Boolean(targetColumn.value));
-
-function normalizeMethod(raw) {
-  const allowed = new Set(METHOD_OPTIONS.map((o) => o.value));
-  return allowed.has(raw) ? raw : 'select_k_best';
-}
-
-function normalizeTaskType(raw) {
-  const allowed = new Set(TASK_TYPE_OPTIONS.map((o) => o.value));
-  return allowed.has(raw) ? raw : 'auto';
-}
 
 function normalizeStringList(raw) {
   if (raw == null) return [];
@@ -624,6 +381,12 @@ function normalizeStringList(raw) {
     return raw.split(',').map((c) => c.trim()).filter(Boolean);
   }
   return [];
+}
+
+function normalizeMultiSelect(value) {
+  if (value == null) return [];
+  if (Array.isArray(value)) return value;
+  return [value];
 }
 
 function pickFormString(fd, ...keys) {
@@ -635,22 +398,10 @@ function pickFormString(fd, ...keys) {
   return hit != null ? String(fd[hit]).trim() : null;
 }
 
-function formatScore(value) {
-  if (value == null || Number.isNaN(value)) return '—';
-  if (typeof value === 'number') {
-    if (Math.abs(value) >= 1000 || (Math.abs(value) > 0 && Math.abs(value) < 0.001)) {
-      return value.toExponential(3);
-    }
-    return value.toLocaleString(undefined, { maximumFractionDigits: 6 });
-  }
-  return String(value);
-}
-
 function buildFormData() {
   const payload = {
     node_item_id: nodeItem.value.id,
     target_column: targetColumn.value,
-    method: method.value,
     task_type: taskType.value,
   };
 
@@ -661,16 +412,6 @@ function buildFormData() {
   if (idColumn.value) payload.id_column = idColumn.value;
   if (excludeColumns.value.length) payload.exclude_columns = [...excludeColumns.value];
   if (featureColumns.value.length) payload.feature_columns = [...featureColumns.value];
-
-  if (method.value === 'select_k_best') {
-    payload.k = k.value;
-    if (scoreFunc.value) payload.score_func = scoreFunc.value;
-  } else if (method.value === 'select_percentile') {
-    payload.percentile = percentile.value;
-    if (scoreFunc.value) payload.score_func = scoreFunc.value;
-  } else if (method.value === 'variance_threshold') {
-    payload.variance_threshold = varianceThreshold.value;
-  }
 
   return payload;
 }
@@ -687,36 +428,25 @@ function restoreFromFormData(fd) {
   idColumn.value = idCol && availableColumns.value.includes(idCol) ? idCol : null;
 
   excludeColumns.value = normalizeStringList(
-    fd.exclude_columns ?? fd.excludeColumns,
+    fd.exclude_columns ?? fd.excludeColumns ?? fd.ignored_columns ?? fd.ignoredColumns,
   ).filter((c) => availableColumns.value.includes(c));
 
   featureColumns.value = normalizeStringList(
     fd.feature_columns ?? fd.featureColumns,
   ).filter((c) => availableColumns.value.includes(c));
 
-  method.value = normalizeMethod(fd.method);
-  taskType.value = normalizeTaskType(fd.task_type ?? fd.taskType);
-
-  if (fd.k != null) k.value = Number(fd.k) || 10;
-  if (fd.percentile != null) percentile.value = Number(fd.percentile) || 25;
-  if (fd.variance_threshold != null || fd.varianceThreshold != null) {
-    varianceThreshold.value = Number(fd.variance_threshold ?? fd.varianceThreshold) || 0;
-  }
-
-  const sf = pickFormString(fd, 'score_func', 'scoreFunc');
-  scoreFunc.value = sf || null;
+  taskType.value = ALLOWED_TASK_TYPES.has(fd.task_type ?? fd.taskType)
+    ? (fd.task_type ?? fd.taskType)
+    : 'auto';
 }
 
 watch(
-  () => ({
-    fd: nodeItem.value?.formData,
-    cols: availableColumns.value,
-  }),
-  ({ fd, cols }) => {
-    if (!cols.length) return;
-    restoreFromFormData(fd);
+  [formRestoreKey, upstreamColumnsKey],
+  () => {
+    if (!availableColumns.value.length) return;
+    restoreFromFormData(nodeItem.value?.formData);
   },
-  { immediate: true, deep: true },
+  { immediate: true },
 );
 
 watch(availableColumns, (cols) => {
@@ -730,44 +460,38 @@ watch(availableColumns, (cols) => {
   featureColumns.value = featureColumns.value.filter((c) => cols.includes(c));
 });
 
-watch(taskType, (tt) => {
-  if (!scoreFunc.value) return;
-  const classif = new Set(CLASSIFICATION_SCORES.map((o) => o.value));
-  const regr = new Set(REGRESSION_SCORES.map((o) => o.value));
-  if (tt === 'classification' && regr.has(scoreFunc.value)) scoreFunc.value = null;
-  if (tt === 'regression' && classif.has(scoreFunc.value)) scoreFunc.value = null;
-});
-
-watch(resultPreviewKey, async () => {
-  if (!hasResultTable.value) return;
-  await nextTick();
-  await resultPreviewRef.value?.renderPlot?.();
-});
-
 async function handleRun() {
-  if (!targetColumn.value) {
-    $q.notify({ type: 'warning', message: 'Select a target column (y)' });
-    return;
-  }
-
-  if (method.value === 'select_k_best' && (!k.value || k.value < 1)) {
-    $q.notify({ type: 'warning', message: 'k must be at least 1' });
-    return;
-  }
-
   running.value = true;
   try {
     nodeItem.value.formData = buildFormData();
-    await editorStore.runNodeItem(nodeItem.value);
-    await nextTick();
-    await resultPreviewRef.value?.renderPlot?.();
-    $q.notify({ type: 'positive', message: 'Feature select completed' });
+    await editorStore.editNodeItemFormData(nodeItem.value);
+    $q.notify({ type: 'positive', message: 'Feature schema saved' });
   } catch {
-    $q.notify({ type: 'negative', message: 'Feature select failed' });
+    $q.notify({ type: 'negative', message: 'Feature schema failed' });
   } finally {
     running.value = false;
   }
 }
+
+function resetLocalState() {
+  targetColumn.value = null;
+  idColumn.value = null;
+  excludeColumns.value = [];
+  featureColumns.value = [];
+  taskType.value = 'auto';
+}
+
+const { clearConfiguration } = useNodePanelClear({
+  nodeItem,
+  $q,
+  resetLocalState,
+  buildFormPayload: () => buildFormData(),
+  isBusy: running,
+});
+
+defineExpose({
+  clearConfiguration,
+});
 </script>
 
 <style scoped lang="scss">
@@ -780,16 +504,5 @@ async function handleRun() {
 .upstream-preview__empty {
   min-height: min(140px, 22vh);
   padding: 16px 12px;
-}
-
-.feature-select-banner {
-  background: rgba(56, 189, 248, 0.08);
-  border: 1px solid rgba(56, 189, 248, 0.2);
-  color: #e2e8f0;
-}
-
-.feature-scores-table {
-  background: rgba(15, 23, 42, 0.45);
-  border-radius: 8px;
 }
 </style>

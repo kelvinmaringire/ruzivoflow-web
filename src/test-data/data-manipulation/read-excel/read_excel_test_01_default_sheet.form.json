@@ -1,0 +1,10 @@
+{
+  "description": "No sheet_name given — loads the workbook's first sheet ('Orders').",
+  "node_item_id": 2,
+  "file_id": 102,
+  "expected": {
+    "sheet_names": ["Orders", "Customers"],
+    "sheet_name": "Orders",
+    "stats": { "rows": 13, "columns": 9 }
+  }
+}

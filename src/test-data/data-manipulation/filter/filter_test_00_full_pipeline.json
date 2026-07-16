@@ -1,0 +1,21 @@
+{
+  "description": "Filter fixtures: narrow the Orders sample down using one or more conditions.",
+  "exampleWorkflow": "Read CSV → Filter → Save File",
+  "source_file": "../_shared/orders.json",
+  "form_files": {
+    "single_condition": "filter_test_01_single_condition.form.json",
+    "multi_condition": "filter_test_02_multi_condition.form.json"
+  },
+  "upstream_response_data": {
+    "stats": { "rows": 13, "columns": 9, "column_names": ["order_id", "customer_name", "region", "category", "product", "quantity", "unit_price", "order_date", "status"] }
+  },
+  "setup_steps": [
+    "Read CSV on orders.csv → connect into Filter.",
+    "Open Filter, add a condition using the column dropdowns.",
+    "Click Apply filter and confirm the row count drops as expected."
+  ],
+  "notes": [
+    "The real formData key is filter_pipeline (an array of {column, operator, value}), not 'conditions'.",
+    "operator options: eq, ne, gte, lte, contains, starts_with, ends_with."
+  ]
+}

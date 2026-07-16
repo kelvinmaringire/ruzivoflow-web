@@ -1,5 +1,5 @@
 <template>
-  <div class="editor-node-panel read-csv-container">
+  <div class="editor-node-panel read-csv-node-container">
     <!-- Compact File Picker Section -->
     <div class="row items-center q-gutter-sm q-mb-sm">
       <q-input
@@ -9,7 +9,7 @@
         filled
         dense
         class="col"
-        :placeholder="selectedFile ? selectedFileName : 'Select CSV file'"
+        placeholder="Select CSV file"
       >
         <template #prepend>
           <q-icon
@@ -40,13 +40,13 @@
 
       <q-btn
         color="positive"
-        label="Send"
+        label="Apply CSV"
         icon="send"
         :disable="!selectedFile"
-        @click="handleSend"
+        @click="handleApply"
         dense
         unelevated
-        :loading="sending"
+        :loading="applying"
       />
     </div>
 
@@ -74,90 +74,59 @@
     <!-- File Picker Dialog -->
     <q-dialog v-model="showFileDialog" maximized>
       <q-card dark class="file-picker-dialog editor-node-dialog-card">
-        <q-card-section class="row items-center q-pb-none">
-          <div class="text-h6">Select or Upload CSV File</div>
+        <q-card-section class="row items-center file-picker-dialog__header">
+          <div class="file-picker-dialog__title">Select or Upload CSV File</div>
           <q-space />
-          <q-btn icon="close" flat round dense v-close-popup />
-        </q-card-section>
-
-        <q-card-section>
-          <!-- Upload Section -->
-          <q-card flat bordered class="q-mb-md">
-            <q-card-section>
-              <div class="text-subtitle2 q-mb-sm">Upload New File</div>
-              <q-uploader
-                label="Upload CSV file"
-                auto-upload
-                accept=".csv"
-                field-name="file"
-                :factory="factoryFn"
-                @uploaded="handleUploadSuccess"
-                @failed="handleUploadError"
-                flat
-                bordered
-                dark
-                class="full-width"
-              />
-            </q-card-section>
-          </q-card>
-
-          <!-- File List Section -->
-          <q-card flat bordered>
-            <q-card-section>
-              <div class="text-subtitle2 q-mb-sm">Select Existing File</div>
-              <q-list
-                v-if="!loading && csvFiles.length > 0"
-                separator
-                dark
-              >
-                <q-item
-                  v-for="file in csvFiles"
-                  :key="file.id"
-                  clickable
-                  v-ripple
-                  :active="selectedFile?.id === file.id"
-                  active-class="bg-primary"
-                  @click="selectFile(file)"
-                >
-                  <q-item-section avatar>
-                    <q-icon :name="getFileIcon(file.file)" size="md" />
-                  </q-item-section>
-                  <q-item-section>
-                    <q-item-label class="text-white">{{ file.title }}</q-item-label>
-                    <q-item-label caption>
-                      {{ formatFileSize(file.file_size) }} • {{ formatDate(file.created_at) }}
-                    </q-item-label>
-                  </q-item-section>
-                  <q-item-section side>
-                    <q-icon
-                      v-if="selectedFile?.id === file.id"
-                      name="check_circle"
-                      color="positive"
-                    />
-                  </q-item-section>
-                </q-item>
-              </q-list>
-
-              <div v-else-if="loading" class="text-center q-pa-lg">
-                <q-spinner color="primary" size="3em" />
-                <div class="q-mt-md">Loading files...</div>
-              </div>
-
-              <div v-else class="text-center q-pa-lg text-grey-5">
-                <q-icon name="folder_off" size="3em" />
-                <div class="q-mt-md">No CSV files found. Upload one to get started.</div>
-              </div>
-            </q-card-section>
-          </q-card>
-        </q-card-section>
-
-        <q-card-actions align="right">
-          <q-btn flat label="Cancel" v-close-popup />
           <q-btn
-            color="primary"
-            label="Select"
-            :disable="!selectedFile"
-            @click="confirmSelection"
+            icon="close"
+            flat
+            round
+            dense
+            v-close-popup
+          />
+        </q-card-section>
+
+        <q-card-section class="file-picker-dialog__body">
+          <div class="file-picker-dialog__section">
+            <div class="file-picker-dialog__section-title">Upload new file</div>
+            <q-uploader
+              label="Drop a CSV file here or browse"
+              auto-upload
+              accept=".csv"
+              field-name="file"
+              :factory="factoryFn"
+              @uploaded="handleUploadSuccess"
+              @failed="handleUploadError"
+              flat
+              dark
+              class="full-width"
+            />
+          </div>
+
+          <div class="file-picker-dialog__section">
+            <DocumentFilePickerList
+              v-model="dialogSelectedFile"
+              :files="csvFiles"
+              :loading="loading"
+              :visible="showFileDialog"
+              :promote-file-id="promotedFileId"
+              empty-message="No CSV files found. Upload one to get started."
+              :get-file-icon="getFileIcon"
+              :format-date="formatDate"
+              :format-file-size="formatFileSize"
+              @confirm="confirmFileSelection"
+            />
+          </div>
+        </q-card-section>
+
+        <q-card-actions
+          align="right"
+          class="file-picker-dialog__actions"
+        >
+          <q-btn
+            flat
+            no-caps
+            label="Cancel"
             v-close-popup
           />
         </q-card-actions>
@@ -168,14 +137,14 @@
       ref="tablePreviewRef"
       class="q-mt-sm"
       :response-data="nodeItem?.response_data"
-      :loading="previewRefreshing || sending"
+      :loading="previewRefreshing || applying"
       show-row-toggle
       v-model:preview-max-rows="previewMaxRows"
-      :toggle-disabled="previewRefreshing || sending"
+      :toggle-disabled="previewRefreshing || applying"
     />
 
     <!-- Statistics (Compact) -->
-    <div v-if="nodeItem.response_data?.stats" class="stats-container q-mt-sm">
+    <div v-if="nodeItem?.response_data?.stats" class="stats-container q-mt-sm">
       <q-list dense bordered separator dark>
         <q-item>
           <q-item-section>
@@ -185,14 +154,14 @@
         <q-item>
           <q-item-section>
             <q-item-label caption>Rows</q-item-label>
-            <q-item-label>{{ nodeItem.response_data.stats.rows }}</q-item-label>
+            <q-item-label>{{ nodeItem?.response_data?.stats?.rows }}</q-item-label>
           </q-item-section>
           <q-item-section>
             <q-item-label caption>Columns</q-item-label>
-            <q-item-label>{{ nodeItem.response_data.stats.columns }}</q-item-label>
+            <q-item-label>{{ nodeItem?.response_data?.stats?.columns }}</q-item-label>
           </q-item-section>
         </q-item>
-        <q-item v-if="nodeItem.response_data.stats.column_names?.length">
+        <q-item v-if="nodeItem?.response_data?.stats?.column_names?.length">
           <q-item-section>
             <q-item-label caption>Column Names</q-item-label>
             <q-item-label class="text-caption">
@@ -213,7 +182,7 @@
         class="q-mb-sm"
       />
       <div class="text-body2">
-        Select a CSV file and send to load a preview and statistics here.
+        Select a CSV file and apply to load a preview and statistics here.
       </div>
     </div>
   </div>
@@ -221,19 +190,24 @@
 
 <script setup>
 import {
-  defineProps, ref, computed, onMounted, watch,
+  ref, computed, onMounted, watch,
 } from 'vue';
 import { useQuasar, date } from 'quasar';
 import { useEditorStore } from 'src/stores/editor-store';
 import { useContentapiStore } from 'src/stores/contentapi-store';
 import { useAuthStore } from 'src/stores/auth-store';
 import { api } from 'src/boot/axios';
+import { useNodePanelClear } from 'src/composables/useNodePanelClear';
+import DocumentFilePickerList from 'src/components/Files/DocumentFilePickerList.vue';
 import PlotlyTablePreview from '../PlotlyTable/PlotlyTablePreview.vue';
 import {
   normalizePreviewRows,
-  previewRowsPayload,
+  readMaxRowsFromFormData,
+  readPreviewMaxRowsFromFormData,
   hasTablePreviewData,
 } from '../PlotlyTable/plotlyTable';
+
+defineOptions({ name: 'ReadCsvNodePanel' });
 
 const props = defineProps({
   nodeItemId: Number,
@@ -246,9 +220,11 @@ const authStore = useAuthStore();
 
 const showFileDialog = ref(false);
 const selectedFile = ref(null);
+const dialogSelectedFile = ref(null);
+const promotedFileId = ref(null);
 const selectedFileName = ref('');
 const loading = ref(false);
-const sending = ref(false);
+const applying = ref(false);
 const previewRefreshing = ref(false);
 const previewMaxRows = ref(5);
 const tablePreviewRef = ref(null);
@@ -258,7 +234,7 @@ const formData = ref({
   file_id: null,
   node_item_id: props.nodeItemId,
   preview_max_rows: 5,
-  max_rows: 5,
+  max_rows: null,
 });
 
 const nodeItem = computed(() => editorStore.node_items.find(
@@ -267,72 +243,60 @@ const nodeItem = computed(() => editorStore.node_items.find(
 
 const hasTablePreview = computed(() => hasTablePreviewData(nodeItem.value?.response_data));
 
-function loadPreviewRowsFromFormData(fd) {
-  if (!fd || typeof fd !== 'object') return;
-  const raw = fd.preview_max_rows ?? fd.max_rows ?? fd.previewMaxRows;
-  skipPreviewRefresh = true;
-  previewMaxRows.value = normalizePreviewRows(raw);
-  skipPreviewRefresh = false;
-}
-
-watch(
-  () => nodeItem.value?.formData,
-  (fd) => {
-    if (fd?.file_id) {
-      formData.value.file_id = fd.file_id;
-    }
-    loadPreviewRowsFromFormData(fd);
-  },
-  { immediate: true },
-);
-
-// Initialize file_id from existing formData if available
-if (nodeItem.value?.formData?.file_id) {
-  formData.value.file_id = nodeItem.value.formData.file_id;
-}
-
-const userId = computed(() => authStore.userId);
 const documents = computed(() => contentapiStore.documents);
-const currentUserId = computed(() => Number(userId.value));
+const currentUserId = computed(() => Number(authStore.userId));
 
-// Helper functions (defined before use)
 const getFileExtension = (fileUrl) => {
   if (!fileUrl) return '';
   const parts = fileUrl.split('.');
   return parts.length > 1 ? parts.pop().toLowerCase() : '';
 };
 
-// Filter CSV files for current user
 const csvFiles = computed(() => documents.value.filter(
-  (doc) => {
-    const ext = getFileExtension(doc.file);
-    return doc.uploaded_by_user === currentUserId.value
-      && doc.collection === 4
-      && ext === 'csv';
-  },
+  (doc) => doc.uploaded_by_user === currentUserId.value
+    && doc.collection === 4
+    && getFileExtension(doc.file) === 'csv',
 ));
 
-// Watch for selected file changes to update formData
-watch(selectedFile, (newFile) => {
-  if (newFile) {
-    formData.value.file_id = newFile.id;
-    selectedFileName.value = newFile.title;
-  } else {
-    formData.value.file_id = null;
-    selectedFileName.value = '';
+function syncFormDataFromNode(fd) {
+  if (!fd || typeof fd !== 'object') return;
+  if (fd.file_id) {
+    formData.value.file_id = fd.file_id;
   }
+  const maxRows = readMaxRowsFromFormData(fd);
+  if (maxRows != null) {
+    formData.value.max_rows = maxRows;
+  }
+  const previewRows = readPreviewMaxRowsFromFormData(fd);
+  if (previewRows == null) return;
+  skipPreviewRefresh = true;
+  previewMaxRows.value = previewRows;
+  formData.value.preview_max_rows = previewRows;
+  skipPreviewRefresh = false;
+}
+
+watch(
+  () => nodeItem.value?.formData,
+  (fd) => syncFormDataFromNode(fd),
+  { immediate: true },
+);
+
+watch(selectedFile, (file) => {
+  formData.value.file_id = file?.id ?? null;
+  selectedFileName.value = file?.title ?? '';
 });
 
-// Load selected file if file_id exists
-watch(() => nodeItem.value?.formData?.file_id, (fileId) => {
-  if (fileId && csvFiles.value.length > 0) {
+watch(
+  () => [nodeItem.value?.formData?.file_id, csvFiles.value.length],
+  ([fileId]) => {
+    if (!fileId || csvFiles.value.length === 0) return;
     const file = csvFiles.value.find((f) => f.id === fileId);
-    if (file) {
+    if (file && selectedFile.value?.id !== file.id) {
       selectedFile.value = file;
-      selectedFileName.value = file.title;
     }
-  }
-}, { immediate: true });
+  },
+  { immediate: true },
+);
 
 async function renderTablePreview() {
   if (tablePreviewRef.value?.hasPlotlyTable) {
@@ -340,17 +304,6 @@ async function renderTablePreview() {
   }
 }
 
-function buildFormPayload() {
-  const rows = previewRowsPayload(previewMaxRows.value);
-  return {
-    file_id: formData.value.file_id,
-    node_item_id: props.nodeItemId,
-    preview_max_rows: rows.preview_max_rows,
-    max_rows: rows.max_rows,
-  };
-}
-
-// Helper functions
 const formatDate = (dateStr) => {
   if (!dateStr) return '';
   return date.formatDate(dateStr, 'MMM DD, YYYY HH:mm');
@@ -364,47 +317,45 @@ const formatFileSize = (bytes) => {
   return `${parseFloat((bytes / k ** i).toFixed(2))} ${sizes[i]}`;
 };
 
-const getFileIcon = (fileUrl) => {
-  const ext = getFileExtension(fileUrl);
-  const iconMap = {
-    json: 'mdi-code-json',
-    csv: 'mdi-file-delimited',
-    xls: 'mdi-file-excel',
-    xlsx: 'mdi-file-excel',
-  };
-  return iconMap[ext] || 'mdi-file-document-outline';
-};
+const getFileIcon = (fileUrl) => (
+  getFileExtension(fileUrl) === 'csv' ? 'mdi-file-delimited' : 'mdi-file-document-outline'
+);
 
-// File operations
+function buildFormPayload() {
+  const payload = {
+    file_id: formData.value.file_id,
+    node_item_id: props.nodeItemId,
+    preview_max_rows: normalizePreviewRows(previewMaxRows.value),
+  };
+  if (formData.value.max_rows != null) {
+    payload.max_rows = formData.value.max_rows;
+  }
+  return payload;
+}
+
 const refreshDocuments = async () => {
   loading.value = true;
   try {
     await contentapiStore.fetchDocuments();
-  } catch (error) {
+  } catch {
     $q.notify({ type: 'negative', message: 'Failed to load documents' });
   } finally {
     loading.value = false;
   }
 };
 
-const selectFile = (file) => {
-  selectedFile.value = file;
-};
-
-const confirmSelection = () => {
-  if (selectedFile.value) {
-    formData.value.file_id = selectedFile.value.id;
-    selectedFileName.value = selectedFile.value.title;
-  }
-};
-
 const clearSelection = () => {
   selectedFile.value = null;
+  dialogSelectedFile.value = null;
   formData.value.file_id = null;
   selectedFileName.value = '';
 };
 
-// Upload factory function
+function confirmFileSelection(file) {
+  selectedFile.value = file;
+  showFileDialog.value = false;
+}
+
 const factoryFn = () => ({
   url: `${api.defaults.baseURL}content_api/documents/`,
   method: 'POST',
@@ -418,18 +369,34 @@ const factoryFn = () => ({
   ],
 });
 
+function parseUploadedDocument(info) {
+  try {
+    const raw = info?.xhr?.response;
+    if (!raw) return null;
+    return typeof raw === 'string' ? JSON.parse(raw) : raw;
+  } catch {
+    return null;
+  }
+}
+
 const handleUploadSuccess = (info) => {
   $q.notify({ type: 'positive', message: 'File uploaded successfully' });
+  const uploaded = parseUploadedDocument(info);
+  if (uploaded?.id != null) {
+    const doc = {
+      ...uploaded,
+      collection: uploaded.collection ?? 4,
+      uploaded_by_user: uploaded.uploaded_by_user ?? currentUserId.value,
+    };
+    contentapiStore.prependDocument(doc);
+    promotedFileId.value = doc.id;
+    dialogSelectedFile.value = doc;
+  }
   refreshDocuments().then(() => {
-    // Auto-select the newly uploaded file if we can find it
-    const uploadedFileId = info?.xhr?.response ? JSON.parse(info.xhr.response)?.id : null;
-    if (uploadedFileId) {
-      const newFile = csvFiles.value.find((f) => f.id === uploadedFileId);
-      if (newFile) {
-        selectedFile.value = newFile;
-        confirmSelection();
-      }
-    }
+    const uploadedFileId = uploaded?.id;
+    if (!uploadedFileId) return;
+    const newFile = csvFiles.value.find((f) => f.id === uploadedFileId);
+    if (newFile) dialogSelectedFile.value = newFile;
   });
 };
 
@@ -454,44 +421,49 @@ async function refreshPreview() {
 
 watch(previewMaxRows, async (value) => {
   if (skipPreviewRefresh) return;
-  const rows = previewRowsPayload(value);
-  formData.value.preview_max_rows = rows.preview_max_rows;
-  formData.value.max_rows = rows.max_rows;
+  formData.value.preview_max_rows = normalizePreviewRows(value);
   if (!formData.value.file_id || !nodeItem.value?.response_data) return;
   await refreshPreview();
 });
 
-// Open dialog handler - fetch documents when opening
 watch(showFileDialog, (isOpen) => {
-  if (isOpen) {
-    refreshDocuments();
-  }
-});
-
-// Send handler
-async function handleSend() {
-  if (!selectedFile.value) {
-    $q.notify({ type: 'warning', message: 'Please select a file first' });
+  if (!isOpen) {
+    promotedFileId.value = null;
     return;
   }
+  dialogSelectedFile.value = selectedFile.value;
+  refreshDocuments();
+});
 
-  sending.value = true;
+async function handleApply() {
+  applying.value = true;
   try {
     nodeItem.value.formData = buildFormPayload();
     await editorStore.editNodeItemFormData(nodeItem.value);
     await renderTablePreview();
-    $q.notify({ type: 'positive', message: 'File sent successfully' });
-  } catch (error) {
-    $q.notify({ type: 'negative', message: 'Failed to send file' });
+    $q.notify({ type: 'positive', message: 'CSV applied successfully' });
+  } catch {
+    $q.notify({ type: 'negative', message: 'Failed to apply CSV' });
   } finally {
-    sending.value = false;
+    applying.value = false;
   }
 }
 
-// Load documents on mount
-onMounted(() => {
-  refreshDocuments();
+onMounted(refreshDocuments);
+
+const { clearConfiguration } = useNodePanelClear({
+  nodeItem,
+  $q,
+  resetLocalState: () => {
+    clearSelection();
+    previewMaxRows.value = 5;
+    formData.value.preview_max_rows = 5;
+  },
+  buildFormPayload: () => buildFormPayload(),
+  isBusy: applying,
 });
+
+defineExpose({ clearConfiguration });
 </script>
 
 <style scoped lang="scss">

@@ -1,0 +1,16 @@
+{
+  "description": "Pivot mode: quantity summed, region on rows and category spread across columns.",
+  "node_item_id": 6,
+  "pivot_mode": true,
+  "pivot_rows": ["region"],
+  "pivot_columns": ["category"],
+  "pivot_values": ["quantity"],
+  "pivot_aggfunc": "sum",
+  "input_data": {
+    "stats": { "rows": 13, "columns": 9, "column_names": ["order_id", "customer_name", "region", "category", "product", "quantity", "unit_price", "order_date", "status"] }
+  },
+  "expected": {
+    "stats": { "rows": 4, "columns": 4 },
+    "note": "One row per region; one column per category (Electronics, Furniture, Office), values summed."
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "description": "Get API fixtures: pull a small JSON list from a public test endpoint, no source file needed.",
+  "exampleWorkflow": "Get API → Python Code → Save File",
+  "source_file": null,
+  "form_files": {
+    "basic_get": "get_api_test_01_basic_get.form.json"
+  },
+  "setup_steps": [
+    "Add a Get API node (no upstream connection needed).",
+    "Paste the url from get_api_test_01_basic_get.form.json (or your own test endpoint).",
+    "Click Apply API and screenshot the response preview.",
+    "Swap in a real internal endpoint if you'd rather the doc screenshot show your own API."
+  ],
+  "notes": [
+    "Get API doesn't read from Documents — there's no equivalent 'source.json' to upload for this node, only a URL.",
+    "jsonplaceholder.typicode.com is a well-known public sandbox API, safe to use for a documentation screenshot; replace it with a real endpoint if you prefer not to depend on a third-party service long-term."
+  ]
+}

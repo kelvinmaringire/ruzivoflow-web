@@ -1,0 +1,11 @@
+{
+  "description": "Basic GET request with no authentication or headers.",
+  "node_item_id": 11,
+  "url": "https://jsonplaceholder.typicode.com/users",
+  "auth": { "type": "none" },
+  "headers": [],
+  "queryParams": [],
+  "expected": {
+    "note": "Returns a JSON array of 10 sample user objects (id, name, email, address, ...)."
+  }
+}

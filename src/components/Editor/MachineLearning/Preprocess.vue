@@ -10,8 +10,8 @@
         class="q-mb-md"
       />
       <div class="text-body1">
-        Connect this node to a tabular upstream node (Feature Select, Split Data, Read CSV,
-        Schema Editor, Filter, or similar) so column names are available for preprocessing.
+        Connect this node after <strong>Feature Selection</strong> (and usually Split Data on the
+        train branch) so target, task type, and selected features are available.
       </div>
     </div>
 
@@ -21,6 +21,8 @@
           v-if="hasUpstreamTable"
           title="Source table"
           :response-data="sourceNodeItem?.response_data"
+          show-row-toggle
+          v-model:preview-max-rows="previewMaxRows"
         />
         <div
           v-else
@@ -32,7 +34,7 @@
             class="q-mb-sm"
           />
           <div class="text-body2">
-            Run the upstream node to load its preview here.
+            Run the connected input node to show a table preview here.
           </div>
         </div>
         <div
@@ -43,219 +45,194 @@
         </div>
       </div>
 
-      <q-banner
-        dense
-        rounded
-        class="preprocess-banner q-mb-md"
-      >
-        <template #avatar>
-          <q-icon
-            name="transform"
-            color="primary"
-          />
-        </template>
-        <div class="text-body2">
-          Fit a scikit-learn <code>ColumnTransformer</code> pipeline on train data (impute, scale,
-          encode), or apply a saved preprocessor in transform-only mode for test / predict paths.
-          Outputs model-ready parquet plus a joblib artifact on the train branch.
-        </div>
-      </q-banner>
+      <div class="editor-node-intro q-mb-md">
+        <q-icon
+          name="transform"
+          color="primary"
+          class="editor-node-intro__icon"
+        />
+        <p class="text-body2 editor-node-intro__text q-mb-none">
+          Transform schema features for modeling: scaling, encoding, optional
+          univariate feature selection, and variance filtering. Handle missing values
+          upstream with Cleaning. Fit on training data — target and features come from
+          upstream Feature Selection.
+        </p>
+      </div>
 
       <div class="column q-gutter-md q-mb-md">
-        <q-select
-          v-model="mode"
-          :options="modeOptions"
-          label="Mode"
-          emit-value
-          map-options
-          dense
-          filled
-          dark
-          hint="Fit on connected data, or apply a preprocessor fitted on the train branch."
-        >
-          <template #prepend>
-            <q-icon name="settings" />
-          </template>
-        </q-select>
+        <template v-if="hasUpstreamMlConfig">
+          <q-list
+            dense
+            bordered
+            separator
+            dark
+            class="rounded-borders q-mb-md"
+          >
+            <q-item>
+              <q-item-section>
+                <q-item-label class="text-weight-bold">
+                  Upstream ML settings
+                </q-item-label>
+                <q-item-label caption>
+                  From Feature Selection (or an earlier step with ml_config)
+                </q-item-label>
+              </q-item-section>
+            </q-item>
+            <q-item>
+              <q-item-section>
+                <q-item-label caption>Target</q-item-label>
+                <q-item-label>{{ upstreamTarget }}</q-item-label>
+              </q-item-section>
+              <q-item-section>
+                <q-item-label caption>Task</q-item-label>
+                <q-item-label>{{ upstreamTaskType }}</q-item-label>
+              </q-item-section>
+            </q-item>
+            <q-item v-if="upstreamSelectedFeatures.length">
+              <q-item-section>
+                <q-item-label caption>Selected features</q-item-label>
+                <q-item-label class="text-caption">
+                  {{ upstreamSelectedFeatures.join(', ') }}
+                </q-item-label>
+              </q-item-section>
+            </q-item>
+            <q-item v-if="upstreamPassthroughColumns.length">
+              <q-item-section>
+                <q-item-label caption>Passthrough columns</q-item-label>
+                <q-item-label class="text-caption">
+                  {{ upstreamPassthroughColumns.join(', ') }}
+                </q-item-label>
+              </q-item-section>
+            </q-item>
+          </q-list>
+        </template>
 
-        <q-select
-          v-if="mode === 'transform_only'"
-          v-model="preprocessorFileId"
-          :options="preprocessorOptions"
-          label="Preprocessor artifact"
-          emit-value
-          map-options
-          dense
-          filled
-          dark
-          clearable
-          :hint="preprocessorHint"
+        <div
+          v-else
+          class="editor-node-intro editor-node-intro--warning q-mb-md"
         >
-          <template #prepend>
-            <q-icon name="archive" />
-          </template>
-        </q-select>
-
-        <div class="row q-col-gutter-sm">
-          <div class="col-12 col-sm-6">
-            <q-select
-              v-model="targetColumn"
-              :options="columnOptions"
-              label="Target column (y)"
-              emit-value
-              map-options
-              dense
-              filled
-              dark
-              :disable="mode === 'transform_only'"
-              :hint="targetColumnHint"
-            >
-              <template #prepend>
-                <q-icon name="flag" />
-              </template>
-            </q-select>
-          </div>
-          <div class="col-12 col-sm-6">
-            <q-select
-              v-model="taskType"
-              :options="taskTypeOptions"
-              label="Task type"
-              emit-value
-              map-options
-              dense
-              filled
-              dark
-              :disable="mode === 'transform_only'"
-              hint="Auto detects classification vs regression from the target."
-            >
-              <template #prepend>
-                <q-icon name="psychology" />
-              </template>
-            </q-select>
-          </div>
+          <q-icon
+            name="warning"
+            color="warning"
+            class="editor-node-intro__icon"
+          />
+          <p class="text-body2 editor-node-intro__text q-mb-none">
+            Needs upstream <strong>ml_config</strong> with a target column and
+            selected features (run Feature Selection first).
+          </p>
         </div>
-
-        <div class="row q-col-gutter-sm">
-          <div class="col-12 col-sm-6">
-            <q-select
-              v-model="idColumn"
-              :options="columnOptions"
-              label="ID column (optional)"
-              emit-value
-              map-options
-              dense
-              filled
-              dark
-              clearable
-              :disable="mode === 'transform_only'"
-              hint="Passthrough — kept in output, not transformed."
-            >
-              <template #prepend>
-                <q-icon name="badge" />
-              </template>
-            </q-select>
-          </div>
-          <div class="col-12 col-sm-6">
-            <q-select
-              v-model="excludeColumns"
-              :options="excludeColumnOptions"
-              label="Exclude columns (optional)"
-              multiple
-              use-chips
-              emit-value
-              map-options
-              dense
-              filled
-              dark
-              clearable
-              :disable="mode === 'transform_only'"
-              hint="Dropped from features — not imputed or encoded."
-            >
-              <template #prepend>
-                <q-icon name="block" />
-              </template>
-            </q-select>
-          </div>
-        </div>
-
-        <q-select
-          v-model="featureColumns"
-          :options="featureColumnOptions"
-          label="Feature columns (optional)"
-          multiple
-          use-chips
-          emit-value
-          map-options
-          dense
-          filled
-          dark
-          clearable
-          :disable="mode === 'transform_only'"
-          hint="Leave empty to use upstream ml_config.selected_features or all non-target columns."
-        >
-          <template #prepend>
-            <q-icon name="view_column" />
-          </template>
-        </q-select>
 
         <q-expansion-item
-          v-if="mode === 'fit'"
           dense
           dark
-          icon="tune"
-          label="Numeric & categorical transforms"
+          icon="filter_alt"
+          label="Statistical feature selection (optional)"
           header-class="preprocess-expansion-header"
-          default-opened
         >
           <div class="column q-gutter-md q-pa-sm">
-            <div class="row q-col-gutter-sm">
-              <div class="col-12 col-sm-6">
+            <div class="text-caption text-grey-5">
+              Univariate scoring on the encoded feature matrix after imputation and encoding.
+              {{ SELECTION_LIMITATION }}
+            </div>
+            <q-select
+              v-model="selectionMethod"
+              :options="SELECTION_METHOD_OPTIONS"
+              label="Selection method"
+              emit-value
+              map-options
+              dense
+              filled
+              dark
+            />
+            <div
+              v-if="selectionMethod !== 'none'"
+              class="row q-col-gutter-sm"
+            >
+              <div class="col-12 col-sm-4">
+                <q-input
+                  v-if="selectionMethod === 'select_k_best'"
+                  v-model.number="k"
+                  type="number"
+                  label="k (top features)"
+                  dense
+                  filled
+                  dark
+                  :min="1"
+                  hint="Default 10; capped at encoded feature count."
+                />
+                <q-input
+                  v-else
+                  v-model.number="percentile"
+                  type="number"
+                  label="Percentile"
+                  dense
+                  filled
+                  dark
+                  :min="0"
+                  :max="100"
+                  step="1"
+                  hint="Keep top percentile by score (default 25)."
+                />
+              </div>
+              <div
+                class="col-12"
+                :class="scoreFuncUsesRandomState ? 'col-sm-4' : 'col-sm-8'"
+              >
                 <q-select
-                  v-model="numericImputeStrategy"
-                  :options="numericImputeOptions"
-                  label="Numeric imputation"
+                  v-model="scoreFunc"
+                  :options="scoreFuncOptions"
+                  label="Score function"
                   emit-value
                   map-options
                   dense
                   filled
                   dark
+                  clearable
+                  hint="Optional. Empty uses F-test for the upstream task type."
                 />
               </div>
+              <div
+                v-if="scoreFuncUsesRandomState"
+                class="col-12 col-sm-4"
+              >
+                <q-input
+                  v-model.number="randomState"
+                  type="number"
+                  label="Random state"
+                  dense
+                  filled
+                  dark
+                  hint="Seed for mutual information (default 42)."
+                >
+                  <template #prepend>
+                    <q-icon name="casino" />
+                  </template>
+                </q-input>
+              </div>
+            </div>
+          </div>
+        </q-expansion-item>
+
+        <q-expansion-item
+          dense
+          dark
+          icon="tune"
+          label="Numeric & categorical transforms"
+          header-class="preprocess-expansion-header"
+        >
+          <div class="column q-gutter-md q-pa-sm">
+            <div class="row q-col-gutter-sm">
               <div class="col-12 col-sm-6">
                 <q-select
                   v-model="numericScaler"
-                  :options="numericScalerOptions"
+                  :options="NUMERIC_SCALER_OPTIONS"
                   label="Numeric scaler"
                   emit-value
                   map-options
                   dense
                   filled
                   dark
-                />
-              </div>
-            </div>
-
-            <div class="row q-col-gutter-sm">
-              <div class="col-12 col-sm-6">
-                <q-select
-                  v-model="categoricalEncoder"
-                  :options="categoricalEncoderOptions"
-                  label="Categorical encoder"
-                  emit-value
-                  map-options
-                  dense
-                  filled
-                  dark
-                />
-              </div>
-              <div class="col-12 col-sm-6">
-                <q-input
-                  v-model="categoricalImputeFillValue"
-                  label="Categorical missing value"
-                  dense
-                  filled
-                  dark
-                  hint="Constant fill before encoding (default: missing)."
+                  hint="Applied to all numeric selected features."
                 />
               </div>
             </div>
@@ -297,10 +274,69 @@
           </div>
         </q-expansion-item>
 
+        <q-expansion-item
+          v-if="hasCategoricalFeatureColumns"
+          dense
+          dark
+          icon="category"
+          :label="categoricalEncodersExpansionLabel"
+          header-class="preprocess-expansion-header"
+        >
+          <div class="column q-gutter-md q-pa-sm">
+            <p class="text-caption text-grey-5 q-mb-none">
+              Non-numeric selected features from upstream column dtypes
+              (e.g. string, object, category). Each column gets its own encoder.
+            </p>
+            <q-select
+              v-model="categoricalEncoder"
+              :options="CATEGORICAL_ENCODER_OPTIONS"
+              label="Default encoder for new columns"
+              emit-value
+              map-options
+              dense
+              filled
+              dark
+            />
+            <q-list
+              dense
+              bordered
+              separator
+              dark
+              class="rounded-borders"
+            >
+              <q-item
+                v-for="col in categoricalFeatureColumns"
+                :key="col"
+              >
+                <q-item-section>
+                  <q-item-label>{{ col }}</q-item-label>
+                  <q-item-label caption>
+                    {{ formatColumnDtype(col) }}
+                  </q-item-label>
+                </q-item-section>
+                <q-item-section side>
+                  <q-select
+                    :model-value="categoricalEncoders[col]"
+                    :options="CATEGORICAL_ENCODER_OPTIONS"
+                    label="Encoder"
+                    emit-value
+                    map-options
+                    dense
+                    filled
+                    dark
+                    class="categorical-encoder-select"
+                    @update:model-value="(value) => setCategoricalEncoder(col, value)"
+                  />
+                </q-item-section>
+              </q-item>
+            </q-list>
+          </div>
+        </q-expansion-item>
+
         <div class="row justify-end">
           <q-btn
             color="primary"
-            :label="runButtonLabel"
+            label="Apply preprocess"
             icon="play_circle"
             dense
             unelevated
@@ -311,43 +347,22 @@
         </div>
       </div>
 
-      <q-banner
+      <div
         v-if="isPassThrough"
-        dense
-        rounded
-        class="preprocess-pass-through q-mb-md"
+        class="editor-node-intro editor-node-intro--info q-mb-md"
       >
-        <template #avatar>
-          <q-icon
-            name="info"
-            color="grey-5"
-          />
-        </template>
-        <div class="text-body2">
-          Connected — upstream data is shown below, but the preprocessor has not been fitted yet.
-          Run this node in <strong>fit</strong> mode on train data.
-        </div>
-      </q-banner>
+        <q-icon
+          name="info"
+          color="grey-5"
+          class="editor-node-intro__icon"
+        />
+        <p class="text-body2 editor-node-intro__text q-mb-none">
+          Connected — input data is shown below, but preprocessing has not run yet.
+          Click <strong>Apply preprocess</strong> to fit on this data.
+        </p>
+      </div>
 
-      <q-banner
-        v-if="mode === 'transform_only' && !hasPreprocessorSource && !hasRunResult"
-        dense
-        rounded
-        class="preprocess-warning q-mb-md"
-      >
-        <template #avatar>
-          <q-icon
-            name="warning"
-            color="warning"
-          />
-        </template>
-        <div class="text-body2">
-          Transform-only mode needs a fitted preprocess node on the train branch, or an explicit
-          preprocessor artifact above.
-        </div>
-      </q-banner>
-
-      <template v-if="preprocessConfig && hasRunResult">
+      <template v-if="hasRunResult">
         <q-list
           dense
           bordered
@@ -362,16 +377,12 @@
               </q-item-label>
             </q-item-section>
             <q-item-section side>
-              <q-badge :color="preprocessStatusColor">
+              <q-badge color="positive">
                 {{ preprocessConfig.status }}
               </q-badge>
             </q-item-section>
           </q-item>
           <q-item>
-            <q-item-section>
-              <q-item-label caption>Mode</q-item-label>
-              <q-item-label>{{ preprocessConfig.mode }}</q-item-label>
-            </q-item-section>
             <q-item-section>
               <q-item-label caption>Target</q-item-label>
               <q-item-label>{{ preprocessConfig.target_column ?? '—' }}</q-item-label>
@@ -419,18 +430,54 @@
               </q-item-label>
             </q-item-section>
           </q-item>
-          <q-item v-if="mode === 'fit' && preprocessConfig.numeric_scaler">
+          <q-item
+            v-if="preprocessConfig.selection_method
+              && preprocessConfig.selection_method !== 'none'"
+          >
+            <q-item-section>
+              <q-item-label caption>Selection</q-item-label>
+              <q-item-label>
+                {{ preprocessConfig.selection_method }}
+                <span
+                  v-if="preprocessConfig.score_func"
+                  class="text-caption text-grey-5"
+                >
+                  · {{ preprocessConfig.score_func }}
+                </span>
+              </q-item-label>
+            </q-item-section>
+          </q-item>
+          <q-item
+            v-if="preprocessConfig.numeric_scaler"
+          >
             <q-item-section>
               <q-item-label caption>Numeric pipeline</q-item-label>
               <q-item-label>
-                impute_{{ preprocessConfig.numeric_impute_strategy }} +
-                {{ preprocessConfig.numeric_scaler }}
+                {{
+                  preprocessConfig.numeric_scaler === 'none'
+                    ? 'passthrough'
+                    : preprocessConfig.numeric_scaler
+                }}
               </q-item-label>
             </q-item-section>
+          </q-item>
+          <q-item
+            v-if="preprocessConfig.categorical_columns?.length"
+          >
             <q-item-section>
-              <q-item-label caption>Categorical pipeline</q-item-label>
-              <q-item-label>
-                impute_constant + {{ preprocessConfig.categorical_encoder }}
+              <q-item-label caption>Categorical encoders</q-item-label>
+              <q-item-label class="text-caption">
+                <template
+                  v-for="(col, index) in preprocessConfig.categorical_columns"
+                  :key="col"
+                >
+                  <span v-if="index > 0"> · </span>
+                  {{ col }}:
+                  {{
+                    preprocessConfig.categorical_encoders?.[col]
+                      ?? preprocessConfig.categorical_encoder
+                  }}
+                </template>
               </q-item-label>
             </q-item-section>
           </q-item>
@@ -438,10 +485,39 @@
       </template>
 
       <q-table
+        v-if="selectionScoreRows.length"
+        title="Feature selection scores"
+        :rows="selectionScoreRows"
+        :columns="SCORE_COLUMNS"
+        row-key="feature"
+        dense
+        flat
+        bordered
+        dark
+        class="feature-scores-table q-mb-md"
+        :pagination="{ rowsPerPage: 15 }"
+      >
+        <template #body-cell-selected="props">
+          <q-td :props="props">
+            <q-icon
+              :name="props.row.selected ? 'check_circle' : 'radio_button_unchecked'"
+              :color="props.row.selected ? 'positive' : 'grey-6'"
+              size="sm"
+            />
+          </q-td>
+        </template>
+        <template #body-cell-score="props">
+          <q-td :props="props">
+            {{ formatScore(props.row.score) }}
+          </q-td>
+        </template>
+      </q-table>
+
+      <q-table
         v-if="columnMappingRows.length"
         title="Column mapping"
         :rows="columnMappingRows"
-        :columns="mappingColumns"
+        :columns="MAPPING_COLUMNS"
         row-key="source_column"
         dense
         flat
@@ -457,7 +533,7 @@
         </template>
       </q-table>
 
-      <template v-if="mlConfig">
+      <template v-if="outputMlConfig && hasRunResult">
         <q-list
           dense
           bordered
@@ -468,23 +544,34 @@
           <q-item>
             <q-item-section>
               <q-item-label class="text-weight-bold">
-                ML config (downstream)
+                Model-ready features
+              </q-item-label>
+              <q-item-label caption>
+                ml_config pass-through with encoded output column names
               </q-item-label>
             </q-item-section>
           </q-item>
           <q-item>
             <q-item-section>
-              <q-item-label caption>Selected features</q-item-label>
+              <q-item-label caption>Target</q-item-label>
+              <q-item-label>{{ outputMlConfig.target_column ?? '—' }}</q-item-label>
+            </q-item-section>
+            <q-item-section>
+              <q-item-label caption>Task</q-item-label>
+              <q-item-label>{{ outputMlConfig.task_type ?? '—' }}</q-item-label>
+            </q-item-section>
+            <q-item-section>
+              <q-item-label caption>Output features</q-item-label>
               <q-item-label>
-                {{ mlConfig.n_selected }} / {{ mlConfig.n_candidates }} candidates
+                {{ outputMlConfig.selected_features?.length ?? 0 }}
               </q-item-label>
             </q-item-section>
           </q-item>
-          <q-item v-if="mlConfig.selected_features?.length">
+          <q-item v-if="outputMlConfig.selected_features?.length">
             <q-item-section>
-              <q-item-label caption>Feature names</q-item-label>
+              <q-item-label caption>Encoded feature names</q-item-label>
               <q-item-label class="text-caption">
-                {{ mlConfig.selected_features.join(', ') }}
+                {{ outputMlConfig.selected_features.join(', ') }}
               </q-item-label>
             </q-item-section>
           </q-item>
@@ -493,15 +580,16 @@
 
       <PlotlyTablePreview
         v-if="hasResultTable"
-        ref="resultPreviewRef"
-        :key="resultPreviewKey"
         title="Preprocessed output"
         :response-data="outputResponseData"
+        show-row-toggle
+        v-model:preview-max-rows="previewMaxRows"
+        :toggle-disabled="running"
         :loading="running"
       />
 
       <div
-        v-if="outputStats || preprocessorUrl"
+        v-if="outputStats"
         class="stats-container q-mt-sm"
       >
         <q-list
@@ -526,34 +614,6 @@
               <q-item-label caption>Columns</q-item-label>
               <q-item-label>{{ outputStats.columns }}</q-item-label>
             </q-item-section>
-            <q-item-section v-if="parquetUrl">
-              <q-item-label caption>Parquet</q-item-label>
-              <q-item-label>
-                <a
-                  :href="parquetUrl"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="preprocess-link"
-                >
-                  Download
-                </a>
-              </q-item-label>
-            </q-item-section>
-          </q-item>
-          <q-item v-if="preprocessorUrl">
-            <q-item-section>
-              <q-item-label caption>Preprocessor (joblib)</q-item-label>
-              <q-item-label>
-                <a
-                  :href="preprocessorUrl"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="preprocess-link"
-                >
-                  Download
-                </a>
-              </q-item-label>
-            </q-item-section>
           </q-item>
           <q-item v-if="outputStats?.column_names?.length">
             <q-item-section>
@@ -576,8 +636,9 @@
           class="q-mb-sm"
         />
         <div class="text-body2">
-          Preprocessing finished and the output parquet was saved, but no interactive table
-          preview is in the response. Check the stats above or connect a downstream node.
+          Preprocessing finished and the output data was saved, but no interactive table
+          preview appears above once this step runs. Check the stats or connect the next node
+          in your workflow.
         </div>
       </div>
 
@@ -591,7 +652,7 @@
           class="q-mb-sm"
         />
         <div class="text-body2">
-          Configure preprocessing options and run to preview the model-ready output here.
+          Configure preprocessing options and run to produce model-ready encoded features.
         </div>
       </div>
     </template>
@@ -600,30 +661,23 @@
 
 <script setup>
 import {
-  ref, computed, watch, nextTick,
+  ref, computed, watch,
 } from 'vue';
 import { useQuasar } from 'quasar';
 import { useEditorStore } from 'src/stores/editor-store';
+import { useNodePanelClear } from 'src/composables/useNodePanelClear';
+import { normalizeBool } from 'src/utils/editorNodeUtils';
+import { useNodeTablePreviewRows } from 'src/composables/useNodeTablePreviewRows';
 import PlotlyTablePreview from '../PlotlyTable/PlotlyTablePreview.vue';
 import { hasTablePreviewData } from '../PlotlyTable/plotlyTable.js';
+import {
+  buildDtypeColumnMap,
+  pandasDtypeToUiType,
+} from '../DataManipulation/utils/schemaEditorPipeline.js';
 
 defineOptions({ name: 'PreprocessNodePanel' });
 
-const MODE_OPTIONS = [
-  { label: 'Fit (train branch)', value: 'fit' },
-  { label: 'Transform only (test / predict)', value: 'transform_only' },
-];
-
-const TASK_TYPE_OPTIONS = [
-  { label: 'Auto', value: 'auto' },
-  { label: 'Classification', value: 'classification' },
-  { label: 'Regression', value: 'regression' },
-];
-
-const NUMERIC_IMPUTE_OPTIONS = [
-  { label: 'Median', value: 'median' },
-  { label: 'Mean', value: 'mean' },
-];
+const CATEGORICAL_ENCODER_VALUES = new Set(['none', 'onehot', 'ordinal', 'label']);
 
 const NUMERIC_SCALER_OPTIONS = [
   { label: 'None', value: 'none' },
@@ -633,8 +687,65 @@ const NUMERIC_SCALER_OPTIONS = [
 ];
 
 const CATEGORICAL_ENCODER_OPTIONS = [
+  { label: 'None (drop from model)', value: 'none' },
   { label: 'One-hot', value: 'onehot' },
   { label: 'Ordinal', value: 'ordinal' },
+  { label: 'Label', value: 'label' },
+];
+
+const SELECTION_METHOD_OPTIONS = [
+  { label: 'None (keep all encoded features)', value: 'none' },
+  {
+    label: 'Select K best (top K encoded features by score)',
+    value: 'select_k_best',
+  },
+  {
+    label: 'Select percentile (keep features above score cutoff)',
+    value: 'select_percentile',
+  },
+];
+
+const MUTUAL_INFO_SCORES = new Set(['mutual_info_classif', 'mutual_info_regression']);
+const DEFAULT_RANDOM_STATE = 42;
+const SELECTION_LIMITATION = (
+  'Scores each encoded feature independently; does not capture interactions or multicollinearity.'
+);
+
+const CLASSIFICATION_SCORES = [
+  {
+    label: 'F-test — linear link to category labels (classification)',
+    value: 'f_classif',
+  },
+  {
+    label: 'Mutual information — any link to labels, including nonlinear (classification)',
+    value: 'mutual_info_classif',
+  },
+];
+
+const REGRESSION_SCORES = [
+  {
+    label: 'F-test — linear link to numeric target (regression)',
+    value: 'f_regression',
+  },
+  {
+    label: 'Mutual information — any link to target, including nonlinear (regression)',
+    value: 'mutual_info_regression',
+  },
+];
+
+const SCORE_COLUMNS = [
+  {
+    name: 'rank', label: 'Rank', field: 'rank', align: 'right', sortable: true,
+  },
+  {
+    name: 'feature', label: 'Feature', field: 'feature', align: 'left', sortable: true,
+  },
+  {
+    name: 'score', label: 'Score', field: 'score', align: 'right', sortable: true,
+  },
+  {
+    name: 'selected', label: 'Selected', field: 'selected', align: 'center',
+  },
 ];
 
 const MAPPING_COLUMNS = [
@@ -664,25 +775,23 @@ const props = defineProps({
   nodeItemId: Number,
 });
 
+const { previewMaxRows } = useNodeTablePreviewRows();
+
 const $q = useQuasar();
 const editorStore = useEditorStore();
 
-const mode = ref('fit');
-const preprocessorFileId = ref(null);
-const targetColumn = ref(null);
-const idColumn = ref(null);
-const excludeColumns = ref([]);
-const featureColumns = ref([]);
-const taskType = ref('auto');
-const numericImputeStrategy = ref('median');
 const numericScaler = ref('none');
-const categoricalEncoder = ref('onehot');
-const categoricalImputeFillValue = ref('missing');
+const categoricalEncoder = ref('none');
+const categoricalEncoders = ref({});
 const encodeTarget = ref(true);
-const dropConstant = ref(true);
+const dropConstant = ref(false);
 const varianceThreshold = ref(0);
+const selectionMethod = ref('none');
+const k = ref(10);
+const percentile = ref(25);
+const scoreFunc = ref(null);
+const randomState = ref(DEFAULT_RANDOM_STATE);
 const running = ref(false);
-const resultPreviewRef = ref(null);
 
 function normalizeResponseData(raw) {
   if (!raw) return null;
@@ -696,33 +805,92 @@ function normalizeResponseData(raw) {
   return raw;
 }
 
+function pickMlConfig(responseData) {
+  const rd = normalizeResponseData(responseData);
+  const ml = rd?.ml_config;
+  if (!ml || typeof ml !== 'object') return null;
+  const target = ml.target_column;
+  return target ? ml : null;
+}
+
+function findUpstreamMlConfig(startNode, workflowId) {
+  let current = startNode;
+  const visited = new Set();
+  const { connections, node_items: nodeItems } = editorStore;
+
+  while (current && !visited.has(current.html_id)) {
+    const currentHtmlId = current.html_id;
+    visited.add(currentHtmlId);
+    const ml = pickMlConfig(current.response_data);
+    if (ml) return ml;
+
+    const sourceId = connections.find(
+      (c) => c.workflow === workflowId && c.targetId === currentHtmlId,
+    )?.sourceId;
+    if (!sourceId) break;
+    current = nodeItems.find((n) => n.html_id === sourceId) ?? null;
+  }
+
+  return {};
+}
+
 const nodeItem = computed(() => editorStore.node_items.find(
   (item) => item.id === props.nodeItemId,
 ));
 
-const incomingConnection = computed(() => editorStore.connections.find(
-  (c) => c.workflow === nodeItem.value?.workflow
-    && c.targetId === nodeItem.value?.html_id,
-));
-
 const sourceNodeItem = computed(() => {
-  if (!incomingConnection.value?.sourceId) return null;
-  return editorStore.node_items.find(
-    (n) => n.html_id === incomingConnection.value.sourceId,
+  const node = nodeItem.value;
+  if (!node) return null;
+  const connection = editorStore.connections.find(
+    (c) => c.workflow === node.workflow && c.targetId === node.html_id,
   );
+  if (!connection?.sourceId) return null;
+  return editorStore.node_items.find((n) => n.html_id === connection.sourceId);
 });
 
 const availableColumns = computed(
   () => sourceNodeItem.value?.response_data?.stats?.column_names ?? [],
 );
 
-const parentMlTarget = computed(() => {
-  const parentRd = sourceNodeItem.value?.response_data;
-  const ml = parentRd?.ml_config ?? parentRd?.mlConfig ?? {};
-  return ml.target_column ?? ml.targetColumn ?? null;
+const upstreamDtypeMap = computed(
+  () => buildDtypeColumnMap(sourceNodeItem.value?.response_data?.stats),
+);
+
+const upstreamMlConfig = computed(() => {
+  const start = sourceNodeItem.value;
+  const workflowId = nodeItem.value?.workflow;
+  if (!start || !workflowId) return {};
+  return findUpstreamMlConfig(start, workflowId);
 });
 
-const hasUpstreamData = computed(() => availableColumns.value.length > 0);
+const upstreamTarget = computed(
+  () => upstreamMlConfig.value.target_column ?? null,
+);
+
+const upstreamTaskType = computed(
+  () => upstreamMlConfig.value.task_type ?? null,
+);
+
+const upstreamSelectedFeatures = computed(() => {
+  const features = upstreamMlConfig.value.selected_features;
+  return Array.isArray(features) ? features.map(String) : [];
+});
+
+const upstreamPassthroughColumns = computed(() => {
+  const cols = upstreamMlConfig.value.passthrough_columns;
+  return Array.isArray(cols) ? cols.map(String).filter(Boolean) : [];
+});
+
+const hasUpstreamMlConfig = computed(
+  () => Boolean(upstreamTarget.value && upstreamTaskType.value),
+);
+
+const hasUpstreamData = computed(() => {
+  const rd = sourceNodeItem.value?.response_data;
+  if (!rd) return false;
+  if (rd.parquet_file_id != null) return true;
+  return availableColumns.value.length > 0;
+});
 
 const hasUpstreamTable = computed(
   () => hasTablePreviewData(sourceNodeItem.value?.response_data),
@@ -739,18 +907,85 @@ const hasResultTable = computed(
 const outputStats = computed(() => outputResponseData.value?.stats ?? null);
 
 const preprocessConfig = computed(
-  () => outputResponseData.value?.preprocess_config
-    ?? outputResponseData.value?.preprocessConfig
-    ?? null,
+  () => outputResponseData.value?.preprocess_config ?? null,
 );
+
+const activeSchemaFeatures = computed(() => {
+  const target = upstreamTarget.value;
+  return upstreamSelectedFeatures.value.filter((col) => col && col !== target);
+});
+
+function isNumericDtype(dtypeStr) {
+  if (dtypeStr == null || dtypeStr === '') return null;
+  const ui = pandasDtypeToUiType(dtypeStr);
+  return ui === 'int' || ui === 'float';
+}
+
+const categoricalFeatureColumns = computed(() => {
+  const dtypeMap = upstreamDtypeMap.value;
+  const fromRun = preprocessConfig.value?.categorical_columns;
+  if ((!dtypeMap || !Object.keys(dtypeMap).length) && Array.isArray(fromRun)) {
+    return fromRun.filter((col) => activeSchemaFeatures.value.includes(col));
+  }
+  return activeSchemaFeatures.value.filter((col) => {
+    const dtype = dtypeMap?.[col];
+    if (dtype == null) return false;
+    return !isNumericDtype(dtype);
+  });
+});
+
+const hasCategoricalFeatureColumns = computed(
+  () => categoricalFeatureColumns.value.length > 0,
+);
+
+const categoricalEncodersExpansionLabel = computed(() => {
+  const count = categoricalFeatureColumns.value.length;
+  return count ? `Categorical encoders (${count})` : 'Categorical encoders';
+});
+
+function formatColumnDtype(col) {
+  const dtype = upstreamDtypeMap.value?.[col];
+  if (dtype == null || dtype === '') return 'dtype object — run upstream step';
+  const ui = pandasDtypeToUiType(dtype);
+  return `${dtype} (${ui})`;
+}
+
+function syncCategoricalEncoderMap(cols) {
+  const defaultEnc = categoricalEncoder.value;
+  const next = { ...categoricalEncoders.value };
+  cols.forEach((col) => {
+    if (!next[col] || !CATEGORICAL_ENCODER_VALUES.has(next[col])) {
+      next[col] = defaultEnc;
+    }
+  });
+  Object.keys(next).forEach((col) => {
+    if (!cols.includes(col)) delete next[col];
+  });
+  categoricalEncoders.value = next;
+}
 
 const columnMappingRows = computed(
-  () => outputResponseData.value?.column_mapping
-    ?? outputResponseData.value?.columnMapping
-    ?? [],
+  () => outputResponseData.value?.column_mapping ?? [],
 );
 
-const mlConfig = computed(() => outputResponseData.value?.ml_config ?? null);
+const selectionScoreRows = computed(
+  () => preprocessConfig.value?.feature_selection?.scores ?? [],
+);
+
+const scoreFuncOptions = computed(() => {
+  const task = upstreamTaskType.value;
+  if (task === 'classification') return CLASSIFICATION_SCORES;
+  if (task === 'regression') return REGRESSION_SCORES;
+  return [...CLASSIFICATION_SCORES, ...REGRESSION_SCORES];
+});
+
+const scoreFuncUsesRandomState = computed(
+  () => scoreFunc.value != null && MUTUAL_INFO_SCORES.has(scoreFunc.value),
+);
+
+const outputMlConfig = computed(
+  () => outputResponseData.value?.ml_config ?? null,
+);
 
 const hasRunResult = computed(
   () => preprocessConfig.value?.status === 'complete',
@@ -759,34 +994,6 @@ const hasRunResult = computed(
 const isPassThrough = computed(
   () => preprocessConfig.value?.status === 'not_executed',
 );
-
-const preprocessStatusColor = computed(() => {
-  const status = preprocessConfig.value?.status;
-  if (status === 'complete') return 'positive';
-  if (status === 'not_executed') return 'grey-7';
-  return 'warning';
-});
-
-const parquetUrl = computed(
-  () => outputResponseData.value?.parquet_file_url ?? null,
-);
-
-const preprocessorUrl = computed(
-  () => outputResponseData.value?.preprocessor_file_url ?? null,
-);
-
-const resultPreviewKey = computed(() => {
-  const rd = outputResponseData.value;
-  if (!rd) return 'no-response';
-  return [
-    rd.parquet_file_id,
-    rd.preprocessor_file_id,
-    rd.stats?.rows,
-    rd.stats?.columns,
-    preprocessConfig.value?.status,
-    preprocessConfig.value?.n_output_features,
-  ].filter((v) => v != null).join('-') || 'response';
-});
 
 const upstreamStatsSummary = computed(() => {
   const stats = sourceNodeItem.value?.response_data?.stats;
@@ -797,106 +1004,21 @@ const upstreamStatsSummary = computed(() => {
   return parts.join(' · ');
 });
 
-const columnOptions = computed(() => availableColumns.value.map(
-  (col) => ({ label: col, value: col }),
-));
-
-const excludeColumnOptions = computed(() => availableColumns.value
-  .filter((col) => col !== targetColumn.value && col !== idColumn.value)
-  .map((col) => ({ label: col, value: col })));
-
-const featureColumnOptions = computed(() => availableColumns.value
-  .filter((col) => {
-    if (col === targetColumn.value) return false;
-    if (col === idColumn.value) return false;
-    if (excludeColumns.value.includes(col)) return false;
-    return true;
-  })
-  .map((col) => ({ label: col, value: col })));
-
-const workflowPreprocessors = computed(() => {
-  const workflowId = nodeItem.value?.workflow;
-  if (!workflowId) return [];
-
-  const seen = new Set();
-  const items = [];
-
-  editorStore.node_items.forEach((n) => {
-    if (n.workflow !== workflowId || n.id === nodeItem.value?.id) return;
-    const rd = normalizeResponseData(n.response_data);
-    const id = rd?.preprocessor_file_id ?? rd?.preprocessorFileId;
-    if (id == null || seen.has(id)) return;
-    seen.add(id);
-    items.push({
-      label: `${n.html_id} (#${id})`,
-      value: Number(id),
-      nodeHtmlId: n.html_id,
-      title: rd?.preprocessor_file_title ?? rd?.preprocessorFileTitle,
-    });
-  });
-
-  return items;
-});
-
-const preprocessorOptions = computed(() => workflowPreprocessors.value);
-
-const hasPreprocessorSource = computed(
-  () => Boolean(preprocessorFileId.value) || workflowPreprocessors.value.length > 0,
-);
-
-const modeOptions = MODE_OPTIONS;
-const taskTypeOptions = TASK_TYPE_OPTIONS;
-const numericImputeOptions = NUMERIC_IMPUTE_OPTIONS;
-const numericScalerOptions = NUMERIC_SCALER_OPTIONS;
-const categoricalEncoderOptions = CATEGORICAL_ENCODER_OPTIONS;
-const mappingColumns = MAPPING_COLUMNS;
-
-const runButtonLabel = computed(
-  () => (mode.value === 'transform_only' ? 'Run transform' : 'Run preprocess'),
-);
-
-const targetColumnHint = computed(() => {
-  if (mode.value === 'transform_only') {
-    return 'Taken from the fitted preprocessor artifact.';
-  }
-  if (parentMlTarget.value) {
-    return `Leave empty to inherit "${parentMlTarget.value}" from upstream ml_config.`;
-  }
-  return 'Required to fit the preprocessor.';
-});
-
-const preprocessorHint = computed(() => {
-  if (preprocessorFileId.value) return 'Explicit preprocessor for transform-only mode.';
-  if (workflowPreprocessors.value.length) {
-    return 'Leave empty to use the nearest upstream fitted preprocess node.';
-  }
-  return 'Fit a preprocess node on the train branch first.';
-});
-
 const canRun = computed(() => {
   if (!hasUpstreamData.value) return false;
-  if (mode.value === 'fit') return Boolean(targetColumn.value || parentMlTarget.value);
-  return hasPreprocessorSource.value;
+  const hasFeatures = upstreamSelectedFeatures.value.length > 0;
+  return Boolean(upstreamTarget.value && upstreamTaskType.value && hasFeatures);
 });
 
-function normalizeMode(raw) {
-  const value = String(raw || 'fit').trim().toLowerCase();
-  if (['transform', 'transform-only', 'transformonly'].includes(value)) return 'transform_only';
-  return value === 'transform_only' ? 'transform_only' : 'fit';
-}
-
-function normalizeTaskType(raw) {
-  const allowed = new Set(TASK_TYPE_OPTIONS.map((o) => o.value));
-  return allowed.has(raw) ? raw : 'auto';
-}
-
-function normalizeStringList(raw) {
-  if (raw == null) return [];
-  if (Array.isArray(raw)) return raw.map((c) => String(c)).filter(Boolean);
-  if (typeof raw === 'string') {
-    return raw.split(',').map((c) => c.trim()).filter(Boolean);
+function formatScore(value) {
+  if (value == null || Number.isNaN(value)) return '—';
+  if (typeof value === 'number') {
+    if (Math.abs(value) >= 1000 || (Math.abs(value) > 0 && Math.abs(value) < 0.001)) {
+      return value.toExponential(3);
+    }
+    return value.toLocaleString(undefined, { maximumFractionDigits: 6 });
   }
-  return [];
+  return String(value);
 }
 
 function pickFormString(fd, ...keys) {
@@ -908,46 +1030,46 @@ function pickFormString(fd, ...keys) {
   return hit != null ? String(fd[hit]).trim() : null;
 }
 
-function normalizeBool(raw, defaultValue) {
-  if (raw == null) return defaultValue;
-  if (raw === true || raw === false) return raw;
-  if (typeof raw === 'number') return raw === 1;
-  return ['1', 'true', 'yes', 'on'].includes(String(raw).trim().toLowerCase());
-}
-
 function pickAllowed(raw, allowed, fallback) {
   const value = String(raw ?? fallback).trim().toLowerCase();
   return allowed.has(value) ? value : fallback;
 }
 
+function setCategoricalEncoder(col, value) {
+  categoricalEncoders.value = {
+    ...categoricalEncoders.value,
+    [col]: pickAllowed(value, CATEGORICAL_ENCODER_VALUES, categoricalEncoder.value),
+  };
+}
+
 function buildFormData() {
   const payload = {
     node_item_id: nodeItem.value.id,
-    mode: mode.value,
-    task_type: taskType.value,
   };
 
   if (sourceNodeItem.value?.response_data) {
     payload.input_data = sourceNodeItem.value.response_data;
   }
 
-  if (targetColumn.value) payload.target_column = targetColumn.value;
-  if (idColumn.value) payload.id_column = idColumn.value;
-  if (excludeColumns.value.length) payload.exclude_columns = [...excludeColumns.value];
-  if (featureColumns.value.length) payload.feature_columns = [...featureColumns.value];
-
-  if (mode.value === 'transform_only' && preprocessorFileId.value != null) {
-    payload.preprocessor_file_id = preprocessorFileId.value;
+  payload.numeric_scaler = numericScaler.value;
+  payload.categorical_encoder = categoricalEncoder.value;
+  if (Object.keys(categoricalEncoders.value).length) {
+    payload.categorical_encoders = { ...categoricalEncoders.value };
   }
-
-  if (mode.value === 'fit') {
-    payload.numeric_impute_strategy = numericImputeStrategy.value;
-    payload.numeric_scaler = numericScaler.value;
-    payload.categorical_encoder = categoricalEncoder.value;
-    payload.categorical_impute_fill_value = categoricalImputeFillValue.value;
-    payload.encode_target = encodeTarget.value;
-    payload.drop_constant = dropConstant.value;
-    payload.variance_threshold = varianceThreshold.value;
+  payload.encode_target = encodeTarget.value;
+  payload.drop_constant = dropConstant.value;
+  payload.variance_threshold = varianceThreshold.value;
+  payload.selection_method = selectionMethod.value;
+  if (selectionMethod.value === 'select_k_best') {
+    payload.k = k.value;
+  } else if (selectionMethod.value === 'select_percentile') {
+    payload.percentile = percentile.value;
+  }
+  if (scoreFunc.value) {
+    payload.score_func = scoreFunc.value;
+    if (MUTUAL_INFO_SCORES.has(scoreFunc.value)) {
+      payload.random_state = randomState.value;
+    }
   }
 
   return payload;
@@ -956,34 +1078,6 @@ function buildFormData() {
 function restoreFromFormData(fd) {
   if (!fd || typeof fd !== 'object') return;
 
-  mode.value = normalizeMode(fd.mode);
-
-  const pid = fd.preprocessor_file_id ?? fd.preprocessorFileId;
-  preprocessorFileId.value = pid != null && pid !== '' ? Number(pid) : null;
-
-  const target = pickFormString(fd, 'target_column', 'targetColumn');
-  if (target && availableColumns.value.includes(target)) {
-    targetColumn.value = target;
-  }
-
-  const idCol = pickFormString(fd, 'id_column', 'idColumn');
-  idColumn.value = idCol && availableColumns.value.includes(idCol) ? idCol : null;
-
-  excludeColumns.value = normalizeStringList(
-    fd.exclude_columns ?? fd.excludeColumns,
-  ).filter((c) => availableColumns.value.includes(c));
-
-  featureColumns.value = normalizeStringList(
-    fd.feature_columns ?? fd.featureColumns,
-  ).filter((c) => availableColumns.value.includes(c));
-
-  taskType.value = normalizeTaskType(fd.task_type ?? fd.taskType);
-
-  numericImputeStrategy.value = pickAllowed(
-    fd.numeric_impute_strategy ?? fd.numericImputeStrategy,
-    new Set(['median', 'mean']),
-    'median',
-  );
   numericScaler.value = pickAllowed(
     fd.numeric_scaler ?? fd.numericScaler,
     new Set(['none', 'standard', 'robust', 'minmax']),
@@ -991,16 +1085,18 @@ function restoreFromFormData(fd) {
   );
   categoricalEncoder.value = pickAllowed(
     fd.categorical_encoder ?? fd.categoricalEncoder,
-    new Set(['onehot', 'ordinal']),
-    'onehot',
+    CATEGORICAL_ENCODER_VALUES,
+    'none',
   );
 
-  const catFill = pickFormString(
-    fd,
-    'categorical_impute_fill_value',
-    'categoricalImputeFillValue',
-  );
-  if (catFill) categoricalImputeFillValue.value = catFill;
+  const rawEncoders = fd.categorical_encoders ?? fd.categoricalEncoders;
+  if (rawEncoders && typeof rawEncoders === 'object') {
+    const next = {};
+    Object.entries(rawEncoders).forEach(([col, enc]) => {
+      next[col] = pickAllowed(enc, CATEGORICAL_ENCODER_VALUES, categoricalEncoder.value);
+    });
+    categoricalEncoders.value = next;
+  }
 
   encodeTarget.value = normalizeBool(
     fd.encode_target ?? fd.encodeTarget,
@@ -1014,6 +1110,21 @@ function restoreFromFormData(fd) {
   if (fd.variance_threshold != null || fd.varianceThreshold != null) {
     const n = Number(fd.variance_threshold ?? fd.varianceThreshold);
     varianceThreshold.value = Number.isNaN(n) ? 0 : n;
+  }
+
+  const selMethod = fd.selection_method ?? fd.selectionMethod ?? fd.method;
+  selectionMethod.value = pickAllowed(
+    selMethod,
+    new Set(['none', 'select_k_best', 'select_percentile']),
+    'none',
+  );
+  if (fd.k != null) k.value = Number(fd.k) || 10;
+  if (fd.percentile != null) percentile.value = Number(fd.percentile) || 25;
+  const sf = pickFormString(fd, 'score_func', 'scoreFunc');
+  scoreFunc.value = sf || null;
+  if (fd.random_state != null || fd.randomState != null) {
+    const n = Number(fd.random_state ?? fd.randomState);
+    randomState.value = Number.isFinite(n) ? n : DEFAULT_RANDOM_STATE;
   }
 }
 
@@ -1029,44 +1140,23 @@ watch(
   { immediate: true, deep: true },
 );
 
-watch(availableColumns, (cols) => {
-  if (targetColumn.value && !cols.includes(targetColumn.value)) {
-    targetColumn.value = null;
-  }
-  if (idColumn.value && !cols.includes(idColumn.value)) {
-    idColumn.value = null;
-  }
-  excludeColumns.value = excludeColumns.value.filter((c) => cols.includes(c));
-  featureColumns.value = featureColumns.value.filter((c) => cols.includes(c));
-});
-
-watch(parentMlTarget, (target) => {
-  if (!targetColumn.value && target && availableColumns.value.includes(target)) {
-    targetColumn.value = target;
-  }
+watch(categoricalFeatureColumns, (cols) => {
+  syncCategoricalEncoderMap(cols);
 }, { immediate: true });
 
-watch(resultPreviewKey, async () => {
-  if (!hasResultTable.value) return;
-  await nextTick();
-  await resultPreviewRef.value?.renderPlot?.();
+watch(upstreamTaskType, () => {
+  if (!scoreFunc.value) return;
+  const allowed = new Set(scoreFuncOptions.value.map((o) => o.value));
+  if (!allowed.has(scoreFunc.value)) scoreFunc.value = null;
 });
 
 async function handleRun() {
-  if (mode.value === 'fit' && !targetColumn.value && !parentMlTarget.value) {
-    $q.notify({ type: 'warning', message: 'Select a target column (y)' });
+  if (selectionMethod.value === 'select_k_best' && (!k.value || k.value < 1)) {
+    $q.notify({ type: 'warning', message: 'k must be at least 1' });
     return;
   }
 
-  if (mode.value === 'transform_only' && !hasPreprocessorSource.value) {
-    $q.notify({
-      type: 'warning',
-      message: 'Transform-only mode needs a preprocessor from a fitted train preprocess node',
-    });
-    return;
-  }
-
-  if (mode.value === 'fit' && dropConstant.value) {
+  if (dropConstant.value) {
     const threshold = Number(varianceThreshold.value);
     if (Number.isNaN(threshold) || threshold < 0) {
       $q.notify({ type: 'warning', message: 'Variance threshold must be a non-negative number' });
@@ -1077,26 +1167,46 @@ async function handleRun() {
   running.value = true;
   try {
     nodeItem.value.formData = buildFormData();
-    await editorStore.runNodeItem(nodeItem.value);
-    await nextTick();
-    await resultPreviewRef.value?.renderPlot?.();
+    await editorStore.editNodeItemFormData(nodeItem.value);
     $q.notify({
       type: 'positive',
-      message: mode.value === 'transform_only'
-        ? 'Transform completed'
-        : 'Preprocessing completed',
+      message: 'Preprocessing completed',
     });
   } catch {
     $q.notify({
       type: 'negative',
-      message: mode.value === 'transform_only'
-        ? 'Transform failed'
-        : 'Preprocessing failed',
+      message: 'Preprocessing failed',
     });
   } finally {
     running.value = false;
   }
 }
+
+function resetLocalState() {
+  numericScaler.value = 'none';
+  categoricalEncoder.value = 'none';
+  categoricalEncoders.value = {};
+  encodeTarget.value = true;
+  dropConstant.value = false;
+  varianceThreshold.value = 0;
+  selectionMethod.value = 'none';
+  k.value = 10;
+  percentile.value = 25;
+  scoreFunc.value = null;
+  randomState.value = DEFAULT_RANDOM_STATE;
+}
+
+const { clearConfiguration } = useNodePanelClear({
+  nodeItem,
+  $q,
+  resetLocalState,
+  buildFormPayload: () => buildFormData(),
+  isBusy: running,
+});
+
+defineExpose({
+  clearConfiguration,
+});
 </script>
 
 <style scoped lang="scss">
@@ -1111,34 +1221,12 @@ async function handleRun() {
   padding: 16px 12px;
 }
 
-.preprocess-banner,
-.preprocess-pass-through,
-.preprocess-warning {
-  background: rgba(56, 189, 248, 0.08);
-  border: 1px solid rgba(56, 189, 248, 0.2);
-  color: #e2e8f0;
-}
-
-.preprocess-pass-through {
-  background: rgba(148, 163, 184, 0.08);
-  border-color: rgba(148, 163, 184, 0.2);
-}
-
-.preprocess-warning {
-  background: rgba(251, 191, 36, 0.08);
-  border-color: rgba(251, 191, 36, 0.25);
-}
-
-.preprocess-banner :deep(code),
-.preprocess-pass-through :deep(code) {
-  font-size: 0.85em;
-  padding: 0 4px;
-  border-radius: 4px;
-  background: rgba(2, 6, 23, 0.45);
-}
-
 .preprocess-expansion-header {
   color: #e2e8f0;
+}
+
+.categorical-encoder-select {
+  min-width: 9rem;
 }
 
 .column-mapping-table {
@@ -1146,12 +1234,9 @@ async function handleRun() {
   border-radius: 8px;
 }
 
-.preprocess-link {
-  color: var(--enp-accent, #38bdf8);
-  text-decoration: none;
-
-  &:hover {
-    text-decoration: underline;
-  }
+.feature-scores-table {
+  background: rgba(15, 23, 42, 0.45);
+  border-radius: 8px;
 }
+
 </style>

@@ -1,0 +1,12 @@
+{
+  "description": "sheet_name = 'Archive' does not exist in this workbook — falls back to the first sheet ('Orders') instead of failing.",
+  "node_item_id": 2,
+  "file_id": 102,
+  "sheet_name": "Archive",
+  "expected": {
+    "sheet_names": ["Orders", "Customers"],
+    "sheet_name": "Orders",
+    "stats": { "rows": 13, "columns": 9 },
+    "note": "Confirms the fallback added in read_excel.py — a stale/renamed sheet_name never raises an error."
+  }
+}

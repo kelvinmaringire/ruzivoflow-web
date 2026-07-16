@@ -1,98 +1,111 @@
 <template>
   <q-layout view="lHh Lpr lff" class="landing-bg">
     <!-- Header -->
-    <q-header class="main-header" :class="{ 'main-header--solid': headerSolid }">
+    <q-header
+      class="main-header"
+      :class="{
+        'main-header--seamless': isHomePage && !headerSolid,
+        'main-header--dash': !isHomePage && !headerSolid,
+        'main-header--solid': headerSolid,
+      }"
+    >
       <q-toolbar>
-        <q-toolbar-title @click="scrollTo('hero')">
-          <q-img style="width: 300px" src="../assets/logo/logo.png"></q-img>
+        <q-toolbar-title>
+          <router-link class="logo-link" :to="homeRoute">
+            <q-img style="width: 300px" src="../assets/logo/logo.png" />
+          </router-link>
         </q-toolbar-title>
 
-        <div class="gt-sm">
-          <!-- Home Button -->
-          <q-btn flat rounded label="Home" class="q-mr-sm nav-btn"
-          :class="{ 'active': activeTab === 'hero' }" @click="scrollTo('hero')" />
+        <template v-if="!isOffline">
+          <div class="gt-sm header-nav">
+            <q-btn
+              v-if="showHomeNav"
+              flat
+              rounded
+              label="Home"
+              class="nav-btn"
+              :class="{ 'nav-active': isNavActive('homepage') }"
+              icon="home"
+              :to="homeRoute"
+            />
 
-          <!-- Services Button -->
-          <q-btn flat rounded label="Services" class="q-mr-sm nav-btn"
-          :class="{ 'active': activeTab === 'services' }" @click="scrollTo('services')" />
+            <q-btn
+              flat
+              rounded
+              label="Pricing"
+              :to="{ name: 'pricing' }"
+              class="nav-btn"
+              :class="{ 'nav-active': isNavActive('pricing') }"
+              icon="payments"
+            />
 
-                    <!-- Editor Button -->
-          <q-btn flat rounded label="Editor" class="q-mr-sm nav-btn"
-          :class="{ 'active': activeTab === 'editor' }" @click="scrollTo('editor')" />
+            <q-btn
+              flat
+              rounded
+              label="Documentation"
+              :to="{ name: 'public-documentation' }"
+              class="nav-btn"
+              :class="{ 'nav-active': isNavActive('public-documentation') }"
+              icon="school"
+            />
 
-          <!-- Try editor (demo) -->
-          <q-btn flat rounded label="Try editor" class="q-mr-sm nav-btn"
-          :class="{ 'active': activeTab === 'try' }" @click="scrollTo('try')" />
+            <q-btn
+              flat
+              rounded
+              label="Blog"
+              :to="{ name: 'blog-index' }"
+              class="nav-btn"
+              :class="{ 'nav-active': isNavActive('blog') }"
+              icon="article"
+            />
 
-          <!-- Landing Page Button -->
-          <q-btn flat rounded label="Our Products" class="q-mr-sm nav-btn"
-          :class="{ 'active': activeTab === 'portfolio' }" @click="scrollTo('portfolio')" />
+            <q-btn
+              unelevated
+              rounded
+              label="Login"
+              :to="{ name: 'login' }"
+              class="nav-btn nav-cta"
+              :class="{ 'nav-active': isNavActive('login') }"
+              icon="login"
+              v-if="!isAuthenticated"
+            />
 
-          <!-- Contact Button (Hidden for now) -->
-          <q-btn flat rounded label="Contact" class="q-mr-sm nav-btn"
-          :class="{ 'active': activeTab === 'contact' }" @click="scrollTo('contact')" />
+            <q-btn
+              flat
+              rounded
+              label="Dashboard"
+              class="nav-btn nav-dashboard"
+              :class="{ 'nav-active': isNavActive('dashboard') }"
+              :to="{ name: 'dashboard' }"
+              icon="dashboard"
+              v-if="isAuthenticated"
+            />
+          </div>
 
-          <q-btn
-            flat
-            rounded
-            label="Blog"
-            :to="{ name: 'blog-index' }"
-            class="q-ml-sm nav-btn"
-            icon="article"
-            active-class="nav-active"
-          />
-
-          <q-btn
-            unelevated
-            rounded
-            label="Login"
-            :to="{ name: 'login' }"
-            class="q-ml-sm nav-btn nav-cta"
-            icon="login"
-            v-if="!isAuthenticated"
-            active-class="nav-active"
-          />
-
-          <!-- Register Button (Hidden for now) -->
-          <q-btn outline rounded label="Register" class="q-mx-xs"
-           :to="{name: 'register'}" icon="person_add"  v-if="false" />
-
-           <q-btn
-             flat
-             rounded
-             label="Dashboard"
-             class="q-ml-sm nav-btn"
-             :to="{ name: 'dashboard' }"
-             icon="dashboard"
-             v-if="isAuthenticated"
-             active-class="nav-active"
-           />
-        </div>
-
-        <div class="lt-md">
-          <q-btn flat dense round icon="menu" aria-label="Menu" @click="toggleLeftDrawer" />
-        </div>
+          <div class="lt-md">
+            <q-btn flat dense round icon="menu" aria-label="Menu" @click="toggleLeftDrawer" />
+          </div>
+        </template>
       </q-toolbar>
     </q-header>
 
     <!-- Left Drawer -->
-    <q-drawer v-model="leftDrawerOpen" :width="260" bordered class="app-drawer">
+    <q-drawer v-if="!isOffline" v-model="leftDrawerOpen" :width="260" bordered class="app-drawer">
+      <q-toolbar-title>
+        <router-link class="logo-link" :to="homeRoute">
+          <q-img style="width: 200px" src="../assets/logo/logo.png" />
+        </router-link>
+      </q-toolbar-title>
 
-      <q-toolbar-title @click="onDrawerScroll('hero')">
-          <q-img style="width: 200px" src="../assets/logo/logo.png"></q-img>
-        </q-toolbar-title>
-
-      <!-- Drawer Content -->
-      <!-- Navigation Links -->
       <q-list class="q-mt-md drawer-list">
-        <!-- Home Link -->
         <q-item
+          v-if="showHomeNav"
           clickable
           v-ripple
           class="drawer-item"
-          :active="activeTab === 'hero'"
-          active-class="drawer-active"
-          @click="onDrawerScroll('hero')"
+          :class="{ 'drawer-active': isNavActive('homepage') }"
+          :to="homeRoute"
+          @click="leftDrawerOpen = false"
         >
           <q-item-section avatar>
             <q-icon name="home" />
@@ -102,158 +115,155 @@
           </q-item-section>
         </q-item>
 
-        <!-- Services Link -->
         <q-item
           clickable
           v-ripple
           class="drawer-item"
-          :active="activeTab === 'services'"
-          active-class="drawer-active"
-          @click="onDrawerScroll('services')"
+          :class="{ 'drawer-active': isNavActive('pricing') }"
+          :to="{ name: 'pricing' }"
+          @click="leftDrawerOpen = false"
         >
           <q-item-section avatar>
-            <q-icon name="design_services" />
+            <q-icon name="payments" />
           </q-item-section>
           <q-item-section>
-            <q-item-label>Services</q-item-label>
+            <q-item-label>Pricing</q-item-label>
           </q-item-section>
         </q-item>
 
-                <!-- Editor Link -->
         <q-item
           clickable
           v-ripple
           class="drawer-item"
-          :active="activeTab === 'editor'"
-          active-class="drawer-active"
-          @click="onDrawerScroll('editor')"
+          :class="{ 'drawer-active': isNavActive('public-documentation') }"
+          :to="{ name: 'public-documentation' }"
+          @click="leftDrawerOpen = false"
         >
           <q-item-section avatar>
-            <q-icon name="edit_note" />
+            <q-icon name="school" />
           </q-item-section>
           <q-item-section>
-            <q-item-label>Editor</q-item-label>
+            <q-item-label>Documentation</q-item-label>
           </q-item-section>
         </q-item>
 
-        <!-- Try editor (demo) -->
         <q-item
           clickable
           v-ripple
           class="drawer-item"
-          :active="activeTab === 'try'"
-          active-class="drawer-active"
-          @click="onDrawerScroll('try')"
+          :class="{ 'drawer-active': isNavActive('blog') }"
+          :to="{ name: 'blog-index' }"
+          @click="leftDrawerOpen = false"
         >
           <q-item-section avatar>
-            <q-icon name="rocket_launch" />
+            <q-icon name="article" />
           </q-item-section>
           <q-item-section>
-            <q-item-label>Try editor</q-item-label>
+            <q-item-label>Blog</q-item-label>
           </q-item-section>
         </q-item>
 
-        <!-- Landing Page Link -->
         <q-item
+          v-if="!isAuthenticated"
           clickable
           v-ripple
-          class="drawer-item"
-          :active="activeTab === 'portfolio'"
-          active-class="drawer-active"
-          @click="onDrawerScroll('portfolio')"
+          class="drawer-item drawer-item--cta"
+          :class="{ 'drawer-active': isNavActive('login') }"
+          :to="{ name: 'login' }"
+          @click="leftDrawerOpen = false"
         >
           <q-item-section avatar>
-            <q-icon name="apps" />
+            <q-icon name="login" />
           </q-item-section>
           <q-item-section>
-            <q-item-label>Our Products</q-item-label>
+            <q-item-label>Login</q-item-label>
           </q-item-section>
         </q-item>
 
-        <!-- Contact Link -->
         <q-item
+          v-if="isAuthenticated"
           clickable
           v-ripple
-          class="drawer-item"
-          :active="activeTab === 'contact'"
-          active-class="drawer-active"
-          @click="onDrawerScroll('contact')"
+          class="drawer-item drawer-item--dashboard"
+          :class="{ 'drawer-active': isNavActive('dashboard') }"
+          :to="{ name: 'dashboard' }"
+          @click="leftDrawerOpen = false"
         >
           <q-item-section avatar>
-            <q-icon name="support_agent" />
+            <q-icon name="dashboard" />
           </q-item-section>
           <q-item-section>
-            <q-item-label>Contact</q-item-label>
+            <q-item-label>Dashboard</q-item-label>
           </q-item-section>
         </q-item>
       </q-list>
-
-      <q-separator />
-
-      <div class="flex flex-center q-mt-md">
-        <q-btn
-          flat
-          rounded
-          label="Blog"
-          :to="{ name: 'blog-index' }"
-          class="q-mx-xs nav-btn"
-          icon="article"
-          active-class="nav-active"
-        />
-        <q-btn
-          unelevated
-          rounded
-          label="Login"
-          :to="{ name: 'login' }"
-          class="q-mx-xs nav-btn nav-cta"
-          icon="login"
-          v-if="!isAuthenticated"
-          active-class="nav-active"
-        />
-        <q-btn
-          flat
-          rounded
-          label="Dashboard"
-          :to="{ name: 'dashboard' }"
-          class="q-mx-xs nav-btn"
-          icon="dashboard"
-          v-if="isAuthenticated"
-          active-class="nav-active"
-        />
-        </div>
     </q-drawer>
 
     <!-- Main Content -->
     <q-page-container>
-      <!-- Router View -->
       <router-view />
     </q-page-container>
 
     <!-- Footer -->
-    <AppFooter />
+    <AppFooter v-if="showFooter" />
   </q-layout>
 </template>
 
 <script setup>
 import {
-  ref, onMounted, onBeforeUnmount, nextTick,
+  ref, computed, onMounted, onBeforeUnmount, nextTick,
 } from 'vue';
-import { useRouter } from 'vue-router';
+import { useRouter, useRoute } from 'vue-router';
+import { Platform } from 'quasar';
 import { storeToRefs } from 'pinia';
 import { useAuthStore } from '../stores/auth-store';
+import { useHomePageStore } from '../stores/homepage-store';
 import AppFooter from '../components/LandingPage/AppFooter.vue';
 
 const authStore = useAuthStore();
 const { isAuthenticated } = storeToRefs(authStore);
 
-// Define reactive variable for left drawer state
+const homePageStore = useHomePageStore();
+const { isOffline } = storeToRefs(homePageStore);
+
 const leftDrawerOpen = ref(false);
-
-// Get router instance
 const router = useRouter();
+const route = useRoute();
 
-// Define reactive variable for active tab
-const activeTab = ref('');
+const isHomePage = computed(() => route.name === 'homepage');
+
+const showFooter = computed(() => (
+  !isOffline.value && route.name !== 'public-documentation'
+));
+
+const homeRoute = computed(() => (
+  Platform.is.electron ? { name: 'login' } : { name: 'homepage' }
+));
+
+const showHomeNav = computed(() => !Platform.is.electron);
+
+const navActiveGroups = {
+  homepage: ['homepage'],
+  pricing: ['pricing'],
+  'public-documentation': ['public-documentation'],
+  blog: ['blog-index', 'blog-post', 'blog-category', 'blog-tag'],
+  login: ['login', 'register', 'password_reset'],
+  dashboard: [
+    'dashboard',
+    'editor-home',
+    'editor',
+    'workflows',
+    'documents',
+    'documentation',
+    'profile',
+  ],
+};
+
+function isNavActive(group) {
+  const { name } = route;
+  if (!name) return false;
+  return (navActiveGroups[group] || []).includes(String(name));
+}
 
 /** Pixels scrolled before header becomes opaque. */
 const HEADER_SOLID_AFTER_PX = 12;
@@ -273,48 +283,20 @@ function updateHeaderSolid() {
   headerSolid.value = getScrollY() > HEADER_SOLID_AFTER_PX;
 }
 
-// Function to toggle left drawer
+function scrollToTop() {
+  window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+}
+
 const toggleLeftDrawer = () => {
   leftDrawerOpen.value = !leftDrawerOpen.value;
 };
 
-// Smoothly scroll to a section (ids live on IndexPage / landing components)
-const scrollTo = (id) => {
-  const element = document.getElementById(id);
-  if (element) {
-    element.scrollIntoView({
-      behavior: 'smooth',
-      block: 'start',
-    });
-  }
-};
-
-const onDrawerScroll = (id) => {
-  activeTab.value = id;
-  leftDrawerOpen.value = false;
-  // Close drawer first: while it is open, scrollIntoView often does not move
-  // the page the same way as desktop (fixed overlay / layout).
-  nextTick(() => {
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => scrollTo(id));
-    });
-  });
-};
-
-// Initialize activeTab based on current route hash
-const updateActiveTab = () => {
-  activeTab.value = router.currentRoute.value.hash.substring(1);
-};
-
-// Update activeTab when route changes
 router.afterEach(() => {
-  updateActiveTab();
+  scrollToTop();
   nextTick(() => updateHeaderSolid());
 });
 
-// Initialize activeTab on component mount
 onMounted(() => {
-  updateActiveTab();
   updateHeaderSolid();
   window.addEventListener('scroll', updateHeaderSolid, { passive: true });
 });
@@ -334,12 +316,32 @@ onBeforeUnmount(() => {
 .main-header {
   background: transparent !important;
   box-shadow: none;
-  transition: background-color 0.28s ease, box-shadow 0.28s ease;
+  transition: background-color 0.28s ease, box-shadow 0.28s ease, border-color 0.28s ease;
+}
+
+.main-header--dash {
+  background: rgba(11, 15, 23, 0.25) !important;
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 .main-header--solid {
   background: #0b0f17 !important;
   box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+  border-bottom: 1px solid transparent;
+}
+
+.logo-link {
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.header-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .nav-btn {
@@ -363,17 +365,38 @@ onBeforeUnmount(() => {
   outline-offset: 2px;
 }
 
-/* In-page active tab (hash/scroll) */
-.active {
-  color: #ff9800;
-}
-
-/* Route active (Blog/Login/Dashboard) */
 .nav-active {
-  color: #ff9800;
+  color: #ffb74d !important;
+  background: transparent !important;
+  font-weight: 750;
 }
 
-/* CTA treatment for auth action */
+.nav-active :deep(.q-icon) {
+  color: #ffb74d !important;
+  opacity: 1;
+}
+
+.nav-dashboard {
+  color: #26a69a;
+}
+
+.nav-dashboard :deep(.q-icon) {
+  color: #26a69a;
+}
+
+.nav-dashboard:hover {
+  background: rgba(38, 166, 154, 0.12);
+}
+
+.nav-dashboard.nav-active {
+  color: #4db6ac !important;
+  background: transparent !important;
+}
+
+.nav-dashboard.nav-active :deep(.q-icon) {
+  color: #4db6ac !important;
+}
+
 .nav-cta {
   background: #ff9800;
   color: #1b1b1b;
@@ -384,7 +407,9 @@ onBeforeUnmount(() => {
 }
 
 .nav-cta.nav-active {
-  box-shadow: 0 0 0 2px rgba(255, 152, 0, 0.35);
+  background: #ff9800 !important;
+  color: #0b0f17 !important;
+  box-shadow: none;
 }
 
 .app-drawer {
@@ -412,12 +437,60 @@ onBeforeUnmount(() => {
 }
 
 .drawer-active {
-  background: rgba(255, 152, 0, 0.14);
-  border: 1px solid rgba(255, 152, 0, 0.25);
-  color: rgba(255, 255, 255, 0.92);
+  background: transparent !important;
+  border: none;
+  color: #ffb74d !important;
 }
 
 .drawer-active :deep(.q-icon) {
-  color: rgba(255, 152, 0, 0.95);
+  color: #ffb74d !important;
+}
+
+.drawer-active :deep(.q-item__label) {
+  color: #ffb74d !important;
+  font-weight: 750;
+}
+
+.drawer-item--cta {
+  background: rgba(255, 152, 0, 0.16);
+  border: 1px solid rgba(255, 152, 0, 0.28);
+  color: #ffb74d;
+}
+
+.drawer-item--cta :deep(.q-icon) {
+  color: #ffb74d;
+}
+
+.drawer-item--cta:hover {
+  background: rgba(255, 152, 0, 0.22);
+}
+
+.drawer-item--cta.drawer-active {
+  background: transparent !important;
+  border: none;
+  color: #ffb74d !important;
+}
+
+.drawer-item--dashboard {
+  color: #4db6ac;
+}
+
+.drawer-item--dashboard :deep(.q-icon) {
+  color: #26a69a;
+}
+
+.drawer-item--dashboard:hover {
+  background: rgba(38, 166, 154, 0.12);
+}
+
+.drawer-item--dashboard.drawer-active {
+  background: transparent !important;
+  border: none;
+  color: #4db6ac !important;
+}
+
+.drawer-item--dashboard.drawer-active :deep(.q-icon),
+.drawer-item--dashboard.drawer-active :deep(.q-item__label) {
+  color: #4db6ac !important;
 }
 </style>

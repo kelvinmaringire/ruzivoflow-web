@@ -1,0 +1,15 @@
+{
+  "description": "Two conditions combined with AND: region equals 'East' and category equals 'Electronics'.",
+  "node_item_id": 5,
+  "filter_pipeline": [
+    { "column": "region", "operator": "eq", "value": "East" },
+    { "column": "category", "operator": "eq", "value": "Electronics" }
+  ],
+  "input_data": {
+    "stats": { "rows": 13, "columns": 9, "column_names": ["order_id", "customer_name", "region", "category", "product", "quantity", "unit_price", "order_date", "status"] }
+  },
+  "expected": {
+    "stats": { "rows": 2, "columns": 9 },
+    "matching_order_ids": ["ORD-1001", "ORD-1006"]
+  }
+}

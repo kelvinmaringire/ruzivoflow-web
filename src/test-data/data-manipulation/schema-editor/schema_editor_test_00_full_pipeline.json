@@ -1,0 +1,19 @@
+{
+  "description": "Schema Editor fixtures: rename a column, drop one, and add a calculated 'total' column on Orders.",
+  "exampleWorkflow": "Read CSV → Schema Editor → Filter",
+  "source_file": "../_shared/orders.json",
+  "form_files": {
+    "rename_drop_calculate": "schema_editor_test_01_rename_drop_calculate.form.json"
+  },
+  "upstream_response_data": {
+    "stats": { "rows": 13, "columns": 9, "column_names": ["order_id", "customer_name", "region", "category", "product", "quantity", "unit_price", "order_date", "status"] }
+  },
+  "setup_steps": [
+    "Read CSV on orders.csv → connect into Schema Editor.",
+    "Add steps: rename 'customer_name' to 'customer', drop 'order_date', add a calculated column 'line_total' = quantity * unit_price.",
+    "Click Apply schema and confirm the new column layout."
+  ],
+  "notes": [
+    "The real formData key is schema_pipeline — one ordered array of step objects (rename, drop, duplicate, dtypes, reorder, sort, rank, calculate), not separate top-level fields."
+  ]
+}

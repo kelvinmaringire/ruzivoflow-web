@@ -1,0 +1,21 @@
+{
+  "description": "Merge fixtures: join Orders with Customers on customer_name.",
+  "exampleWorkflow": "Read CSV (orders) + Read CSV (customers) → Merge → Save File",
+  "source_files": {
+    "left": "../_shared/orders.json",
+    "right": "../_shared/customers.json"
+  },
+  "form_files": {
+    "inner_join": "merge_test_01_inner_join.form.json"
+  },
+  "setup_steps": [
+    "Read CSV on orders.csv and Read CSV on customers.csv, both connected into Merge's two left ports.",
+    "Open Merge, set join keys to customer_name on both sides, join type inner.",
+    "Click Apply join and confirm 12 matched rows (ORD-1013's customer 'Diego Fernandez' isn't in Customers, so it's dropped).",
+    "Optional second screenshot: switch join type to left and show 'Diego Fernandez' kept with empty customer columns, and 'Zara Ahmed' (a customer with no orders) absent either way."
+  ],
+  "notes": [
+    "The real formData keys are how (join type) and join_keys: {left: [...], right: [...]} — not join_type/left_on/right_on.",
+    "orders.json has one customer_name ('Diego Fernandez') not present in customers.json, and customers.json has one ('Zara Ahmed') with no orders — pick these to demonstrate inner vs left join behavior."
+  ]
+}

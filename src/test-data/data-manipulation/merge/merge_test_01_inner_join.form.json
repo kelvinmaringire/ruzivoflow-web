@@ -1,0 +1,13 @@
+{
+  "description": "Inner join on customer_name — only rows present in both tables are kept.",
+  "node_item_id": 7,
+  "how": "inner",
+  "join_keys": { "left": ["customer_name"], "right": ["customer_name"] },
+  "conflict_resolution": "suffix",
+  "suffixes": ["_order", "_customer"],
+  "keep_all_columns": true,
+  "expected": {
+    "stats": { "rows": 12, "columns": 13 },
+    "note": "ORD-1013 (Diego Fernandez) is dropped — no matching customer row."
+  }
+}

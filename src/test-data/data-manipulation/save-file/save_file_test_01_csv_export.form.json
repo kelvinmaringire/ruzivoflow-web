@@ -1,0 +1,12 @@
+{
+  "description": "Export the upstream table as a CSV named shipped_orders.",
+  "node_item_id": 10,
+  "format": "csv",
+  "file_name": "shipped_orders",
+  "input_data": {
+    "stats": { "rows": 8, "columns": 9, "column_names": ["order_id", "customer_name", "region", "category", "product", "quantity", "unit_price", "order_date", "status"] }
+  },
+  "expected": {
+    "note": "Produces shipped_orders.csv, downloadable and optionally saved back to Documents."
+  }
+}

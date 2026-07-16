@@ -1,48 +1,38 @@
 import { useRoute } from 'vue-router';
 
+/** Header nav items for the desktop-app dashboard shell. */
 export const dashboardMenuItems = [
   {
-    icon: 'dashboard',
-    label: 'Dashboard',
-    separator: true,
-    path: 'dashboard',
+    icon: 'account_tree',
+    label: 'Editor',
+    path: 'editor-home',
   },
   {
-    icon: 'insights',
+    icon: 'list_alt',
     label: 'Workflows',
     path: 'workflows',
   },
   {
     icon: 'folder',
     label: 'Documents',
-    separator: true,
     path: 'documents',
-  },
-  {
-    icon: 'school',
-    iconColor: 'primary',
-    label: 'Knowledge',
-    separator: false,
-    path: 'knowledgebase',
   },
   {
     icon: 'person',
     label: 'Profile',
-    separator: false,
     path: 'profile',
   },
 ];
 
 const activeRouteGroups = {
-  workflows: ['workflows', 'editor'],
+  'editor-home': ['editor-home', 'editor'],
+  workflows: ['workflows'],
   profile: ['profile'],
-  knowledgebase: ['knowledgebase'],
   documents: ['documents'],
-  dashboard: ['dashboard'],
 };
 
 /**
- * Drawer / desktop menu state for dashboard routes (shared by DashboardLayout and ElectronLayout).
+ * Header menu state for dashboard routes (DashboardLayout).
  */
 export function useDashboardNav() {
   const route = useRoute();

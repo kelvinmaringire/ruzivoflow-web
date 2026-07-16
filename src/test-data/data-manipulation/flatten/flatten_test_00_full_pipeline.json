@@ -1,0 +1,20 @@
+{
+  "description": "Flatten fixtures: explode each order's nested 'items' list into one row per line item.",
+  "exampleWorkflow": "Read JSON → Flatten → Schema Editor",
+  "source_file": "../_shared/orders_nested.json",
+  "form_files": {
+    "expand_items": "flatten_test_01_expand_items.form.json"
+  },
+  "upstream_response_data": {
+    "stats": { "rows": 6, "columns": 5, "column_names": ["order_id", "customer_name", "region", "order_date", "items"] }
+  },
+  "setup_steps": [
+    "Read JSON on orders_nested.json → connect into Flatten.",
+    "Open Flatten, choose 'items' in Columns to expand.",
+    "Click Apply flatten and confirm 9 rows now, one per line item, with order_id/customer_name/region/order_date repeated."
+  ],
+  "notes": [
+    "The real formData key is nested_columns (an array), not 'columns'.",
+    "9 output rows = sum of items[] lengths across all 6 orders (2+1+2+2+1+2)."
+  ]
+}

@@ -1,7 +1,7 @@
 import { ref } from 'vue';
 import { useQuasar } from 'quasar';
 
-/** AI assistant help dialog state and graph-apply orchestration. */
+/** AI assistant dialog state and graph-apply orchestration. */
 export function useNodeEditorAssistant({ applyAssistantGraph }) {
   const $q = useQuasar();
 
@@ -11,38 +11,37 @@ export function useNodeEditorAssistant({ applyAssistantGraph }) {
   const aiAssistantGraphChanged = ref(false);
 
   async function onAssistantResponse(data) {
-    const graphChanged = await applyAssistantGraph(
-      data?.node_items || [],
-      data?.connections || [],
-    );
+    const nodeItems = data?.node_items || [];
+    const connections = data?.connections || [];
+    const graphChanged = await applyAssistantGraph(nodeItems, connections);
 
-    if (data?.mode === 'help') {
-      aiAssistantMessage.value = data.message || '';
-      aiAssistantSummary.value = data.summary || '';
+    const message = data?.message || '';
+    const summary = data?.summary || '';
+
+    if (message) {
+      aiAssistantMessage.value = message;
+      aiAssistantSummary.value = summary;
       aiAssistantGraphChanged.value = graphChanged;
       aiAssistantDialog.value = true;
-
-      if (graphChanged) {
-        $q.notify({
-          type: 'positive',
-          message: 'Workflow updated from AI suggestions',
-          caption: data.summary || undefined,
-        });
-      } else {
-        $q.notify({
-          type: 'positive',
-          message: data.summary || 'AI assistant replied',
-        });
-      }
-      return;
     }
 
-    if (data?.mode === 'start' && data?.node_items?.length && !graphChanged) {
+    if (graphChanged) {
+      $q.notify({
+        type: 'positive',
+        message: 'Workflow updated on canvas',
+        caption: summary || undefined,
+      });
+    } else if (nodeItems.length && !graphChanged) {
       $q.notify({
         type: 'warning',
-        message: 'Workflow was created but could not be drawn on the canvas',
+        message: 'Workflow was updated but could not be drawn on the canvas',
         caption: 'Refresh the page to see the new nodes',
         timeout: 6000,
+      });
+    } else if (!message) {
+      $q.notify({
+        type: 'positive',
+        message: summary || 'AI assistant replied',
       });
     }
   }

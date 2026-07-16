@@ -9,13 +9,13 @@
       :to="{ name: 'blog-post', params: { slug: post.slug } }"
       class="post-card__mediaLink"
     >
-      <q-img
+      <img
         v-if="post.featured_image_url"
         :src="post.featured_image_url"
         :alt="post.title"
         class="post-card__img"
-        :ratio="16 / 9"
         loading="lazy"
+        decoding="async"
       />
       <div v-else class="post-card__imgFallback">
         <q-icon name="article" size="36px" color="grey-6" />
@@ -99,13 +99,19 @@ defineProps({
 }
 
 .post-card__img {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  object-fit: contain;
+  vertical-align: top;
   border-top-left-radius: 18px;
   border-top-right-radius: 18px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 .post-card__imgFallback {
-  aspect-ratio: 16 / 9;
+  min-height: 140px;
   display: flex;
   align-items: center;
   justify-content: center;

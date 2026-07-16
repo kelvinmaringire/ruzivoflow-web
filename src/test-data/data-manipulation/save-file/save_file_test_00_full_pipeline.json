@@ -1,0 +1,19 @@
+{
+  "description": "Save File fixtures: export the filtered Orders sample.",
+  "exampleWorkflow": "Read CSV → Filter → Save File",
+  "source_file": "../_shared/orders.json",
+  "form_files": {
+    "csv_export": "save_file_test_01_csv_export.form.json"
+  },
+  "upstream_response_data": {
+    "stats": { "rows": 8, "columns": 9, "column_names": ["order_id", "customer_name", "region", "category", "product", "quantity", "unit_price", "order_date", "status"] }
+  },
+  "setup_steps": [
+    "Reuse the Filter screenshot's pipeline (status = shipped, 8 rows) → connect into Save File.",
+    "Open Save File, pick format CSV, set a file name.",
+    "Click Apply save and confirm the download / Documents copy."
+  ],
+  "notes": [
+    "The real formData keys are format (csv/json/excel) and file_name — not 'filename'."
+  ]
+}

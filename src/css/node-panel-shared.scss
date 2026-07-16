@@ -48,7 +48,13 @@ $enp-slate-head: rgba(30, 41, 59, 0.95);
 
 $enp-shadow-drop: rgba(2, 6, 23, 0.2);
 $enp-shadow-dialog: rgba(2, 6, 23, 0.55);
+$enp-shadow-btn: rgba(2, 6, 23, 0.35);
 $enp-inset-line: rgba(15, 23, 42, 0.55);
+
+$enp-btn-text: #f8fafc;
+$enp-btn-text-muted: rgba(226, 232, 240, 0.42);
+$enp-btn-disabled-bg: rgba(30, 41, 59, 0.72);
+$enp-btn-disabled-border: rgba(148, 163, 184, 0.38);
 
 $enp-radius: 14px;
 $enp-radius-sm: 10px;
@@ -112,7 +118,11 @@ $enp-panel-min: min(440px, 58vh);
     color: var(--enp-text-muted);
   }
 
-  :deep(.q-icon) {
+  // Icons in fields, lists, intros — not inside buttons (buttons styled below)
+  :deep(.q-field .q-icon),
+  :deep(.q-expansion-item__container > .q-item .q-icon),
+  :deep(.editor-node-intro__icon),
+  :deep(.q-item__section--avatar .q-icon:not(.q-btn .q-icon)) {
     color: $enp-icon-muted;
   }
 
@@ -120,7 +130,7 @@ $enp-panel-min: min(440px, 58vh);
     border-radius: 999px;
   }
 
-  // --- Quasar: expansion / cards / buttons ---
+  // --- Quasar: expansion / cards ---
   :deep(.q-expansion-item) {
     border-radius: var(--enp-radius-sm);
     border: 1px solid var(--enp-border-soft);
@@ -147,20 +157,163 @@ $enp-panel-min: min(440px, 58vh);
     border-radius: var(--enp-radius-sm);
   }
 
+  // --- Buttons ---
+  :deep(.q-btn) {
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-transform: none;
+    min-height: 32px;
+    padding: 0 12px;
+    color: $enp-text;
+    transition:
+      background-color 0.18s ease,
+      border-color 0.18s ease,
+      box-shadow 0.18s ease,
+      color 0.18s ease;
+
+    .q-icon,
+    .q-spinner {
+      color: currentColor;
+      opacity: 1;
+    }
+
+    .q-btn__content,
+    .block {
+      color: inherit;
+    }
+  }
+
   :deep(.q-btn.q-btn--rectangle:not(.q-btn--round)) {
     border-radius: var(--enp-radius-sm);
   }
 
-  :deep(.q-btn.bg-primary) {
+  :deep(.q-btn.q-btn--round) {
+    min-width: 32px;
+    min-height: 32px;
+  }
+
+  // Solid action buttons
+  :deep(.q-btn.bg-primary:not(.disabled):not([disabled])) {
     background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 100%) !important;
+    color: $enp-btn-text !important;
+    border: 1px solid rgba(125, 211, 252, 0.42);
+    box-shadow: 0 1px 3px $enp-shadow-btn;
+
+    .q-icon,
+    .q-btn__content,
+    .block {
+      color: $enp-btn-text !important;
+    }
+
+    &:hover {
+      background: linear-gradient(180deg, #38bdf8 0%, #0ea5e9 100%) !important;
+      border-color: rgba(186, 230, 253, 0.55);
+    }
   }
 
-  :deep(.q-btn.bg-positive) {
+  :deep(.q-btn.bg-positive:not(.disabled):not([disabled])) {
     background: linear-gradient(180deg, #34d399 0%, #059669 100%) !important;
+    color: $enp-btn-text !important;
+    border: 1px solid rgba(110, 231, 183, 0.42);
+    box-shadow: 0 1px 3px $enp-shadow-btn;
+
+    .q-icon,
+    .q-btn__content,
+    .block {
+      color: $enp-btn-text !important;
+    }
+
+    &:hover {
+      background: linear-gradient(180deg, #6ee7b7 0%, #10b981 100%) !important;
+      border-color: rgba(167, 243, 208, 0.55);
+    }
   }
 
-  :deep(.q-btn--flat.text-primary) {
+  :deep(.q-btn.bg-negative:not(.disabled):not([disabled])) {
+    background: linear-gradient(180deg, #f87171 0%, #dc2626 100%) !important;
+    color: $enp-btn-text !important;
+    border: 1px solid rgba(252, 165, 165, 0.42);
+    box-shadow: 0 1px 3px $enp-shadow-btn;
+
+    .q-icon,
+    .q-btn__content,
+    .block {
+      color: $enp-btn-text !important;
+    }
+  }
+
+  :deep(.q-btn.bg-warning:not(.disabled):not([disabled])) {
+    background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%) !important;
+    color: #0f172a !important;
+    border: 1px solid rgba(253, 230, 138, 0.55);
+    box-shadow: 0 1px 3px $enp-shadow-btn;
+
+    .q-icon,
+    .q-btn__content,
+    .block {
+      color: #0f172a !important;
+    }
+  }
+
+  // Flat / outline buttons
+  :deep(.q-btn--flat:not(.disabled):not([disabled])) {
+    color: $enp-text;
+
+    &:hover {
+      background: $enp-accent-soft !important;
+      color: $enp-accent;
+    }
+  }
+
+  :deep(.q-btn--flat.text-primary:not(.disabled):not([disabled])) {
     color: var(--enp-accent) !important;
+
+    .q-icon,
+    .q-btn__content {
+      color: var(--enp-accent) !important;
+    }
+
+    &:hover {
+      background: $enp-accent-soft !important;
+      color: #7dd3fc !important;
+
+      .q-icon,
+      .q-btn__content {
+        color: #7dd3fc !important;
+      }
+    }
+  }
+
+  :deep(.q-btn--outline:not(.disabled):not([disabled])) {
+    border: 1px solid $enp-border;
+    color: $enp-text;
+
+    &:hover {
+      border-color: rgba(56, 189, 248, 0.55);
+      background: $enp-accent-soft !important;
+      color: $enp-accent;
+    }
+  }
+
+  // Disabled — clearly muted, still readable
+  :deep(.q-btn.disabled),
+  :deep(.q-btn[disabled]),
+  :deep(.q-btn.q-btn--disabled) {
+    opacity: 1 !important;
+    cursor: not-allowed !important;
+    pointer-events: none;
+    box-shadow: none !important;
+    background: $enp-btn-disabled-bg !important;
+    color: $enp-btn-text-muted !important;
+    border: 1px dashed $enp-btn-disabled-border !important;
+
+    .q-icon,
+    .q-btn__content,
+    .block,
+    .q-spinner {
+      color: $enp-btn-text-muted !important;
+      opacity: 1 !important;
+    }
   }
 
   // --- Read* file metadata chips ---
@@ -244,6 +397,63 @@ $enp-panel-min: min(440px, 58vh);
     }
   }
 
+  // --- Node intro / status callouts (replaces q-banner) ---
+  .editor-node-intro {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    padding: 10px 12px 12px;
+    border-radius: var(--enp-radius-sm);
+    border: 1px solid var(--enp-border-soft);
+    background: rgba(56, 189, 248, 0.08);
+  }
+
+  .editor-node-intro__icon {
+    flex-shrink: 0;
+    margin-top: 1px;
+    font-size: 1.5rem;
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+
+  .editor-node-intro__text {
+    flex: 1 1 auto;
+    min-width: 0;
+    line-height: 1.5;
+    color: var(--enp-text);
+    margin: 0;
+
+    code {
+      font-size: 0.85em;
+      padding: 0 4px;
+      border-radius: 4px;
+      background: rgba(2, 6, 23, 0.45);
+    }
+
+    a {
+      color: var(--enp-accent);
+      text-decoration: none;
+
+      &:hover {
+        text-decoration: underline;
+      }
+    }
+  }
+
+  .editor-node-intro--info {
+    background: rgba(2, 6, 23, 0.35);
+  }
+
+  .editor-node-intro--warning {
+    background: rgba(245, 158, 11, 0.08);
+    border-color: rgba(245, 158, 11, 0.28);
+  }
+
+  .editor-node-intro--error {
+    background: rgba(239, 68, 68, 0.08);
+    border-color: rgba(239, 68, 68, 0.28);
+  }
+
   // --- Inline “no data yet” (below forms; grows to balance layout) ---
   .editor-node-placeholder {
     flex: 1 1 auto;
@@ -290,6 +500,140 @@ $enp-panel-min: min(440px, 58vh);
     gap: 8px;
     flex-wrap: wrap;
   }
+
+  // --- API request panels (Get API, REST API) ---
+  .get-api-expansion :deep(.q-expansion-item__container > .q-item) {
+    min-height: 34px;
+    padding: 2px 10px;
+    font-size: 12px;
+  }
+
+  .get-api-subcard__body {
+    padding: 8px 10px;
+  }
+
+  .get-api-compact-field :deep(.q-field__control) {
+    min-height: 34px;
+  }
+
+  .get-api-compact-field :deep(.q-field__native),
+  .get-api-compact-field :deep(.q-field__input) {
+    font-size: 12px;
+    line-height: 1.25;
+  }
+
+  .get-api-compact-field :deep(.q-field__label) {
+    font-size: 11px;
+  }
+
+  .get-api-field-row {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    min-width: 0;
+  }
+
+  .get-api-field-row__field {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .get-api-field-row__action {
+    flex: 0 0 auto;
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Node info / chart preview dialog shell (NodeInfoDialog, PlotlyChartPanelShell)
+// -----------------------------------------------------------------------------
+
+.node-info-dialog {
+  width: 100%;
+  max-width: min(960px, 96vw);
+  max-height: min(90vh, 100dvh - 24px);
+  border-radius: $enp-radius-dialog;
+  border: 1px solid $enp-border;
+  background: linear-gradient(165deg, $enp-slate-98 0%, $enp-slate-92 100%);
+  box-shadow: 0 24px 48px $enp-shadow-dialog;
+  overflow: hidden;
+  color: $enp-text;
+  display: flex;
+  flex-direction: column;
+  font-size: 12px;
+}
+
+.node-info-dialog--maximized {
+  max-width: none;
+  max-height: none;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  border-radius: 0;
+}
+
+.node-info-dialog__bar {
+  flex-shrink: 0;
+  border-bottom: 1px solid $enp-border-soft;
+  background: $enp-deep-38;
+  min-height: 32px;
+  color: $enp-text;
+}
+
+.node-info-dialog .node-info-dialog__bar .q-btn {
+  color: rgba(226, 232, 240, 0.92);
+  font-size: 11px;
+}
+
+.node-info-dialog .node-info-dialog__bar .q-btn .q-icon {
+  font-size: 18px;
+}
+
+.node-info-dialog .node-info-dialog__bar .q-btn:hover {
+  color: $enp-accent;
+  background: $enp-accent-soft;
+}
+
+.node-info-dialog__head {
+  flex-shrink: 0;
+  padding: 10px 12px 6px;
+  background: rgba(2, 6, 23, 0.2);
+  border-bottom: 1px solid $enp-border-soft;
+}
+
+.node-info-dialog__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 6px 6px 8px;
+}
+
+.node-info-dialog__kicker {
+  font-size: 9px;
+  line-height: 1.2;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(226, 232, 240, 0.6);
+  margin-bottom: 4px;
+}
+
+.node-info-dialog__title {
+  color: $enp-text-bright;
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  line-height: 1.25;
+}
+
+.node-info-dialog__title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
 }
 
 // -----------------------------------------------------------------------------
@@ -335,4 +679,97 @@ $enp-panel-min: min(440px, 58vh);
 
 .editor-node-dialog-card :deep(.q-item.q-item--active) {
   background: rgba(56, 189, 248, 0.18) !important;
+}
+
+.editor-node-dialog-card :deep(.q-btn) {
+  font-weight: 600;
+  text-transform: none;
+
+  .q-icon,
+  .q-btn__content {
+    color: inherit;
+  }
+}
+
+.editor-node-dialog-card :deep(.q-btn.bg-primary:not(.disabled):not([disabled])) {
+  background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 100%) !important;
+  color: $enp-btn-text !important;
+  border: 1px solid rgba(125, 211, 252, 0.42);
+
+  .q-icon,
+  .q-btn__content {
+    color: $enp-btn-text !important;
+  }
+}
+
+.editor-node-dialog-card :deep(.q-btn.disabled),
+.editor-node-dialog-card :deep(.q-btn[disabled]) {
+  opacity: 1 !important;
+  background: $enp-btn-disabled-bg !important;
+  color: $enp-btn-text-muted !important;
+  border: 1px dashed $enp-btn-disabled-border !important;
+
+  .q-icon,
+  .q-btn__content {
+    color: $enp-btn-text-muted !important;
+  }
+}
+
+.editor-node-dialog-card .file-picker-dialog__header {
+  padding: 16px 18px 10px;
+  border-bottom: 1px solid $enp-border-soft;
+}
+
+.editor-node-dialog-card .file-picker-dialog__title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: $enp-text-heading;
+}
+
+.editor-node-dialog-card .file-picker-dialog__body {
+  padding: 14px 16px 8px;
+}
+
+.editor-node-dialog-card .file-picker-dialog__section {
+  margin-bottom: 12px;
+  padding: 12px;
+  border-radius: $enp-radius-nested;
+  border: 1px solid $enp-border-nested;
+  background: $enp-deep-40;
+}
+
+.editor-node-dialog-card .file-picker-dialog__section-title {
+  margin: 0 0 10px;
+  font-size: 0.88rem;
+  font-weight: 650;
+  color: rgba(226, 232, 240, 0.88);
+}
+
+.editor-node-dialog-card .file-picker-dialog__actions {
+  padding: 10px 16px 14px;
+  border-top: 1px solid $enp-border-soft;
+  background: rgba(2, 6, 23, 0.28);
+}
+
+.editor-node-dialog-card :deep(.q-uploader) {
+  border-radius: $enp-radius-sm !important;
+  border: 1px dashed $enp-accent-dashed !important;
+  background: $enp-deep-35 !important;
+  color: $enp-text;
+}
+
+.editor-node-dialog-card :deep(.q-uploader__header) {
+  background: $enp-accent-soft !important;
+  color: $enp-text-bright;
+}
+
+.editor-node-dialog-card :deep(.q-uploader__list) {
+  min-height: 72px;
+  background: transparent;
+}
+
+.editor-node-dialog-card :deep(.q-uploader__file) {
+  color: $enp-text;
 }

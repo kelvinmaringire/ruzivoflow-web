@@ -1,0 +1,22 @@
+{
+  "description": "Aggregation fixtures: summarize Orders by region and category.",
+  "exampleWorkflow": "Read CSV → Aggregation → Bar Chart",
+  "source_file": "../_shared/orders.json",
+  "form_files": {
+    "group_by_sum": "aggregation_test_01_group_by_sum.form.json",
+    "pivot": "aggregation_test_02_pivot.form.json"
+  },
+  "upstream_response_data": {
+    "stats": { "rows": 13, "columns": 9, "column_names": ["order_id", "customer_name", "region", "category", "product", "quantity", "unit_price", "order_date", "status"] }
+  },
+  "setup_steps": [
+    "Read CSV on orders.csv → connect into Aggregation.",
+    "Group-by screenshot: pivot_mode off, group by 'region', summarize quantity (sum).",
+    "Pivot screenshot: pivot_mode on, rows='region', columns='category', values='quantity', summary='sum'.",
+    "Click Apply aggregation for each and confirm the summarized table."
+  ],
+  "notes": [
+    "Aggregation has many optional fields (sort, limit, calculated columns, time bucketing) — these two scenarios cover the two headline modes (group-by vs pivot) for documentation screenshots.",
+    "aggregation_rules is required; everything else is optional and mode-dependent."
+  ]
+}

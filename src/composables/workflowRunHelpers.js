@@ -1,22 +1,9 @@
 /**
- * Workflow run WebSocket helpers.
+ * Workflow run WebSocket URL helpers.
  *
- * REST:
- *   POST node_editor/<workflow_id>/run/
- *   GET  node_editor/runs/<run_id>/
- *   POST node_editor/runs/<run_id>/pause/
- *   POST node_editor/runs/<run_id>/resume/
- *
- * WebSocket: ws/workflow/run/<run_id>/ (aliases documented on backend)
+ * After a successful/partial run the server upserts `{workflow_name}_graph.json`
+ * (spaces → underscores, lowercased). `run_completed` may include `graph_document`.
  */
-
-export function httpBaseToWsOrigin(httpBase) {
-  const trimmed = String(httpBase || 'http://127.0.0.1:8000/').trim();
-  const withSlash = trimmed.endsWith('/') ? trimmed : `${trimmed}/`;
-  const parsed = new URL(withSlash);
-  parsed.protocol = parsed.protocol === 'https:' ? 'wss:' : 'ws:';
-  return parsed.origin;
-}
 
 /** Align ws_url host/protocol with the configured API base (dev proxy / prod host). */
 export function normalizeWorkflowWsUrl(wsUrl, httpBase) {

@@ -2,6 +2,7 @@
   <q-dialog
     :model-value="modelValue"
     class="node-context-dialog"
+    :style="canvasAnchorStyle"
     transition-show="jump-down"
     transition-hide="jump-up"
     @update:model-value="$emit('update:modelValue', $event)"
@@ -14,7 +15,7 @@
 
       <q-separator class="node-context-sep" />
 
-      <q-list class="node-context-list q-py-sm" separator>
+      <q-list class="node-context-list q-py-xs" separator>
         <q-item
           v-close-popup
           clickable
@@ -31,13 +32,6 @@
           </q-item-section>
           <q-item-section>
             <q-item-label class="node-context-label">Open</q-item-label>
-          </q-item-section>
-          <q-item-section side>
-            <q-icon
-              name="chevron_right"
-              size="xs"
-              class="node-context-chevron"
-            />
           </q-item-section>
         </q-item>
 
@@ -57,12 +51,24 @@
           <q-item-section>
             <q-item-label class="node-context-label">Rename</q-item-label>
           </q-item-section>
-          <q-item-section side>
+        </q-item>
+
+        <q-item
+          v-close-popup
+          clickable
+          v-ripple
+          class="node-context-item"
+          @click="handleDuplicate"
+        >
+          <q-item-section avatar>
             <q-icon
-              name="chevron_right"
-              size="xs"
-              class="node-context-chevron"
+              name="content_copy"
+              class="node-context-icon node-context-icon--muted"
+              size="sm"
             />
+          </q-item-section>
+          <q-item-section>
+            <q-item-label class="node-context-label">Duplicate</q-item-label>
           </q-item-section>
         </q-item>
 
@@ -85,13 +91,6 @@
               Delete
             </q-item-label>
           </q-item-section>
-          <q-item-section side>
-            <q-icon
-              name="chevron_right"
-              size="xs"
-              class="node-context-chevron"
-            />
-          </q-item-section>
         </q-item>
       </q-list>
 
@@ -99,10 +98,11 @@
 
       <q-card-actions
         align="stretch"
-        class="node-context-actions q-px-md q-pb-md q-pt-sm"
+        class="node-context-actions q-px-sm q-pb-sm q-pt-xs"
       >
         <q-btn
           v-close-popup
+          dense
           unelevated
           no-caps
           class="node-context-cancel full-width"
@@ -115,6 +115,7 @@
   <q-dialog
     v-model="renameDialogOpen"
     class="node-rename-dialog"
+    :style="canvasAnchorStyle"
     transition-show="jump-down"
     transition-hide="jump-up"
     @hide="onRenameDialogHide"
@@ -128,11 +129,11 @@
         </div>
       </q-card-section>
       <q-separator class="node-context-sep" />
-      <q-card-section>
+      <q-card-section class="node-rename-body q-pt-none q-pb-sm">
         <q-input
           v-model="renameDraft"
           dense
-          outlined
+          filled
           dark
           maxlength="15"
           counter
@@ -141,10 +142,11 @@
           @keyup.enter="submitRename"
         />
       </q-card-section>
-      <q-card-actions align="stretch" class="node-rename-actions q-px-md q-pb-md">
-        <div class="row q-col-gutter-sm full-width">
+      <q-card-actions align="stretch" class="node-rename-actions q-px-sm q-pb-sm">
+        <div class="row q-col-gutter-xs full-width">
           <div class="col-6">
             <q-btn
+              dense
               unelevated
               no-caps
               class="node-context-cancel full-width"
@@ -155,6 +157,7 @@
           </div>
           <div class="col-6">
             <q-btn
+              dense
               unelevated
               no-caps
               color="primary"
@@ -172,7 +175,7 @@
 
 <script setup>
 import {
-  computed, defineProps, defineEmits, ref, nextTick,
+  computed, ref, nextTick, watch, onUnmounted,
 } from 'vue';
 import { useQuasar } from 'quasar';
 import { useEditorStore } from 'src/stores/editor-store';
@@ -185,7 +188,7 @@ const props = defineProps({
   },
 });
 
-const emit = defineEmits(['update:modelValue', 'open', 'delete']);
+const emit = defineEmits(['update:modelValue', 'open', 'delete', 'duplicate']);
 
 const $q = useQuasar();
 const editorStore = useEditorStore();
@@ -195,6 +198,56 @@ const renameDraft = ref('');
 const renameSaving = ref(false);
 /** Snapshot when opening rename so the PUT still targets the correct row after the menu closes. */
 const pendingRenameItem = ref(null);
+const canvasAnchorStyle = ref({});
+
+let canvasAnchorListener = null;
+
+function syncCanvasAnchor() {
+  const canvas = document.getElementById('canvas');
+  if (!canvas) {
+    canvasAnchorStyle.value = {};
+    return;
+  }
+  const rect = canvas.getBoundingClientRect();
+  canvasAnchorStyle.value = {
+    '--node-ctx-left': `${rect.left + rect.width / 2}px`,
+    '--node-ctx-top': `${rect.top + rect.height / 2}px`,
+    '--node-canvas-left': `${rect.left}px`,
+    '--node-canvas-top': `${rect.top}px`,
+    '--node-canvas-width': `${rect.width}px`,
+    '--node-canvas-height': `${rect.height}px`,
+  };
+}
+
+function startCanvasAnchorTracking() {
+  syncCanvasAnchor();
+  if (canvasAnchorListener) return;
+  canvasAnchorListener = () => syncCanvasAnchor();
+  window.addEventListener('resize', canvasAnchorListener, { passive: true });
+  window.addEventListener('scroll', canvasAnchorListener, true);
+}
+
+function stopCanvasAnchorTracking() {
+  if (!canvasAnchorListener) return;
+  window.removeEventListener('resize', canvasAnchorListener);
+  window.removeEventListener('scroll', canvasAnchorListener, true);
+  canvasAnchorListener = null;
+}
+
+watch(
+  () => props.modelValue || renameDialogOpen.value,
+  (active) => {
+    if (!active) {
+      stopCanvasAnchorTracking();
+      return;
+    }
+    nextTick(() => startCanvasAnchorTracking());
+  },
+);
+
+onUnmounted(() => {
+  stopCanvasAnchorTracking();
+});
 
 const displayName = computed(() => {
   const n = props.nodeItem?.name;
@@ -216,6 +269,11 @@ function initialRenameDraft(item) {
 function handleOpen() {
   if (!props.nodeItem?.id) return;
   emit('open', props.nodeItem);
+}
+
+function handleDuplicate() {
+  if (!props.nodeItem?.id) return;
+  emit('duplicate', props.nodeItem);
 }
 
 function startRename() {
@@ -270,91 +328,140 @@ function onRenameDialogHide() {
 }
 </script>
 
-<style scoped>
-.node-context-dialog :deep(.q-dialog__backdrop) {
-  background: rgba(2, 6, 23, 0.72);
-  backdrop-filter: blur(8px);
-}
+<style scoped lang="scss">
+@import '../../css/node-panel-shared.scss';
 
+.node-context-dialog :deep(.q-dialog__backdrop),
 .node-rename-dialog :deep(.q-dialog__backdrop) {
   background: rgba(2, 6, 23, 0.72);
   backdrop-filter: blur(8px);
+  position: fixed;
+  left: var(--node-canvas-left, 0);
+  top: var(--node-canvas-top, 0);
+  width: var(--node-canvas-width, 100%);
+  height: var(--node-canvas-height, 100%);
+  right: auto;
+  bottom: auto;
+}
+
+.node-context-dialog :deep(.q-dialog__inner),
+.node-rename-dialog :deep(.q-dialog__inner) {
+  position: fixed;
+  left: var(--node-ctx-left, 50%);
+  top: var(--node-ctx-top, 50%);
+  transform: translate(-50%, -50%);
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  width: auto;
+  max-width: none;
+  max-height: none;
+  pointer-events: none;
+}
+
+.node-context-dialog :deep(.q-dialog__inner > *),
+.node-rename-dialog :deep(.q-dialog__inner > *) {
+  pointer-events: auto;
+}
+
+%node-floating-card {
+  flex: 0 0 auto;
+  border-radius: $enp-radius-dialog;
+  border: 1px solid $enp-border;
+  background: linear-gradient(165deg, $enp-slate-98 0%, $enp-slate-92 100%);
+  box-shadow: 0 24px 48px $enp-shadow-dialog;
+  backdrop-filter: blur(12px);
+  overflow: hidden;
+  font-size: 12px;
+  color: $enp-text;
 }
 
 .node-rename-card {
-  width: 100%;
-  min-width: 280px;
-  max-width: 340px;
-  border-radius: 16px;
-  border: 1px solid rgba(147, 197, 253, 0.22);
-  background: linear-gradient(165deg, rgba(15, 23, 42, 0.96) 0%, rgba(15, 23, 42, 0.88) 100%);
-  box-shadow:
-    0 24px 48px rgba(2, 6, 23, 0.55),
-    inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  backdrop-filter: blur(12px);
-  overflow: hidden;
+  @extend %node-floating-card;
+  width: 248px;
+  max-width: 248px;
 }
 
-.node-rename-header {
-  padding-top: 20px;
+.node-rename-header,
+.node-context-header {
+  padding: 10px 12px 6px;
+}
+
+.node-rename-body {
+  padding-left: 12px;
+  padding-right: 12px;
 }
 
 .node-rename-hint {
+  font-size: 10px;
+  line-height: 1.4;
+  color: $enp-muted;
+}
+
+.node-rename-input {
   font-size: 12px;
-  line-height: 1.45;
-  color: rgba(148, 163, 184, 0.9);
 }
 
 .node-rename-input :deep(.q-field__control) {
-  color: #e2e8f0;
+  color: $enp-text;
+  min-height: 32px;
 }
 
-.node-rename-actions {
-  background: rgba(2, 6, 23, 0.35);
+.node-rename-input :deep(.q-field__native),
+.node-rename-input :deep(.q-field__input) {
+  font-size: 12px;
+}
+
+.node-rename-input :deep(.q-field__label) {
+  font-size: 11px;
+}
+
+.node-rename-input :deep(.q-field__counter) {
+  font-size: 10px;
+}
+
+.node-rename-actions,
+.node-context-actions {
+  background: $enp-deep-35;
+}
+
+.node-rename-card :deep(.q-btn) {
+  font-size: 11px;
+  min-height: 30px;
 }
 
 .node-context-card {
-  width: 100%;
-  max-width: 200px;
-  border-radius: 16px;
-  border: 1px solid rgba(147, 197, 253, 0.22);
-  background: linear-gradient(165deg, rgba(15, 23, 42, 0.96) 0%, rgba(15, 23, 42, 0.88) 100%);
-  box-shadow:
-    0 24px 48px rgba(2, 6, 23, 0.55),
-    inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  backdrop-filter: blur(12px);
-  overflow: hidden;
-}
-
-.node-context-header {
-  padding-top: 20px;
+  @extend %node-floating-card;
+  width: 148px;
+  max-width: 148px;
 }
 
 .node-context-kicker {
-  font-size: 11px;
+  font-size: 9px;
   line-height: 1.2;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: rgba(226, 232, 240, 0.6);
-  margin-bottom: 6px;
+  margin-bottom: 4px;
 }
 
 .node-context-title {
-  color: #e5e7eb;
+  color: $enp-text-bright;
   font-weight: 700;
-  font-size: 17px;
+  font-size: 13px;
   line-height: 1.25;
-  letter-spacing: 0.01em;
-  text-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+  letter-spacing: 0.02em;
   word-break: break-word;
 }
 
 .node-context-sep {
-  background: rgba(148, 163, 184, 0.14);
+  background: $enp-border-soft;
 }
 
 .node-context-list {
   background: transparent;
+  padding-top: 4px;
+  padding-bottom: 4px;
 }
 
 .node-context-list :deep(.q-separator) {
@@ -362,19 +469,24 @@ function onRenameDialogHide() {
 }
 
 .node-context-item {
-  border-radius: 12px;
-  margin: 4px 12px;
-  padding: 10px 8px;
-  min-height: 44px;
-  color: #e2e8f0;
+  border-radius: $enp-radius-sm;
+  margin: 2px 8px;
+  padding: 6px 6px;
+  min-height: 32px;
+  color: $enp-text;
   transition:
     background 0.15s ease,
     border-color 0.15s ease,
     transform 0.12s ease;
 }
 
+.node-context-item :deep(.q-item__section--avatar) {
+  min-width: 24px;
+  padding-right: 6px;
+}
+
 .node-context-item:hover {
-  background: rgba(56, 189, 248, 0.1);
+  background: $enp-accent-soft;
 }
 
 .node-context-item:active {
@@ -386,44 +498,41 @@ function onRenameDialogHide() {
 }
 
 .node-context-icon--muted {
-  color: rgba(148, 163, 184, 0.95);
+  color: $enp-icon-muted;
+  font-size: 16px;
 }
 
 .node-context-icon--danger {
   color: #f87171;
+  font-size: 16px;
 }
 
 .node-context-label {
-  color: #e2e8f0;
+  color: $enp-text;
   font-weight: 600;
-  font-size: 14px;
+  font-size: 12px;
+  line-height: 1.3;
 }
 
 .node-context-label--danger {
   color: #fecaca;
 }
 
-.node-context-chevron {
-  color: rgba(148, 163, 184, 0.55);
-}
-
-.node-context-actions {
-  background: rgba(2, 6, 23, 0.35);
-}
-
 .node-context-cancel {
-  border-radius: 12px;
-  border: 1px solid rgba(148, 163, 184, 0.28);
-  background: rgba(2, 6, 23, 0.4);
-  color: #e2e8f0;
+  border-radius: $enp-radius-sm;
+  border: 1px solid $enp-border-chip;
+  background: $enp-deep-40;
+  color: $enp-text;
   font-weight: 600;
+  font-size: 11px;
   letter-spacing: 0.02em;
-  padding: 10px 16px;
+  min-height: 30px;
+  padding: 4px 12px;
 }
 
 .node-context-cancel:hover {
   border-color: rgba(56, 189, 248, 0.45);
-  color: #38bdf8;
-  background: rgba(56, 189, 248, 0.08);
+  color: $enp-accent;
+  background: $enp-accent-soft;
 }
 </style>

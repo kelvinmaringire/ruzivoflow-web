@@ -1,0 +1,8 @@
+{
+  "description": "Basic load: file_id only. Replace file_id with the real Document id after uploading orders_nested.json.",
+  "node_item_id": 3,
+  "file_id": 103,
+  "expected": {
+    "stats": { "rows": 6, "columns": 5 }
+  }
+}

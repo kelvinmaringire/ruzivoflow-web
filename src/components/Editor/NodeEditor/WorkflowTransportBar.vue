@@ -35,6 +35,76 @@
 
       <div class="workflow-transport__actions">
         <q-btn
+          v-if="canClearCanvas"
+          flat
+          dense
+          no-caps
+          icon="clear_all"
+          label="Clear"
+          aria-label="Clear all nodes and connections"
+          class="workflow-transport__action workflow-transport__action--clear"
+          :disable="isWorkflowRunActive || clearing"
+          :loading="clearing"
+          @click="$emit('clear')"
+        >
+          <q-tooltip
+            class="workflow-transport__tooltip"
+            anchor="bottom middle"
+            self="top middle"
+          >
+            {{
+              isWorkflowRunActive
+                ? 'Stop the run before clearing'
+                : 'Clear all nodes and connections'
+            }}
+          </q-tooltip>
+        </q-btn>
+
+        <q-btn
+          v-if="canSaveCode"
+          flat
+          dense
+          no-caps
+          icon="code"
+          label="Code"
+          aria-label="Save code"
+          class="workflow-transport__action workflow-transport__action--code"
+          :class="{ 'workflow-transport__action--code-locked': saveCodeDisabled }"
+          :disable="isWorkflowRunActive || saveCodeDisabled"
+          @click="$emit('save-code')"
+        >
+          <q-tooltip
+            class="workflow-transport__tooltip"
+            anchor="bottom middle"
+            self="top middle"
+          >
+            {{ codeButtonTooltip }}
+          </q-tooltip>
+        </q-btn>
+
+        <q-btn
+          v-if="canClearCanvas"
+          flat
+          dense
+          no-caps
+          icon="schedule"
+          label="Schedule"
+          aria-label="Schedule workflow"
+          class="workflow-transport__action workflow-transport__action--schedule"
+          :class="{ 'workflow-transport__action--schedule-locked': schedulerDisabled }"
+          :disable="isWorkflowRunActive || schedulerDisabled"
+          @click="$emit('schedule')"
+        >
+          <q-tooltip
+            class="workflow-transport__tooltip"
+            anchor="bottom middle"
+            self="top middle"
+          >
+            {{ scheduleButtonTooltip }}
+          </q-tooltip>
+        </q-btn>
+
+        <q-btn
           v-if="isWorkflowRunActive"
           flat
           dense
@@ -76,7 +146,7 @@
         </q-btn>
 
         <q-btn
-          v-if="showTransportPlay"
+          v-if="showTransportPlay && canClearCanvas"
           unelevated
           dense
           no-caps
@@ -102,7 +172,9 @@
 </template>
 
 <script setup>
-defineProps({
+import { computed } from 'vue';
+
+const props = defineProps({
   workflowRunStatus: { type: String, required: true },
   pauseRequested: { type: Boolean, default: false },
   isWorkflowRunActive: { type: Boolean, default: false },
@@ -112,9 +184,34 @@ defineProps({
   showTransportPlay: { type: Boolean, default: false },
   transportPlayLabel: { type: String, default: 'Run' },
   transportPlayTooltip: { type: String, default: '' },
+  canClearCanvas: { type: Boolean, default: false },
+  canSaveCode: { type: Boolean, default: false },
+  saveCodeDisabled: { type: Boolean, default: false },
+  schedulerDisabled: { type: Boolean, default: false },
+  clearing: { type: Boolean, default: false },
 });
 
-defineEmits(['play', 'pause', 'stop']);
+defineEmits(['play', 'pause', 'stop', 'clear', 'save-code', 'schedule']);
+
+const codeButtonTooltip = computed(() => {
+  if (props.saveCodeDisabled) {
+    return 'Code export is not available on your plan. Upgrade to Pro to unlock it.';
+  }
+  if (props.isWorkflowRunActive) {
+    return 'Stop the run before exporting code';
+  }
+  return 'Export workflow as Python or Jupyter notebook';
+});
+
+const scheduleButtonTooltip = computed(() => {
+  if (props.schedulerDisabled) {
+    return 'Scheduling is not available on your plan. Upgrade to Pro to unlock it.';
+  }
+  if (props.isWorkflowRunActive) {
+    return 'Stop the run before scheduling';
+  }
+  return 'Schedule this workflow to run automatically';
+});
 </script>
 
 <style scoped>
@@ -297,6 +394,35 @@ defineEmits(['play', 'pause', 'stop']);
 .workflow-transport__action--stop:hover:not(.disabled) {
   color: #fca5a5;
   background: rgba(248, 113, 113, 0.14);
+}
+
+.workflow-transport__action--clear:hover:not(.disabled) {
+  color: #fdba74;
+  background: rgba(251, 146, 60, 0.14);
+}
+
+.workflow-transport__action--code:hover:not(.disabled) {
+  color: #93c5fd;
+  background: rgba(96, 165, 250, 0.14);
+}
+
+.workflow-transport__action--schedule:hover:not(.disabled) {
+  color: #c4b5fd;
+  background: rgba(167, 139, 250, 0.14);
+}
+
+.workflow-transport__action--code-locked.disabled,
+.workflow-transport__action--code.disabled {
+  opacity: 0.42;
+  filter: grayscale(0.55);
+  color: rgba(148, 163, 184, 0.72) !important;
+}
+
+.workflow-transport__action--schedule-locked.disabled,
+.workflow-transport__action--schedule.disabled {
+  opacity: 0.42;
+  filter: grayscale(0.55);
+  color: rgba(148, 163, 184, 0.72) !important;
 }
 
 .workflow-transport__action:focus-visible,

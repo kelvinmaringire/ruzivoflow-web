@@ -1,0 +1,702 @@
+/**
+ * Documentation site structure — Vue.js Guide-style sections and pages.
+ * Node-specific content lives in nodeDocs.js; this file holds guides and tutorials.
+ */
+
+import { NODE_ACTION_ROWS as ACTION_ROWS } from './docFormat.js';
+
+export const DEFAULT_DOC_PATH = 'getting-started/introduction';
+
+export const NODE_ACTION_ROWS = ACTION_ROWS;
+
+/**
+ * @typedef {Object} DocSection
+ * @property {string} id
+ * @property {string} title
+ * @property {string} [body]
+ * @property {string} [type]
+ * @property {string} [icon]
+ * @property {string} [callout]
+ * @property {string} [calloutVariant]
+ * @property {unknown[]} [items]
+ * @property {{ title: string, path: string }[]} [links]
+ */
+
+/**
+ * @typedef {Object} DocPage
+ * @property {string} id
+ * @property {string} title
+ * @property {string} [lead]
+ * @property {string} [workflow]
+ * @property {DocSection[]} sections
+ */
+
+export const DOCUMENTATION_NAV = [
+  {
+    id: 'getting-started',
+    title: 'Getting Started',
+    pages: [
+      { id: 'introduction', title: 'Introduction' },
+      { id: 'quick-start', title: 'Quick Start' },
+    ],
+  },
+  {
+    id: 'user-guide',
+    title: 'User Guide',
+    pages: [
+      { id: 'workflows', title: 'Workflows & Canvas' },
+      { id: 'documents', title: 'Documents & Files' },
+      { id: 'running-workflows', title: 'Running Workflows' },
+      { id: 'settings-results', title: 'How Settings & Results Work' },
+    ],
+  },
+  {
+    id: 'ai-assistant',
+    title: 'AI Assistant',
+    pages: [
+      { id: 'build-with-ai', title: 'Build with AI' },
+      { id: 'python-with-ai', title: 'Python Code with AI' },
+    ],
+  },
+  {
+    id: 'tutorials',
+    title: 'Tutorials',
+    pages: [
+      { id: 'first-pipeline', title: 'Your First Pipeline' },
+      { id: 'join-tables', title: 'Join Two Tables' },
+      { id: 'build-chart', title: 'Build a Chart' },
+      { id: 'ml-workflow', title: 'Machine Learning Workflow' },
+      { id: 'rest-api', title: 'Send Data to an API' },
+    ],
+  },
+  {
+    id: 'node-reference',
+    title: 'Node Reference',
+    pages: [
+      { id: 'overview', title: 'Overview' },
+    ],
+  },
+];
+
+/** Flat, reading-order list of every guide/tutorial page (ends at Node Reference Overview). */
+export const DOC_PAGE_SEQUENCE = DOCUMENTATION_NAV.flatMap(
+  (section) => section.pages.map((page) => ({
+    path: `${section.id}/${page.id}`,
+    title: page.title,
+  })),
+);
+
+export function getAdjacentInSequence(path, sequence) {
+  const index = sequence.findIndex((entry) => entry.path === path);
+  if (index === -1) return { prev: null, next: null };
+  return {
+    prev: index > 0 ? sequence[index - 1] : null,
+    next: index < sequence.length - 1 ? sequence[index + 1] : null,
+  };
+}
+
+export function getAdjacentDocPages(path) {
+  return getAdjacentInSequence(path, DOC_PAGE_SEQUENCE);
+}
+
+export const GUIDE_PAGES = {
+  'getting-started/introduction': {
+    id: 'introduction',
+    title: 'Introduction',
+    lead: 'A friendly overview of Ruzivoflow — what it is, how workflows work, and where to go next.',
+    sections: [
+      {
+        id: 'what-is',
+        title: 'What is Ruzivoflow?',
+        icon: 'auto_awesome',
+        body: `Ruzivoflow is a visual workflow builder for data processing, analytics, and machine learning. Instead of writing long scripts, you drag nodes onto a canvas and connect them into a complete pipeline.
+
+Each node does one job—read CSV, Excel, or JSON files; clean and filter tables; join datasets; call APIs; run custom Python; create interactive charts; train and use machine learning models; or export results. Connect those steps left to right to process data from start to finish.
+
+Every workflow is saved as a reusable graph, so you can edit it later and run it again with new data.`,
+      },
+      {
+        id: 'how-it-works',
+        title: 'How it works',
+        icon: 'schema',
+        type: 'list',
+        body: 'Four ideas are enough to get started:',
+        items: [
+          '**Workflow** — A named project that holds your nodes and connections.',
+          '**Node** — One step in the pipeline (for example Read CSV, Filter, or Bar Chart).',
+          '**Connection** — A line from one node’s right (output) port to another node’s left (input) port. Data flows left → right.',
+          '**Panel** — The settings window that opens when you double-click a node. Use **Apply** buttons to run that step.',
+        ],
+      },
+      {
+        id: 'ai',
+        title: 'AI that helps you build',
+        icon: 'smart_toy',
+        body: `Ruzivoflow includes an AI assistant so you can move faster. Describe what you want—for example, “Load an Excel file, remove duplicate rows, group sales by month, create a bar chart, and export to CSV”—and it can place the nodes and connections for you.
+
+In the **Python Code** node, AI can also generate code for custom logic. You always review the result before applying it.`,
+        calloutVariant: 'tip',
+        callout: 'AI is a helper, not a replacement for checking previews. Always open a node and confirm the table or chart looks right.',
+      },
+      {
+        id: 'what-you-can-build',
+        title: 'What you can build',
+        icon: 'construction',
+        type: 'list',
+        items: [
+          'Clean and reshape spreadsheet or JSON data.',
+          'Join tables, summarize with Aggregation, and export results.',
+          'Build interactive charts without leaving the workflow.',
+          'Train LightGBM models, evaluate them, and predict on new rows.',
+          'Group similar rows with Clustering.',
+          'Pull or push data with HTTP APIs, or run custom Python.',
+        ],
+      },
+      {
+        id: 'next',
+        title: 'Where to go next',
+        icon: 'explore',
+        type: 'links',
+        body: 'Pick a path that fits how you like to learn:',
+        links: [
+          { title: 'Quick Start', path: 'getting-started/quick-start' },
+          { title: 'Workflows & Canvas', path: 'user-guide/workflows' },
+          { title: 'Build with AI', path: 'ai-assistant/build-with-ai' },
+          { title: 'Your First Pipeline (tutorial)', path: 'tutorials/first-pipeline' },
+          { title: 'Node Reference', path: 'node-reference/overview' },
+        ],
+      },
+    ],
+  },
+
+  'getting-started/quick-start': {
+    id: 'quick-start',
+    title: 'Quick Start',
+    lead: 'Go from an empty account to a small working workflow in a few minutes.',
+    sections: [
+      {
+        id: 'before-you-start',
+        title: 'Before you start',
+        icon: 'checklist',
+        body: 'Log in to a Ruzivoflow account — you can read this documentation without one, but creating workflows, uploading documents, and running nodes requires sign-in. For file-based flows, upload a CSV, Excel (`.xlsx` / `.xls`), or JSON file under **Dashboard → Documents** first; Read nodes only list files you own.',
+        type: 'callout',
+        calloutVariant: 'info',
+        callout: 'The canvas is desktop-first. You can read this documentation on a phone, but editing workflows works best on a laptop or desktop, using a modern browser: Chrome, Firefox, Safari, or Edge.',
+      },
+      {
+        id: 'where-you-can-work',
+        title: 'Where you can work',
+        icon: 'devices',
+        type: 'list',
+        items: [
+          '**Web** — Full site with homepage, dashboard, and workflows.',
+          '**Desktop app** — Editor-focused Electron app with the same workflows, documents, and documentation.',
+        ],
+      },
+      {
+        id: 'steps',
+        title: 'Build your first workflow',
+        icon: 'format_list_numbered',
+        type: 'steps',
+        items: [
+          'Open **Workflows**, create a workflow with a name, then open it.',
+          'From the library on the left, drag **Read CSV** (or Read Excel / Read JSON) onto the canvas.',
+          'Double-click the node, pick a file from Documents, and click **Apply CSV** (or the matching Apply button).',
+          'Drag **Schema Editor** onto the canvas. Connect Read CSV’s **right** port to Schema Editor’s **left** port.',
+          'Open Schema Editor, make a small change if you want, then click **Apply schema**.',
+          'Add **Save File**, connect Schema Editor to Save File, choose an export format, and click **Apply save**.',
+        ],
+      },
+      {
+        id: 'check',
+        title: 'Check that it worked',
+        icon: 'verified',
+        body: 'After each **Apply**, the panel shows a table preview or result. Scroll the preview and confirm row counts look right before exporting.',
+        type: 'callout',
+        calloutVariant: 'tip',
+        callout: 'You can also press **Run** on the top toolbar to run connected steps in order, once each node is configured.',
+      },
+      {
+        id: 'next-steps',
+        title: 'Next steps',
+        icon: 'arrow_forward',
+        type: 'links',
+        links: [
+          { title: 'Workflows & Canvas', path: 'user-guide/workflows' },
+          { title: 'Build with AI', path: 'ai-assistant/build-with-ai' },
+          { title: 'Your First Pipeline', path: 'tutorials/first-pipeline' },
+        ],
+      },
+    ],
+  },
+
+  'user-guide/workflows': {
+    id: 'workflows',
+    title: 'Workflows & Canvas',
+    lead: 'Create workflows, use the library, connect nodes, and manage the canvas.',
+    sections: [
+      {
+        id: 'create',
+        title: 'Create or open a workflow',
+        icon: 'add_circle',
+        type: 'steps',
+        items: [
+          'Go to **Workflows** on the dashboard.',
+          'Add a workflow with a name and optional description.',
+          'Open it to load the canvas with any saved nodes and connections.',
+        ],
+      },
+      {
+        id: 'library',
+        title: 'Node library',
+        icon: 'widgets',
+        body: 'The left library lists nodes by category (data, charts, machine learning, and more). Drag a node onto the canvas to add it. Right-click a node for **Open**, **Rename**, **Duplicate**, or **Delete**.',
+      },
+      {
+        id: 'ports',
+        title: 'Connection ports',
+        icon: 'cable',
+        body: 'Orange dots on the sides of a node are connection ports.',
+        type: 'list',
+        items: [
+          '**Right port** — output: data leaves the node here.',
+          '**Left port** — input: data enters the node here.',
+          'Always connect **right → left** (upstream to downstream).',
+          '**Merge**, **Fuzzy Join**, and **Predict** need **two** incoming connections.',
+        ],
+        calloutVariant: 'tip',
+        callout: 'If a transform looks empty, check that you connected an upstream node and clicked **Apply** on that upstream step first.',
+      },
+      {
+        id: 'interact',
+        title: 'Canvas interactions',
+        icon: 'mouse',
+        type: 'list',
+        items: [
+          '**Double-click** or **right-click → Open** — open the node panel.',
+          '**Drag** from a right port to a left port to connect.',
+          '**Pan / zoom** — use the canvas controls on desktop.',
+          'Toolbar **Code** — export the workflow as Python or a Jupyter notebook.',
+        ],
+      },
+      {
+        id: 'desktop',
+        title: 'Desktop-first',
+        icon: 'laptop',
+        type: 'callout',
+        calloutVariant: 'warning',
+        callout: 'Editing large graphs on a phone is limited. Use documentation on mobile if you like; switch to a desktop browser to build workflows comfortably.',
+      },
+    ],
+  },
+
+  'user-guide/documents': {
+    id: 'documents',
+    title: 'Documents & Files',
+    lead: 'Upload source files and export results through Documents.',
+    sections: [
+      {
+        id: 'upload',
+        title: 'Upload files',
+        icon: 'upload_file',
+        body: 'Open **Documents** from the dashboard. Upload CSV, Excel, or JSON files you want to use in workflows. Read nodes (Read CSV, Read Excel, Read JSON) let you pick those files when you click **Apply**.',
+      },
+      {
+        id: 'export',
+        title: 'Export results',
+        icon: 'download',
+        body: 'Use **Save File** at the end of a pipeline to download CSV, Excel, or JSON—and optionally keep a copy in Documents. The toolbar **Code** button exports the workflow itself as Python or notebook code (not a canvas node).',
+        type: 'callout',
+        calloutVariant: 'info',
+        callout: 'Documents store your files. The canvas stores your workflow graph. Keep both in sync when you re-run with new uploads.',
+      },
+    ],
+  },
+
+  'user-guide/running-workflows': {
+    id: 'running-workflows',
+    title: 'Running Workflows',
+    lead: 'Run one node at a time, or run the whole connected graph from the toolbar.',
+    sections: [
+      {
+        id: 'single',
+        title: 'Run a single node',
+        icon: 'play_circle',
+        body: 'Open the node panel and click the primary **Apply** button for that node (for example **Apply filter** or **Apply bar chart**). The preview updates when the step finishes.',
+      },
+      {
+        id: 'whole',
+        title: 'Run the whole workflow',
+        icon: 'playlist_play',
+        body: 'Use **Run** on the top transport bar to execute connected nodes in order. You can **Pause** or **Stop** while a run is in progress. **Clear** resets canvas run state when you need a clean slate.',
+      },
+      {
+        id: 'actions',
+        title: 'Common buttons',
+        icon: 'touch_app',
+        type: 'table',
+        rows: ACTION_ROWS,
+      },
+      {
+        id: 'code-export',
+        title: 'Export as code',
+        icon: 'code',
+        body: 'Click **Code** on the toolbar to open **Save Code**. Choose Python (`.py`) or Jupyter (`.ipynb`) and download a script generated from your workflow. This is separate from **Save File**, which exports table data.',
+        type: 'callout',
+        calloutVariant: 'tip',
+        callout: 'Code export may require a plan that includes that feature. If the button is locked, check your plan on the Pricing page.',
+      },
+    ],
+  },
+
+  'user-guide/settings-results': {
+    id: 'settings-results',
+    title: 'How Settings & Results Work',
+    lead: 'What Ruzivoflow remembers when you configure a node, and what you see after Apply.',
+    sections: [
+      {
+        id: 'settings',
+        title: 'Settings',
+        icon: 'tune',
+        body: `When you fill out a node panel—file picker, filters, chart axes, model options—those choices are saved with the node. Later visits restore the same settings so you do not start from scratch.
+
+In the [Node Reference](node-reference/overview), each node has a **Settings** list that explains the important fields in plain language.`,
+      },
+      {
+        id: 'results',
+        title: 'Results & previews',
+        icon: 'table_view',
+        body: `After you click **Apply**, Ruzivoflow returns a result for that node: usually a table preview, summary stats, a chart, or model output. Downstream nodes read those results when you connect them.
+
+You do not need to know internal field names to use Ruzivoflow. Focus on the preview in the panel: if the table or chart looks right, move to the next step.`,
+        type: 'callout',
+        calloutVariant: 'info',
+        callout: 'If a downstream node has nothing to show, run (Apply) the upstream node first, then reconnect or reopen the panel.',
+      },
+      {
+        id: 'flow',
+        title: 'Typical loop',
+        icon: 'loop',
+        type: 'steps',
+        items: [
+          'Configure the node settings.',
+          'Click **Apply**.',
+          'Check the preview.',
+          'Connect the next node and repeat.',
+        ],
+      },
+    ],
+  },
+
+  'ai-assistant/build-with-ai': {
+    id: 'build-with-ai',
+    title: 'Build with AI',
+    lead: 'Describe a workflow in everyday language and let Ruzivoflow place nodes for you.',
+    sections: [
+      {
+        id: 'where',
+        title: 'Where to find it',
+        icon: 'smart_toy',
+        body: 'Open a workflow. In the left library, under the miscellaneous area, use the AI prompt (“Describe what you want…”). You can attach Documents so the assistant knows which files to use.',
+      },
+      {
+        id: 'how',
+        title: 'How to use it',
+        icon: 'chat',
+        type: 'steps',
+        items: [
+          'Write a clear goal in one or two sentences.',
+          'Optionally attach the Excel/CSV/JSON files you care about.',
+          'Send the prompt and wait for the canvas to update.',
+          'Open each new node, review settings, and click **Apply** where needed.',
+        ],
+      },
+      {
+        id: 'example',
+        title: 'Example prompt',
+        icon: 'format_quote',
+        type: 'callout',
+        calloutVariant: 'tip',
+        callout: '“Load my sales Excel file, remove duplicates, group revenue by month, create a bar chart, and export the table to CSV.”',
+      },
+      {
+        id: 'limits',
+        title: 'What to expect',
+        icon: 'info',
+        type: 'list',
+        items: [
+          'AI suggests nodes that exist in your library—it cannot invent removed features.',
+          'Always verify previews; treat AI as a starting point.',
+          'Complex flows may need a second prompt or manual edits.',
+        ],
+      },
+    ],
+  },
+
+  'ai-assistant/python-with-ai': {
+    id: 'python-with-ai',
+    title: 'Python Code with AI',
+    lead: 'Generate pandas-friendly Python inside the Python Code node, then review and Apply.',
+    sections: [
+      {
+        id: 'overview',
+        title: 'Overview',
+        icon: 'code',
+        body: 'The **Python Code** node lets you write custom logic when no built-in node fits. It reads the upstream table and writes an output table. The built-in AI assistant can draft code from a short description.',
+      },
+      {
+        id: 'steps',
+        title: 'Generate and run',
+        icon: 'format_list_numbered',
+        type: 'steps',
+        items: [
+          'Connect an upstream node that already has a table preview.',
+          'Open **Python Code** and describe what you want in the AI prompt.',
+          'Click generate, read the code carefully, and edit if needed.',
+          'Click **Apply** to run the script and refresh the preview.',
+        ],
+      },
+      {
+        id: 'tips',
+        title: 'Tips',
+        icon: 'lightbulb',
+        type: 'callout',
+        calloutVariant: 'warning',
+        callout: 'Generated code can be wrong. Check logs and the output table before connecting more steps downstream.',
+      },
+      {
+        id: 'more',
+        title: 'Related',
+        icon: 'link',
+        type: 'node-links',
+        nodeNames: ['Python Code'],
+      },
+    ],
+  },
+
+  'tutorials/first-pipeline': {
+    id: 'first-pipeline',
+    title: 'Your First Pipeline',
+    lead: 'Load a CSV, tidy columns, and export the result.',
+    workflow: 'Read CSV → Cleaning → Schema Editor → Save File',
+    sections: [
+      {
+        id: 'goal',
+        title: 'Goal',
+        icon: 'flag',
+        body: 'Produce a cleaned downloadable file from a CSV you uploaded to Documents.',
+      },
+      {
+        id: 'steps',
+        title: 'Steps',
+        icon: 'format_list_numbered',
+        type: 'steps',
+        items: [
+          'Create a workflow and drag **Read CSV**. Apply your file.',
+          'Add **Cleaning**. Connect Read CSV → Cleaning. Choose simple options (for example drop duplicates) and **Apply cleaning**.',
+          'Add **Schema Editor**. Rename or drop a column, then **Apply schema**.',
+          'Add **Save File**, connect it, pick CSV or Excel, and **Apply save**.',
+        ],
+      },
+      {
+        id: 'nodes',
+        title: 'Nodes used',
+        icon: 'widgets',
+        type: 'node-links',
+        nodeNames: ['Read CSV', 'Cleaning', 'Schema Editor', 'Save File'],
+      },
+    ],
+  },
+
+  'tutorials/join-tables': {
+    id: 'join-tables',
+    title: 'Join Two Tables',
+    lead: 'Combine two related files with Merge, or fuzzy-match messy keys.',
+    workflow: 'Read CSV + Read CSV → Merge → Save File',
+    sections: [
+      {
+        id: 'exact',
+        title: 'Exact join with Merge',
+        icon: 'call_merge',
+        type: 'steps',
+        items: [
+          'Add two **Read CSV** (or Excel) nodes and Apply each file.',
+          'Add **Merge**. Connect both Read nodes into Merge (two inputs).',
+          'Choose join keys and join type, then **Apply join**.',
+          'Optional: **Save File** to export the combined table.',
+        ],
+      },
+      {
+        id: 'fuzzy',
+        title: 'Fuzzy Join when labels do not match exactly',
+        icon: 'compare_arrows',
+        body: 'Use **Fuzzy Join** when names almost match (typos, extra words). Set the **matching threshold** so similar keys link—then Apply. Exact equality joins still belong in **Merge**.',
+        type: 'callout',
+        calloutVariant: 'tip',
+        callout: 'Fuzzy Join and Merge both need two upstream tables connected before Apply.',
+      },
+      {
+        id: 'nodes',
+        title: 'Nodes used',
+        icon: 'widgets',
+        type: 'node-links',
+        nodeNames: ['Read CSV', 'Merge', 'Fuzzy Join', 'Save File'],
+      },
+    ],
+  },
+
+  'tutorials/build-chart': {
+    id: 'build-chart',
+    title: 'Build a Chart',
+    lead: 'Turn a table into an interactive Plotly chart on the canvas.',
+    workflow: 'Read CSV → Aggregation → Bar Chart',
+    sections: [
+      {
+        id: 'steps',
+        title: 'Steps',
+        icon: 'format_list_numbered',
+        type: 'steps',
+        items: [
+          'Load data with **Read CSV** (or Excel/JSON) and Apply.',
+          'Optional: **Aggregation** to summarize categories before charting.',
+          'Add **Bar Chart** (or Line, Pie, …). Connect the upstream table.',
+          'Pick X/Y (or labels/values), then click **Apply bar chart** (or the matching chart Apply button).',
+        ],
+      },
+      {
+        id: 'tip',
+        title: 'Tip',
+        icon: 'lightbulb',
+        type: 'callout',
+        calloutVariant: 'info',
+        callout: 'Charts need clear columns. If a field is missing from the dropdown, Apply the upstream node so column names refresh.',
+      },
+      {
+        id: 'nodes',
+        title: 'Nodes used',
+        icon: 'widgets',
+        type: 'node-links',
+        nodeNames: ['Read CSV', 'Aggregation', 'Bar Chart'],
+      },
+    ],
+  },
+
+  'tutorials/ml-workflow': {
+    id: 'ml-workflow',
+    title: 'Machine Learning Workflow',
+    lead: 'Split data, preprocess, train LightGBM, evaluate, and optionally predict.',
+    workflow: 'Read CSV → Split Data → Feature Select → Preprocess → Train → Evaluation → Predict',
+    sections: [
+      {
+        id: 'supervised',
+        title: 'Supervised learning path',
+        icon: 'model_training',
+        type: 'steps',
+        items: [
+          'Load a labeled table with **Read CSV** and Apply.',
+          '**Split Data** into train/test, then **Apply split**.',
+          '**Feature Select** to choose the target and features, then Apply.',
+          '**Preprocess** to encode/scale features, then Apply.',
+          '**Train** a LightGBM model, then Apply.',
+          '**Evaluation** on holdout data — review metrics.',
+          'Optional: connect **Predict** with Evaluation plus a new data table (two inputs).',
+        ],
+      },
+      {
+        id: 'clustering',
+        title: 'Optional: Clustering',
+        icon: 'hub',
+        body: 'For unlabeled grouping, connect **Cleaning** (and optionally **Preprocess**) into **Clustering**, choose an algorithm, and **Apply clustering**.',
+      },
+      {
+        id: 'nodes',
+        title: 'Nodes used',
+        icon: 'widgets',
+        type: 'node-links',
+        nodeNames: [
+          'Split Data',
+          'Feature Select',
+          'Preprocess',
+          'Train',
+          'Evaluation',
+          'Predict',
+          'Clustering',
+        ],
+      },
+    ],
+  },
+
+  'tutorials/rest-api': {
+    id: 'rest-api',
+    title: 'Send Data to an API',
+    lead: 'Push rows from a workflow to an HTTP endpoint with Rest API, or pull JSON with Get API.',
+    workflow: 'Read CSV → Filter → Rest API',
+    sections: [
+      {
+        id: 'push',
+        title: 'Push rows with Rest API',
+        icon: 'cloud_upload',
+        type: 'steps',
+        items: [
+          'Prepare a table (Read + optional Filter/Cleaning).',
+          'Add **Rest API** and connect the table.',
+          'Set method (POST/PUT/PATCH/DELETE), URL, and headers as needed.',
+          'Click **Apply request** and check the response in the panel.',
+        ],
+      },
+      {
+        id: 'pull',
+        title: 'Pull data with Get API',
+        icon: 'cloud_download',
+        body: '**Get API** is a standalone GET client. Configure the URL, Apply, and use the result further in the workflow when your setup supports it.',
+      },
+      {
+        id: 'nodes',
+        title: 'Nodes used',
+        icon: 'widgets',
+        type: 'node-links',
+        nodeNames: ['Rest API', 'Get API'],
+      },
+    ],
+  },
+};
+
+/**
+ * Normalize a hash path.
+ * Guide pages use two segments (`section/page`).
+ * Node pages keep three+: `node-reference/node/Name`.
+ */
+export function parseDocPath(path) {
+  const normalized = (path || DEFAULT_DOC_PATH).replace(/^#?\/?/, '').trim();
+  const parts = normalized.split('/').filter(Boolean);
+  if (parts.length === 0) return DEFAULT_DOC_PATH;
+
+  if (parts[0] === 'node-reference' && parts[1] === 'node' && parts.length >= 3) {
+    return `node-reference/node/${parts.slice(2).join('/')}`;
+  }
+
+  if (parts.length >= 2) {
+    return `${parts[0]}/${parts[1]}`;
+  }
+
+  return DEFAULT_DOC_PATH;
+}
+
+export function nodeReferencePath(nodeName) {
+  const slug = encodeURIComponent(String(nodeName || '').trim());
+  return `node-reference/node/${slug}`;
+}
+
+export function isNodeReferencePath(path) {
+  return /^node-reference\/node\//.test(path || '');
+}
+
+export function nodeNameFromPath(path) {
+  const match = (path || '').match(/^node-reference\/node\/(.+)$/);
+  if (!match) return '';
+  try {
+    return decodeURIComponent(match[1]);
+  } catch {
+    return match[1];
+  }
+}

@@ -3,17 +3,20 @@
     <q-card-section class="workflow-ai-card__body q-py-xs q-px-none">
       <div
         class="ai-prompt-shell"
-        :class="{ 'ai-prompt-shell--focused': focused }"
+        :class="{
+          'ai-prompt-shell--focused': focused && !aiPromptDisabled,
+          'ai-prompt-shell--disabled': aiPromptDisabled,
+        }"
       >
         <div
-          v-if="promptMode === 'start' && attachedDocuments.length"
+          v-if="attachedDocuments.length"
           class="ai-prompt-attachments"
         >
           <q-chip
             v-for="doc in attachedDocuments"
             :key="doc.id"
             dense
-            removable
+            :removable="!aiPromptDisabled"
             class="ai-prompt-attachment-chip"
             :icon="getFileIcon(doc.file)"
             @remove="removeAttachment(doc.id)"
@@ -22,26 +25,17 @@
           </q-chip>
         </div>
 
-        <div class="ai-prompt-mode">
-          <q-btn-toggle
-            v-model="promptMode"
-            dense
-            no-caps
-            unelevated
-            toggle-color="primary"
-            class="ai-prompt-mode-toggle"
-            :options="promptModeOptions"
-          />
-        </div>
-
         <textarea
           ref="promptRef"
           v-model="prompt"
           class="ai-prompt-input"
+          :class="{ 'ai-prompt-input--disabled': aiPromptDisabled }"
           rows="5"
-          :maxlength="maxPromptLengthForMode"
-          :placeholder="promptPlaceholder"
-          @focus="focused = true"
+          :maxlength="MAX_PROMPT_LENGTH"
+          :placeholder="aiPromptDisabled ? disabledPlaceholder : promptPlaceholder"
+          :disabled="aiPromptDisabled"
+          :readonly="aiPromptDisabled"
+          @focus="onFocus"
           @blur="focused = false"
           @keydown="onKeydown"
           @input="autoResize"
@@ -49,7 +43,6 @@
 
         <div class="ai-prompt-toolbar">
           <q-btn
-            v-if="promptMode === 'start'"
             flat
             round
             dense
@@ -57,27 +50,30 @@
             icon="attach_file"
             class="ai-prompt-attach"
             aria-label="Attach from Documents"
+            :disable="aiPromptDisabled"
             @click="openDocumentsDialog"
           >
-            <q-tooltip class="bg-grey-10 text-grey-2">Attach from Documents</q-tooltip>
+            <q-tooltip class="bg-grey-10 text-grey-2">
+              {{ aiPromptDisabled ? 'AI assistant disabled' : 'Attach from Documents' }}
+            </q-tooltip>
           </q-btn>
           <span
-            v-if="promptCharCount < minPromptLengthForMode"
+            v-if="!aiPromptDisabled && promptCharCount < MIN_PROMPT_LENGTH"
             class="ai-prompt-min-hint"
           >
-            {{ promptCharCount }}/{{ minPromptLengthForMode }}
+            {{ promptCharCount }}/{{ MIN_PROMPT_LENGTH }}
           </span>
           <span
-            v-else-if="prompt.length >= maxPromptLengthForMode"
+            v-else-if="!aiPromptDisabled && prompt.length >= MAX_PROMPT_LENGTH"
             class="ai-prompt-max-hint"
           >
-            {{ prompt.length }}/{{ maxPromptLengthForMode }}
+            {{ prompt.length }}/{{ MAX_PROMPT_LENGTH }}
           </span>
           <span
-            v-else-if="promptMode === 'start' && !attachedDocuments.length"
-            class="ai-prompt-file-hint"
+            v-else-if="aiPromptDisabled"
+            class="ai-prompt-disabled-hint"
           >
-            File required
+            Disabled
           </span>
           <q-space />
           <q-btn
@@ -196,6 +192,7 @@ import {
 import { useQuasar, date } from 'quasar';
 import { useContentapiStore } from 'src/stores/contentapi-store';
 import { useAuthStore } from 'src/stores/auth-store';
+import { usePricingStore } from 'src/stores/pricing-store';
 import { api } from 'src/boot/axios';
 
 const props = defineProps({
@@ -210,6 +207,7 @@ const emit = defineEmits(['assistant-response']);
 const $q = useQuasar();
 const contentapiStore = useContentapiStore();
 const authStore = useAuthStore();
+const pricingStore = usePricingStore();
 
 const promptRef = ref(null);
 const prompt = ref('');
@@ -222,44 +220,20 @@ const dialogSelection = ref([]);
 
 const storageKey = computed(() => `workflow-ai-prompt:${props.workflowId}`);
 
-const MIN_HELP_PROMPT_LENGTH = 100;
-const MAX_HELP_PROMPT_LENGTH = 500;
-const MIN_START_PROMPT_LENGTH = 50;
-const MAX_START_PROMPT_LENGTH = 300;
+const MIN_PROMPT_LENGTH = 20;
+const MAX_PROMPT_LENGTH = 2000;
 
-const promptModeOptions = [
-  { label: 'Start workflow', value: 'start' },
-  { label: 'Help', value: 'help' },
-];
+const promptPlaceholder = 'Describe what you want…';
+const disabledPlaceholder = 'AI assistant is disabled for your plan…';
 
-const promptMode = ref('start');
+const aiPromptDisabled = computed(() => pricingStore.workflowAiPromptDisabled);
 
 const promptCharCount = computed(() => prompt.value.trim().length);
 
-const minPromptLengthForMode = computed(() => (
-  promptMode.value === 'help' ? MIN_HELP_PROMPT_LENGTH : MIN_START_PROMPT_LENGTH
-));
-
-const maxPromptLengthForMode = computed(() => (
-  promptMode.value === 'help' ? MAX_HELP_PROMPT_LENGTH : MAX_START_PROMPT_LENGTH
-));
-
-const promptPlaceholder = computed(() => (
-  promptMode.value === 'help'
-    ? `Ask AI for help… (${MIN_HELP_PROMPT_LENGTH}–${MAX_HELP_PROMPT_LENGTH} characters)`
-    : `Describe the workflow to start… (${MIN_START_PROMPT_LENGTH}–${MAX_START_PROMPT_LENGTH} characters, file required)`
-));
-
 const canSend = computed(() => {
-  if (sending.value) return false;
+  if (aiPromptDisabled.value || sending.value) return false;
   const count = promptCharCount.value;
-  if (count < minPromptLengthForMode.value || count > maxPromptLengthForMode.value) {
-    return false;
-  }
-  if (promptMode.value === 'start') {
-    return attachedDocuments.value.length > 0;
-  }
-  return true;
+  return count >= MIN_PROMPT_LENGTH && count <= MAX_PROMPT_LENGTH;
 });
 
 const userId = computed(() => authStore.userId);
@@ -307,14 +281,40 @@ async function refreshDocuments() {
   }
 }
 
+async function loadSavedAssistantState() {
+  const authHeaders = getBearerAuthHeaders();
+  if (!authHeaders) return;
+
+  try {
+    const { data } = await api.get(
+      `node_editor/${props.workflowId}/assistant/`,
+      { headers: authHeaders },
+    );
+    if (data?.status !== 'saved') return;
+
+    if (data.prompt) prompt.value = data.prompt;
+
+    if (data.file_id && !attachedDocuments.value.some((doc) => doc.id === data.file_id)) {
+      await refreshDocuments();
+      const savedDoc = documents.value.find((doc) => doc.id === data.file_id);
+      if (savedDoc) {
+        attachedDocuments.value = [savedDoc];
+      }
+    }
+    nextTick(autoResize);
+  } catch {
+    // Fall back silently to whatever localStorage already restored.
+  }
+}
+
 async function handleSend() {
   const trimmed = prompt.value.trim();
   if (
-    trimmed.length < minPromptLengthForMode.value
-    || trimmed.length > maxPromptLengthForMode.value
+    aiPromptDisabled.value
+    || trimmed.length < MIN_PROMPT_LENGTH
+    || trimmed.length > MAX_PROMPT_LENGTH
     || sending.value
   ) return;
-  if (promptMode.value === 'start' && !attachedDocuments.value.length) return;
 
   const authHeaders = getBearerAuthHeaders();
   if (!authHeaders) {
@@ -331,28 +331,15 @@ async function handleSend() {
       `node_editor/${props.workflowId}/assistant/`,
       {
         prompt: trimmed,
-        document_ids: promptMode.value === 'start'
-          ? attachedDocuments.value.map((doc) => doc.id)
-          : [],
-        mode: promptMode.value,
+        document_ids: attachedDocuments.value.map((doc) => doc.id),
       },
       { headers: authHeaders },
     );
 
     emit('assistant-response', data);
 
-    const summary = data.summary || data.message;
-    if (data.mode === 'start') {
-      $q.notify({
-        type: 'positive',
-        message: summary || 'Workflow created on canvas',
-        caption: data.node_items?.length
-          ? `${data.node_items.length} node(s), ${data.connections?.length || 0} connection(s)`
-          : undefined,
-      });
-      if (promptMode.value === 'start') {
-        attachedDocuments.value = [];
-      }
+    if (data.node_items?.length) {
+      attachedDocuments.value = [];
     }
   } catch (error) {
     $q.notify({
@@ -381,24 +368,32 @@ watch(showDocumentsDialog, (open) => {
   }
 });
 
-watch(promptMode, (mode) => {
-  if (mode === 'help') {
-    attachedDocuments.value = [];
-    dialogSelection.value = [];
-    showDocumentsDialog.value = false;
-  }
-  const maxLen = mode === 'help' ? MAX_HELP_PROMPT_LENGTH : MAX_START_PROMPT_LENGTH;
-  if (prompt.value.length > maxLen) {
-    prompt.value = prompt.value.slice(0, maxLen);
-  }
-});
-
 onMounted(() => {
   loadPersistedPrompt();
   nextTick(autoResize);
+  void (async () => {
+    try {
+      await Promise.all([
+        pricingStore.fetchPlans(),
+        pricingStore.fetchMyEntitlements().catch(() => null),
+      ]);
+    } catch {
+      // Entitlements fall back to default plan from catalog.
+    }
+  })();
+  void loadSavedAssistantState();
 });
 
+function onFocus() {
+  if (aiPromptDisabled.value) return;
+  focused.value = true;
+}
+
 function onKeydown(event) {
+  if (aiPromptDisabled.value) {
+    event.preventDefault();
+    return;
+  }
   if (event.key === 'Enter' && !event.shiftKey) {
     event.preventDefault();
     if (canSend.value) handleSend();
@@ -427,6 +422,7 @@ function confirmAttachments() {
 }
 
 function openDocumentsDialog() {
+  if (aiPromptDisabled.value) return;
   showDocumentsDialog.value = true;
 }
 
@@ -542,27 +538,13 @@ const handleUploadError = () => {
     0 10px 28px rgba(2, 6, 23, 0.35);
 }
 
-.ai-prompt-mode {
-  margin-bottom: 2px;
-}
-
-.ai-prompt-mode-toggle {
-  width: 100%;
-  border-radius: 10px;
-  overflow: hidden;
-  border: 1px solid rgba(148, 163, 184, 0.18);
-  background: rgba(2, 6, 23, 0.45);
-}
-
-.ai-prompt-mode-toggle :deep(.q-btn) {
-  flex: 1 1 0;
-  min-height: 28px;
-  font-size: 11px;
-  color: rgba(203, 213, 225, 0.82);
-}
-
-.ai-prompt-mode-toggle :deep(.q-btn[aria-pressed='true']) {
-  color: #f8fafc;
+.ai-prompt-shell--disabled {
+  opacity: 0.72;
+  filter: grayscale(0.35);
+  border-color: rgba(100, 116, 139, 0.35);
+  background: linear-gradient(180deg, rgba(30, 41, 59, 0.72) 0%, rgba(15, 23, 42, 0.65) 100%);
+  box-shadow: none;
+  cursor: not-allowed;
 }
 
 .ai-prompt-attachments {
@@ -607,6 +589,26 @@ const handleUploadError = () => {
   color: rgba(148, 163, 184, 0.78);
 }
 
+.ai-prompt-input--disabled,
+.ai-prompt-input:disabled {
+  color: rgba(148, 163, 184, 0.72);
+  cursor: not-allowed;
+  -webkit-text-fill-color: rgba(148, 163, 184, 0.72);
+  opacity: 1;
+}
+
+.ai-prompt-input--disabled::placeholder,
+.ai-prompt-input:disabled::placeholder {
+  color: rgba(100, 116, 139, 0.9);
+}
+
+.ai-prompt-disabled-hint {
+  font-size: 11px;
+  color: rgba(148, 163, 184, 0.7);
+  white-space: nowrap;
+  user-select: none;
+}
+
 .ai-prompt-toolbar {
   display: flex;
   align-items: center;
@@ -624,13 +626,6 @@ const handleUploadError = () => {
 .ai-prompt-max-hint {
   font-size: 11px;
   color: rgba(251, 191, 36, 0.9);
-  white-space: nowrap;
-  user-select: none;
-}
-
-.ai-prompt-file-hint {
-  font-size: 11px;
-  color: rgba(148, 163, 184, 0.75);
   white-space: nowrap;
   user-select: none;
 }

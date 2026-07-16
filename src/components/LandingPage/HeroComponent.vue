@@ -8,7 +8,15 @@
             {{ homepage.heroTitle }}
           </h1>
 
-          <div class="hero__subtitle" v-html="homepage.heroSubtitle"></div>
+          <p v-if="hasTagline" class="hero__tagline">
+            {{ homepage.heroTagline }}
+          </p>
+
+          <div
+            class="hero__subtitle"
+            :class="{ 'hero__subtitle--after-tagline': hasTagline }"
+            v-html="homepage.heroSubtitle"
+          />
 
           <div class="hero__ctaRow">
             <q-btn
@@ -49,6 +57,7 @@
 </template>
 
 <script setup>
+import { computed } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useHomePageStore } from '../../stores/homepage-store';
 import { getImageUrl } from '../../utils/imageUtils';
@@ -57,6 +66,11 @@ defineOptions({ name: 'HeroComponent' });
 
 const homePageStore = useHomePageStore();
 const { homepage } = storeToRefs(homePageStore);
+
+const hasTagline = computed(() => {
+  const text = homepage.value?.heroTagline;
+  return typeof text === 'string' && text.trim().length > 0;
+});
 
 const handleImageError = (event) => {
   event.target.style.display = 'none';
@@ -100,11 +114,27 @@ const handleImageError = (event) => {
   -webkit-background-clip: text;
 }
 
+.hero__tagline {
+  margin: 14px 0 0;
+  max-width: 38em;
+  font-size: clamp(1rem, 2.1vw, 1.3rem);
+  font-weight: 700;
+  line-height: 1.45;
+  letter-spacing: 0.02em;
+  color: rgba(255, 255, 255, 0.9);
+}
+
 .hero__subtitle {
-  margin-top: 14px;
+  margin-top: 18px;
   font-size: 1.05rem;
   line-height: 1.7;
   color: rgba(255, 255, 255, 0.72);
+}
+
+.hero__subtitle--after-tagline {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .hero__ctaRow {

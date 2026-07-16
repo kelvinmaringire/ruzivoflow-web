@@ -1,0 +1,19 @@
+{
+  "description": "Read JSON fixtures: load the nested Orders-with-items sample.",
+  "exampleWorkflow": "Read JSON → Flatten → Filter → Save File",
+  "source_file": "../_shared/orders_nested.json",
+  "how_to_use_source": "Upload ../_shared/orders_nested.json directly (it's already valid JSON) via the file picker.",
+  "form_files": {
+    "basic": "read_json_test_01_basic.form.json"
+  },
+  "setup_steps": [
+    "Upload orders_nested.json via Documents.",
+    "Add a Read JSON node and pick orders_nested.json.",
+    "Click Apply JSON and confirm the preview shows 6 rows with an 'items' column holding nested lists.",
+    "Continue to Flatten to expand 'items' into one row per line item."
+  ],
+  "notes": [
+    "Read JSON's only setting is file_id — see read_json_test_01_basic.form.json.",
+    "This same file is the recommended source for the Flatten node screenshot."
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "description": "Basic load: file_id only. Replace file_id with the real Document id after uploading orders.csv.",
+  "node_item_id": 1,
+  "file_id": 101,
+  "expected": {
+    "stats": { "rows": 13, "columns": 9 }
+  }
+}

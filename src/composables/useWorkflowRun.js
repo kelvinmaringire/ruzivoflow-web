@@ -70,6 +70,7 @@ export function useWorkflowRun(options = {}) {
     closeSocket();
     currentRunId.value = null;
     pauseRequested.value = false;
+    workflowRunningNodeName.value = '';
   }
 
   function setRunningNode(htmlId) {
@@ -97,10 +98,8 @@ export function useWorkflowRun(options = {}) {
     (run.node_logs || []).forEach(applyNodeLog);
   }
 
-  function finishRun(status, errorMessage) {
-    workflowRunStatus.value = status;
-    workflowRunningNodeName.value = '';
-    onRunCompleted?.(status, errorMessage);
+  function finishRun(status, errorMessage, extras = {}) {
+    onRunCompleted?.(status, errorMessage, extras);
     resetRunState();
     workflowRunStatus.value = 'idle';
   }
@@ -170,7 +169,9 @@ export function useWorkflowRun(options = {}) {
         onRunPaused?.(msg.payload?.html_id);
         break;
       case 'run_completed':
-        finishRun(msg.payload?.status, msg.payload?.error_message);
+        finishRun(msg.payload?.status, msg.payload?.error_message, {
+          graph_document: msg.payload?.graph_document,
+        });
         break;
       case 'error':
         notify?.({
@@ -229,12 +230,8 @@ export function useWorkflowRun(options = {}) {
   async function startRun(workflowId, body = {}) {
     if (ACTIVE_STATUSES.has(workflowRunStatus.value)) return null;
 
-    const epoch = runEpoch + 1;
-    runEpoch = epoch;
-    clearTimers();
-    closeSocket();
-    currentRunId.value = null;
-    pauseRequested.value = false;
+    resetRunState();
+    const epoch = runEpoch;
 
     try {
       const { data } = await api.post(`node_editor/${workflowId}/run/`, {
@@ -306,7 +303,6 @@ export function useWorkflowRun(options = {}) {
     }
     resetRunState();
     workflowRunStatus.value = 'idle';
-    workflowRunningNodeName.value = '';
   }
 
   const isWorkflowRunActive = computed(
@@ -335,20 +331,17 @@ export function useWorkflowRun(options = {}) {
   onUnmounted(() => {
     resetRunState();
     workflowRunStatus.value = 'idle';
-    workflowRunningNodeName.value = '';
   });
 
   return {
     workflowRunStatus,
-    workflowRunningNodeName,
-    currentRunId,
     pauseRequested,
     isWorkflowRunActive,
     workflowRunStatusLabel,
+    currentRunId,
     startRun,
     pauseRun,
     resumeRun,
     stopRun,
-    resetRunState,
   };
 }

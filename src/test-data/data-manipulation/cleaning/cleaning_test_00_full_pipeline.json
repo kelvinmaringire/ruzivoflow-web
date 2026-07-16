@@ -1,0 +1,28 @@
+{
+  "description": "Cleaning fixtures: fix a messy Orders export (duplicate row, missing values, inconsistent casing/whitespace, one price outlier).",
+  "exampleWorkflow": "Read CSV → Cleaning → Aggregation",
+  "source_file": "../_shared/orders_dirty.json",
+  "form_files": {
+    "dedupe_and_fill": "cleaning_test_01_dedupe_and_fill.form.json"
+  },
+  "upstream_response_data": {
+    "stats": { "rows": 9, "columns": 9, "column_names": ["order_id", "customer_name", "region", "category", "product", "quantity", "unit_price", "order_date", "status"] }
+  },
+  "known_issues_in_source": [
+    "ORD-2001 appears twice (exact duplicate row).",
+    "ORD-2002's customer_name has extra spaces ('  liam carter  ') and region is lowercase ('west').",
+    "ORD-2003 is missing quantity (null); ORD-2004 is missing unit_price (null).",
+    "status casing is inconsistent: 'Shipped', 'SHIPPED', 'shipped' all appear.",
+    "ORD-2006 has an empty customer_name.",
+    "ORD-2007's unit_price (9999.0) is an outlier compared to the rest of the catalog."
+  ],
+  "setup_steps": [
+    "Read CSV on orders_dirty.csv → connect into Cleaning.",
+    "Enable: Remove duplicates, Handle missing values (fill quantity/unit_price), Clean text (trim + lowercase status/region), Handle outliers.",
+    "Click Apply cleaning and confirm the duplicate is gone and text columns are consistent."
+  ],
+  "notes": [
+    "The real formData key is cleaning_pipeline — one array holding all enabled step configs, not separate top-level fields.",
+    "Use this dirty dataset only for the Cleaning screenshot; every other node's screenshots should use the clean ../_shared/orders.json."
+  ]
+}

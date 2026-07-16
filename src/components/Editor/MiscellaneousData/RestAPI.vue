@@ -1,45 +1,126 @@
 <template>
-  <div class="editor-node-panel rest-api-container">
-    <!-- Request Section -->
-    <div class="request-section">
-      <!-- Method & URL Row -->
-      <div class="row q-gutter-sm q-mb-sm">
-        <q-select
-          v-model="requestConfig.method"
-          :options="httpMethods"
-          dense
-          filled
-          style="min-width: 120px"
-          class="col-auto"
+  <div class="editor-node-panel rest-api-node-container">
+    <div class="editor-node-intro editor-node-intro--info q-mb-md">
+      <q-icon
+        name="info"
+        color="primary"
+        class="editor-node-intro__icon"
+      />
+      <p class="text-body2 editor-node-intro__text q-mb-none">
+        <strong>How this node works:</strong>
+        Connect a table-producing node on the <strong>left port</strong> and run it.
+        Choose <strong>method</strong> and <strong>URL</strong>, configure optional
+        <strong>authentication</strong> (use <strong>Authenticate</strong> or
+        <strong>Obtain token</strong> when an auth URL is set),
+        then <strong>Apply request</strong> to post the upstream table as JSON
+        (object by default for single-row tables).
+        The API response is saved on this node for downstream steps.
+      </p>
+    </div>
+
+    <!-- Upstream input -->
+    <div class="upstream-preview q-mb-md">
+      <div class="text-subtitle2 q-mb-sm">Input data</div>
+      <div
+        v-if="!hasUpstreamConnection"
+        class="editor-node-placeholder upstream-preview__empty"
+      >
+        <q-icon
+          name="link_off"
+          size="2em"
+          class="q-mb-sm"
+        />
+        <div class="text-body2">
+          Connect an upstream node to this Rest API node’s left port, then run the upstream step
+          to load a table preview here.
+        </div>
+      </div>
+      <template v-else>
+        <PlotlyTablePreview
+          v-if="hasUpstreamTable"
+          title="Upstream table"
+          :response-data="sourceNodeItem?.response_data"
+          :loading="upstreamPreviewRefreshing"
+          show-row-toggle
+          v-model:preview-max-rows="upstreamPreviewMaxRows"
+          :toggle-disabled="upstreamPreviewRefreshing || sending"
+        />
+        <div
+          v-else
+          class="editor-node-placeholder upstream-preview__empty"
         >
-          <template #option="scope">
-            <q-item v-bind="scope.itemProps">
-              <q-item-section avatar>
-                <q-icon :name="getMethodIcon(scope.opt)" :color="getMethodColor(scope.opt)" />
-              </q-item-section>
-              <q-item-section>
-                <q-item-label>{{ scope.opt }}</q-item-label>
-              </q-item-section>
-            </q-item>
-          </template>
-          <template #selected>
-            <div class="row items-center">
-              <q-icon
-                :name="getMethodIcon(requestConfig.method)"
-                :color="getMethodColor(requestConfig.method)"
-                class="q-mr-sm"
-              />
-              <span>{{ requestConfig.method }}</span>
-            </div>
-          </template>
-        </q-select>
+          <q-icon
+            name="hourglass_empty"
+            size="2em"
+            class="q-mb-sm"
+          />
+          <div class="text-body2">
+            Run the connected upstream node to show a table preview here.
+          </div>
+        </div>
+        <div
+          v-if="upstreamStatsSummary"
+          class="upstream-preview__meta text-caption q-mt-xs"
+        >
+          {{ upstreamStatsSummary }}
+        </div>
+      </template>
+    </div>
+
+    <!-- Request Section -->
+    <div>
+      <!-- Method & URL Row -->
+      <div class="rest-api-url-row q-mb-sm">
+        <q-chip
+          dense
+          clickable
+          :color="methodColors[requestConfig.method]"
+          text-color="white"
+          class="rest-api-url-row__method rest-api-method-chip"
+        >
+          <span class="rest-api-method-chip__label">{{ requestConfig.method }}</span>
+          <q-icon
+            name="arrow_drop_down"
+            size="20px"
+            class="rest-api-method-chip__caret"
+          />
+          <q-menu
+            fit
+            anchor="bottom left"
+            self="top left"
+            class="rest-api-method-menu"
+          >
+            <q-list dense>
+              <q-item
+                v-for="method in httpMethods"
+                :key="method"
+                v-close-popup
+                clickable
+                :active="requestConfig.method === method"
+                active-class="rest-api-method-menu__item--active"
+                class="rest-api-method-menu__item"
+                @click="requestConfig.method = method"
+              >
+                <q-chip
+                  dense
+                  :color="methodColors[method]"
+                  text-color="white"
+                  class="rest-api-method-menu__chip"
+                >
+                  {{ method }}
+                </q-chip>
+              </q-item>
+            </q-list>
+          </q-menu>
+        </q-chip>
 
         <q-input
           v-model="requestConfig.url"
           placeholder="https://api.example.com/endpoint"
           filled
           dense
-          class="col"
+          hide-bottom-space
+          class="rest-api-url-row__input get-api-compact-field"
           :rules="[validateUrl]"
         >
           <template #append>
@@ -55,17 +136,6 @@
             </q-btn>
           </template>
         </q-input>
-
-        <q-btn
-          color="primary"
-          label="Send"
-          icon="send"
-          :disable="!requestConfig.url || sending"
-          :loading="sending"
-          @click="sendRequest"
-          unelevated
-          dense
-        />
       </div>
 
       <!-- Authentication Section -->
@@ -73,10 +143,11 @@
         v-model="expandedSections.auth"
         label="Authentication"
         icon="lock"
-        class="q-mb-sm"
+        dense
+        class="get-api-expansion q-mb-sm"
       >
-        <q-card flat bordered>
-          <q-card-section>
+        <q-card flat bordered class="get-api-subcard">
+          <q-card-section class="get-api-subcard__body">
             <q-select
               v-model="requestConfig.auth.type"
               :options="authTypes"
@@ -84,32 +155,94 @@
               label="Auth Type"
               dense
               filled
-              class="q-mb-md"
+              hide-bottom-space
+              class="get-api-compact-field q-mb-sm"
             />
+            <div class="text-caption text-grey-5 q-mb-sm">
+              {{ authHelpText }}
+            </div>
             <div v-if="requestConfig.auth.type === 'bearer'">
+              <q-input
+                v-model="requestConfig.auth.tokenUrl"
+                label="Token URL (optional)"
+                filled
+                dense
+                hide-bottom-space
+                class="get-api-compact-field q-mb-sm"
+                placeholder="https://api.example.com/token/"
+              />
               <q-input
                 v-model="requestConfig.auth.bearerToken"
                 label="Bearer Token"
                 type="password"
                 filled
                 dense
-                placeholder="Enter bearer token"
+                hide-bottom-space
+                class="get-api-compact-field q-mb-sm"
+                placeholder="Paste access token or obtain one below"
               />
+              <template v-if="requestConfig.auth.tokenUrl?.trim()">
+                <q-input
+                  v-model="requestConfig.auth.username"
+                  label="Username (for token URL)"
+                  filled
+                  dense
+                  hide-bottom-space
+                  class="get-api-compact-field q-mb-sm"
+                />
+                <q-input
+                  v-model="requestConfig.auth.password"
+                  label="Password (for token URL)"
+                  type="password"
+                  filled
+                  dense
+                  hide-bottom-space
+                  class="get-api-compact-field q-mb-sm"
+                />
+              </template>
             </div>
             <div v-else-if="requestConfig.auth.type === 'basic'">
+              <q-input
+                v-model="requestConfig.auth.authUrl"
+                label="Auth URL"
+                filled
+                dense
+                hide-bottom-space
+                class="get-api-compact-field q-mb-sm"
+                placeholder="https://api.example.com/auth/login/"
+              />
               <q-input
                 v-model="requestConfig.auth.username"
                 label="Username"
                 filled
                 dense
-                class="q-mb-sm"
+                hide-bottom-space
+                class="get-api-compact-field q-mb-sm"
               />
               <q-input
                 v-model="requestConfig.auth.password"
                 label="Password"
-                type="password"
+                :type="showBasicPassword ? 'text' : 'password'"
                 filled
                 dense
+                hide-bottom-space
+                class="get-api-compact-field q-mb-sm"
+              >
+                <template #append>
+                  <q-icon
+                    :name="showBasicPassword ? 'visibility_off' : 'visibility'"
+                    class="cursor-pointer"
+                    @click="showBasicPassword = !showBasicPassword"
+                  />
+                </template>
+              </q-input>
+              <q-chip
+                v-if="requestConfig.auth.authVerified"
+                dense
+                color="positive"
+                text-color="white"
+                icon="check_circle"
+                label="Authenticated"
               />
             </div>
             <div v-else-if="requestConfig.auth.type === 'apikey'">
@@ -118,7 +251,8 @@
                 label="Key Name"
                 filled
                 dense
-                class="q-mb-sm"
+                hide-bottom-space
+                class="get-api-compact-field q-mb-sm"
                 placeholder="e.g., X-API-Key"
               />
               <q-input
@@ -127,7 +261,8 @@
                 type="password"
                 filled
                 dense
-                class="q-mb-sm"
+                hide-bottom-space
+                class="get-api-compact-field q-mb-sm"
               />
               <q-select
                 v-model="requestConfig.auth.apiKey.location"
@@ -136,18 +271,82 @@
                 label="Location"
                 dense
                 filled
+                hide-bottom-space
+                class="get-api-compact-field"
               />
             </div>
             <div v-else-if="requestConfig.auth.type === 'oauth'">
               <q-input
+                v-model="requestConfig.auth.tokenUrl"
+                label="Token URL (optional)"
+                filled
+                dense
+                hide-bottom-space
+                class="get-api-compact-field q-mb-sm"
+                placeholder="https://api.example.com/oauth/token/"
+              />
+              <q-input
                 v-model="requestConfig.auth.oauthToken"
-                label="OAuth Token"
+                label="OAuth Access Token"
                 type="password"
                 filled
                 dense
-                placeholder="Enter OAuth token"
+                hide-bottom-space
+                class="get-api-compact-field q-mb-sm"
+                placeholder="Paste access token or obtain one below"
               />
+              <template v-if="requestConfig.auth.tokenUrl?.trim()">
+                <q-input
+                  v-model="requestConfig.auth.clientId"
+                  label="Client ID"
+                  filled
+                  dense
+                  hide-bottom-space
+                  class="get-api-compact-field q-mb-sm"
+                />
+                <q-input
+                  v-model="requestConfig.auth.clientSecret"
+                  label="Client Secret"
+                  type="password"
+                  filled
+                  dense
+                  hide-bottom-space
+                  class="get-api-compact-field q-mb-sm"
+                />
+                <div class="text-caption text-grey-6 q-mb-sm">
+                  Or use username / password (resource-owner grant) instead of client credentials.
+                </div>
+                <q-input
+                  v-model="requestConfig.auth.username"
+                  label="Username (optional)"
+                  filled
+                  dense
+                  hide-bottom-space
+                  class="get-api-compact-field q-mb-sm"
+                />
+                <q-input
+                  v-model="requestConfig.auth.password"
+                  label="Password (optional)"
+                  type="password"
+                  filled
+                  dense
+                  hide-bottom-space
+                  class="get-api-compact-field q-mb-sm"
+                />
+              </template>
             </div>
+            <q-btn
+              v-if="showAuthObtainButton"
+              :label="authObtainButtonLabel(requestConfig.auth.type)"
+              icon="vpn_key"
+              color="secondary"
+              outline
+              dense
+              class="q-mt-sm"
+              :disable="obtainingAuth || !canObtainAuth"
+              :loading="obtainingAuth"
+              @click="obtainAuthCredentials"
+            />
           </q-card-section>
         </q-card>
       </q-expansion-item>
@@ -157,14 +356,15 @@
         v-model="expandedSections.headers"
         label="Headers"
         icon="list"
-        class="q-mb-sm"
+        dense
+        class="get-api-expansion q-mb-sm"
       >
-        <q-card flat bordered>
-          <q-card-section>
+        <q-card flat bordered class="get-api-subcard">
+          <q-card-section class="get-api-subcard__body">
             <div
               v-for="(header, idx) in requestConfig.headers"
               :key="idx"
-              class="row q-gutter-sm q-mb-sm"
+              class="get-api-field-row"
             >
               <q-select
                 v-model="header.key"
@@ -175,7 +375,8 @@
                 label="Header Name"
                 dense
                 filled
-                class="col"
+                hide-bottom-space
+                class="get-api-compact-field get-api-field-row__field"
                 @new-value="createHeaderValue"
               />
               <q-input
@@ -183,7 +384,8 @@
                 label="Value"
                 filled
                 dense
-                class="col"
+                hide-bottom-space
+                class="get-api-compact-field get-api-field-row__field"
               />
               <q-btn
                 flat
@@ -191,6 +393,8 @@
                 round
                 icon="delete"
                 color="negative"
+                size="sm"
+                class="get-api-field-row__action"
                 @click="removeHeader(idx)"
               />
             </div>
@@ -211,28 +415,31 @@
         v-model="expandedSections.queryParams"
         label="Query Parameters"
         icon="link"
-        class="q-mb-sm"
+        dense
+        class="get-api-expansion q-mb-sm"
       >
-        <q-card flat bordered>
-          <q-card-section>
+        <q-card flat bordered class="get-api-subcard">
+          <q-card-section class="get-api-subcard__body">
             <div
               v-for="(param, idx) in requestConfig.queryParams"
               :key="idx"
-              class="row q-gutter-sm q-mb-sm"
+              class="get-api-field-row"
             >
               <q-input
                 v-model="param.key"
                 label="Parameter Name"
                 filled
                 dense
-                class="col"
+                hide-bottom-space
+                class="get-api-compact-field get-api-field-row__field"
               />
               <q-input
                 v-model="param.value"
                 label="Value"
                 filled
                 dense
-                class="col"
+                hide-bottom-space
+                class="get-api-compact-field get-api-field-row__field"
               />
               <q-btn
                 flat
@@ -240,6 +447,8 @@
                 round
                 icon="delete"
                 color="negative"
+                size="sm"
+                class="get-api-field-row__action"
                 @click="removeQueryParam(idx)"
               />
             </div>
@@ -255,188 +464,45 @@
         </q-card>
       </q-expansion-item>
 
-      <!-- Body Section (optional for DELETE) -->
-      <q-expansion-item
+      <!-- JSON request body (always from upstream) -->
+      <q-card
         v-if="canHaveBody"
-        v-model="expandedSections.body"
-        class="q-mb-sm"
+        flat
+        bordered
+        class="get-api-subcard q-mb-sm"
       >
-        <template #header>
-          <q-item-section avatar>
-            <q-icon name="code" />
-          </q-item-section>
-          <q-item-section>
-            <q-item-label>Body</q-item-label>
-            <q-item-label
-              v-if="requestConfig.method === 'DELETE'"
-              caption
-            >
-              Optional — many APIs do not expect a DELETE body
-            </q-item-label>
-          </q-item-section>
-        </template>
-        <q-card flat bordered>
-          <q-card-section>
-            <q-tabs
-              v-model="requestConfig.body.type"
-              dense
-              class="text-grey"
-              active-color="primary"
-              indicator-color="primary"
-              align="justify"
-              narrow-indicator
-            >
-              <q-tab name="json" label="JSON" />
-              <q-tab name="form-data" label="Form Data" />
-              <q-tab name="urlencoded" label="x-www-form-urlencoded" />
-              <q-tab name="raw" label="Raw" />
-            </q-tabs>
-
-            <q-separator />
-
-            <q-tab-panels v-model="requestConfig.body.type" animated>
-              <!-- JSON Body -->
-              <q-tab-panel name="json">
-                <q-input
-                  v-model="requestConfig.body.content"
-                  type="textarea"
-                  filled
-                  rows="10"
-                  placeholder='{"key": "value"}'
-                  class="json-editor"
-                />
-                <q-btn
-                  label="Format JSON"
-                  icon="code"
-                  color="primary"
-                  outline
-                  dense
-                  class="q-mt-sm"
-                  @click="formatJSON"
-                />
-              </q-tab-panel>
-
-              <!-- Form Data Body -->
-              <q-tab-panel name="form-data">
-                <div
-                  v-for="(field, idx) in formDataFields"
-                  :key="idx"
-                  class="row q-gutter-sm q-mb-sm items-center"
-                >
-                  <q-input
-                    v-model="field.key"
-                    label="Key"
-                    filled
-                    dense
-                    class="col"
-                  />
-                  <q-toggle
-                    v-model="field.isFile"
-                    label="File"
-                    dense
-                    class="col-auto"
-                    @update:model-value="onFormDataFileModeChange(field)"
-                  />
-                  <q-input
-                    v-if="!field.isFile"
-                    v-model="field.value"
-                    label="Value"
-                    filled
-                    dense
-                    class="col"
-                  />
-                  <q-file
-                    v-else
-                    v-model="field.file"
-                    label="Choose file"
-                    filled
-                    dense
-                    class="col"
-                    clearable
-                  />
-                  <q-btn
-                    flat
-                    dense
-                    round
-                    icon="delete"
-                    color="negative"
-                    @click="removeFormDataField(idx)"
-                  />
-                </div>
-                <q-btn
-                  label="Add Field"
-                  icon="add"
-                  color="primary"
-                  outline
-                  dense
-                  @click="addFormDataField"
-                />
-              </q-tab-panel>
-
-              <!-- URL Encoded Body -->
-              <q-tab-panel name="urlencoded">
-                <div
-                  v-for="(field, idx) in urlEncodedFields"
-                  :key="idx"
-                  class="row q-gutter-sm q-mb-sm"
-                >
-                  <q-input
-                    v-model="field.key"
-                    label="Key"
-                    filled
-                    dense
-                    class="col"
-                  />
-                  <q-input
-                    v-model="field.value"
-                    label="Value"
-                    filled
-                    dense
-                    class="col"
-                  />
-                  <q-btn
-                    flat
-                    dense
-                    round
-                    icon="delete"
-                    color="negative"
-                    @click="removeUrlEncodedField(idx)"
-                  />
-                </div>
-                <q-btn
-                  label="Add Field"
-                  icon="add"
-                  color="primary"
-                  outline
-                  dense
-                  @click="addUrlEncodedField"
-                />
-              </q-tab-panel>
-
-              <!-- Raw Body -->
-              <q-tab-panel name="raw">
-                <q-input
-                  v-model="requestConfig.body.content"
-                  type="textarea"
-                  filled
-                  rows="10"
-                  placeholder="Enter raw body content"
-                />
-              </q-tab-panel>
-            </q-tab-panels>
-          </q-card-section>
-        </q-card>
-      </q-expansion-item>
+        <q-card-section class="get-api-subcard__body">
+          <div class="text-subtitle2 q-mb-xs">Request body (JSON)</div>
+          <q-select
+            v-model="upstreamBodyFormat"
+            :options="upstreamBodyFormatOptions"
+            emit-value
+            map-options
+            label="Body shape"
+            dense
+            filled
+            hide-bottom-space
+            class="get-api-compact-field q-mb-sm"
+            style="max-width: 320px"
+          />
+          <div class="text-caption text-grey-5 q-mb-sm">
+            {{ upstreamBodyHint }}
+          </div>
+          <pre class="rest-api-upstream-json-preview">{{ upstreamJsonPreview }}</pre>
+        </q-card-section>
+      </q-card>
 
       <!-- Action Buttons -->
-      <div class="row q-gutter-sm q-mt-sm">
+      <div class="row q-gutter-sm q-mt-sm items-center">
         <q-btn
-          label="Sync to workflow"
-          icon="save"
-          color="positive"
-          outline
+          label="Apply request"
+          icon="send"
+          color="primary"
+          unelevated
           dense
-          @click="syncToWorkflow"
+          :disable="!canSendRequest"
+          :loading="sending"
+          @click="sendRequest"
         />
         <q-btn
           label="Clear"
@@ -444,13 +510,14 @@
           color="grey"
           outline
           dense
+          :disable="sending || obtainingAuth"
           @click="clearRequest"
         />
       </div>
     </div>
 
     <!-- Response Section -->
-    <div v-if="response" class="response-section q-mt-md">
+    <div v-if="response" class="q-mt-md">
       <q-separator class="q-mb-sm" />
       <div class="text-h6 q-mb-sm">Response</div>
 
@@ -493,13 +560,6 @@
           icon="content_copy"
           label="Copy Response"
           @click="copyResponse"
-        />
-        <q-btn
-          flat
-          dense
-          icon="download"
-          label="Save Response"
-          @click="saveResponse"
         />
       </div>
 
@@ -596,7 +656,7 @@
         class="q-mb-sm"
       />
       <div class="text-body2">
-        Send the request to view status, headers, and response body here.
+        Apply the request to view status, headers, and response body here.
       </div>
     </div>
   </div>
@@ -604,23 +664,46 @@
 
 <script setup>
 import {
-  defineProps, ref, computed, watch, onMounted, onUnmounted,
+  ref, computed, watch, onMounted, onUnmounted,
 } from 'vue';
 import { useQuasar } from 'quasar';
 import axios from 'axios';
 import { useEditorStore } from 'src/stores/editor-store';
+import { extractErrorMessage } from 'src/utils/editorNodeUtils';
+import { useNodePanelClear } from 'src/composables/useNodePanelClear';
+import PlotlyTablePreview from '../PlotlyTable/PlotlyTablePreview.vue';
+import {
+  hasTablePreviewData,
+  normalizePreviewRows,
+  readPreviewMaxRowsFromFormData,
+  extractPlotlyTableAsRecords,
+  extractPreviewRecords,
+} from '../PlotlyTable/plotlyTable';
 import {
   METHODS_WITH_OPTIONAL_BODY,
   REQUEST_TIMEOUT_MS,
   cloneDeep,
-  headerKeyLower,
   setHeaderIfAbsent,
   validateUrl,
   getResponseContentType,
   classifyResponseBody,
   formatResponseForDisplay,
   copyToClipboard,
-} from './restApiHelpers';
+  authTypeHelpText,
+  authTypeNeedsObtainButton,
+  authObtainUrl,
+  authObtainButtonLabel,
+  extractAccessTokenFromResponse,
+  applyAuthTokensToConfig,
+  applyAuthResultToConfig,
+  buildAuthObtainRequestBody,
+  resolveAuthorizationHeader,
+  hydrateBasicAuthFromStorage,
+  formatUpstreamJsonBody,
+  normalizeUpstreamBodyFormat,
+  UPSTREAM_BODY_FORMAT_OBJECT,
+  UPSTREAM_BODY_FORMAT_ARRAY,
+} from './utils/restApiHelpers';
 
 const props = defineProps({
   nodeItemId: Number,
@@ -629,10 +712,15 @@ const props = defineProps({
 const $q = useQuasar();
 const editorStore = useEditorStore();
 
-// HTTP methods (GET is handled by the Get API node)
-const httpMethods = ['POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'];
+const httpMethods = ['POST', 'PUT', 'PATCH', 'DELETE'];
 
-// Auth Types
+const methodColors = {
+  POST: 'blue',
+  PUT: 'orange',
+  PATCH: 'purple',
+  DELETE: 'red',
+};
+
 const authTypes = ['none', 'bearer', 'basic', 'apikey', 'oauth'];
 
 const authTypeLabels = {
@@ -661,55 +749,178 @@ const commonHeaders = [
   'Accept-Language',
 ];
 
-// Component State
-const sending = ref(false);
-const response = ref(null);
-const responseView = ref('body');
-const prettyPrint = ref(true);
-
-const expandedSections = ref({
-  auth: false,
-  headers: false,
-  body: false,
-  queryParams: false,
-});
-
-// Request Configuration
-const requestConfig = ref({
-  method: 'POST',
-  url: '',
-  auth: {
+function defaultAuth() {
+  return {
     type: 'none',
+    authUrl: '',
+    tokenUrl: '',
     bearerToken: '',
+    oauthToken: '',
+    refreshToken: '',
+    authVerified: false,
     username: '',
     password: '',
+    clientId: '',
+    clientSecret: '',
     apiKey: {
       key: '',
       value: '',
       location: 'header',
     },
-    oauthToken: '',
+  };
+}
+
+function createDefaultRequestConfig() {
+  return {
+    method: 'POST',
+    url: '',
+    auth: defaultAuth(),
+    headers: [],
+    queryParams: [],
+  };
+}
+
+const sending = ref(false);
+const obtainingAuth = ref(false);
+const showBasicPassword = ref(false);
+const response = ref(null);
+const responseView = ref('body');
+const prettyPrint = ref(true);
+const upstreamPreviewMaxRows = ref(5);
+const upstreamPreviewRefreshing = ref(false);
+let skipUpstreamPreviewRefresh = false;
+const upstreamBodyFormat = ref(UPSTREAM_BODY_FORMAT_OBJECT);
+
+const upstreamBodyFormatOptions = [
+  {
+    label: 'Object — { … } (default)',
+    value: UPSTREAM_BODY_FORMAT_OBJECT,
   },
-  headers: [],
-  queryParams: [],
-  body: {
-    type: 'json',
-    content: '',
+  {
+    label: 'Array — [ { … } ]',
+    value: UPSTREAM_BODY_FORMAT_ARRAY,
   },
+];
+
+const expandedSections = ref({
+  auth: false,
+  headers: false,
+  queryParams: false,
 });
 
-// Form Data Fields (for form-data body type)
-const formDataFields = ref([]);
+const requestConfig = ref(createDefaultRequestConfig());
 
-// URL Encoded Fields (for urlencoded body type)
-const urlEncodedFields = ref([]);
-
-// Node Item
 const nodeItem = computed(() => editorStore.node_items.find(
   (item) => item.id === props.nodeItemId,
 ));
 
-// Request cancellation
+const incomingConnection = computed(() => editorStore.connections.find(
+  (c) => c.workflow === nodeItem.value?.workflow
+    && c.targetId === nodeItem.value?.html_id,
+));
+
+const sourceNodeItem = computed(() => {
+  if (!incomingConnection.value?.sourceId) return null;
+  return editorStore.node_items.find(
+    (n) => n.html_id === incomingConnection.value.sourceId,
+  );
+});
+
+const hasUpstreamConnection = computed(() => Boolean(incomingConnection.value?.sourceId));
+
+const hasUpstreamData = computed(() => {
+  const rd = sourceNodeItem.value?.response_data;
+  if (!rd) return false;
+  return hasTablePreviewData(rd)
+    || Boolean(rd.stats?.column_names?.length)
+    || Boolean(rd.parquet_file_id);
+});
+
+const hasUpstreamTable = computed(
+  () => hasTablePreviewData(sourceNodeItem.value?.response_data),
+);
+
+function statsSummary(node) {
+  const stats = node?.response_data?.stats;
+  if (!stats) return '';
+  const parts = [];
+  if (stats.rows != null) parts.push(`${stats.rows} rows`);
+  if (stats.columns != null) parts.push(`${stats.columns} columns`);
+  return parts.join(' · ');
+}
+
+const upstreamStatsSummary = computed(() => statsSummary(sourceNodeItem.value));
+
+const upstreamRecords = computed(() => {
+  const rd = sourceNodeItem.value?.response_data;
+  if (!rd) return null;
+  return extractPlotlyTableAsRecords(rd)
+    ?? extractPreviewRecords(rd);
+});
+
+const upstreamRequestBody = computed(() => {
+  const records = upstreamRecords.value;
+  if (!records?.length) {
+    return formatUpstreamJsonBody([], upstreamBodyFormat.value);
+  }
+  return formatUpstreamJsonBody(records, upstreamBodyFormat.value);
+});
+
+const upstreamJsonPreview = computed(() => {
+  try {
+    return JSON.stringify(upstreamRequestBody.value, null, 2);
+  } catch {
+    return upstreamBodyFormat.value === UPSTREAM_BODY_FORMAT_ARRAY ? '[]' : '{}';
+  }
+});
+
+const upstreamBodyHint = computed(() => {
+  if (!hasUpstreamConnection.value) {
+    return 'Connect and run an upstream node — its table rows become the JSON request body.';
+  }
+  const rows = sourceNodeItem.value?.response_data?.stats?.rows;
+  let shapeHint = 'sent as a JSON array';
+  if (upstreamBodyFormat.value === UPSTREAM_BODY_FORMAT_OBJECT) {
+    shapeHint = rows === 1
+      ? 'sent as a single JSON object'
+      : 'sent as a JSON object with a records array';
+  }
+  if (rows != null && sourceNodeItem.value?.response_data?.parquet_file_id) {
+    return `All ${rows} upstream row(s) are ${shapeHint} when you click Apply request.`;
+  }
+  if (upstreamRecords.value?.length) {
+    return `Preview below shows how rows will be ${shapeHint}. Run upstream for the full table in workflow runs.`;
+  }
+  return 'Run the upstream node to load table data for the JSON body.';
+});
+
+const shouldUseServerSideSend = computed(() => (
+  hasUpstreamData.value
+  && Boolean(sourceNodeItem.value?.response_data?.parquet_file_id)
+));
+
+const authHelpText = computed(() => (
+  authTypeHelpText(requestConfig.value.auth.type)
+));
+
+const showAuthObtainButton = computed(() => (
+  authTypeNeedsObtainButton(requestConfig.value.auth.type, requestConfig.value.auth)
+));
+
+const canObtainAuth = computed(() => {
+  const urlCheck = validateUrl(authObtainUrl(requestConfig.value.auth));
+  return urlCheck === true && showAuthObtainButton.value;
+});
+
+const canSendRequest = computed(() => (
+  !sending.value
+  && !obtainingAuth.value
+  && Boolean(requestConfig.value.url?.trim())
+  && validateUrl(requestConfig.value.url) === true
+  && hasUpstreamData.value
+  && Boolean(upstreamRecords.value?.length)
+));
+
 let abortController = null;
 let activeRequestId = 0;
 const responseImageUrl = ref(null);
@@ -721,43 +932,10 @@ const revokeResponseImageUrl = () => {
   }
 };
 
-// Computed Properties
+// Computed
 const canHaveBody = computed(() => METHODS_WITH_OPTIONAL_BODY.includes(requestConfig.value.method));
 
-const hasRequestBodyContent = () => {
-  if (!canHaveBody.value) return false;
-  const { body } = requestConfig.value;
-  if (body.type === 'json') {
-    return (body.content || '').trim().length > 0;
-  }
-  if (body.type === 'form-data') {
-    return formDataFields.value.some((field) => {
-      if (!field.key) return false;
-      if (field.isFile) return !!field.file;
-      return (field.value || '').trim().length > 0;
-    });
-  }
-  if (body.type === 'urlencoded') {
-    return urlEncodedFields.value.some((field) => field.key && field.value);
-  }
-  if (body.type === 'raw') {
-    return (body.content || '').trim().length > 0;
-  }
-  return false;
-};
-
-const shouldAttachBody = () => {
-  if (!canHaveBody.value) return false;
-  if (requestConfig.value.method === 'DELETE') {
-    return hasRequestBodyContent();
-  }
-  return hasRequestBodyContent() || ['POST', 'PUT', 'PATCH'].includes(requestConfig.value.method);
-};
-
-const showResponseBody = computed(() => {
-  if (!response.value) return false;
-  return requestConfig.value.method !== 'HEAD';
-});
+const showResponseBody = computed(() => Boolean(response.value));
 
 const responseContentType = computed(() => {
   if (!response.value?.headers) return '';
@@ -789,31 +967,6 @@ const responseSize = computed(() => {
   return `${(size / (1024 * 1024)).toFixed(2)} MB`;
 });
 
-// Helper Functions
-const getMethodIcon = (method) => {
-  const icons = {
-    POST: 'mdi-arrow-up-bold',
-    PUT: 'mdi-pencil',
-    PATCH: 'mdi-pencil-outline',
-    DELETE: 'mdi-delete',
-    HEAD: 'mdi-head',
-    OPTIONS: 'mdi-cog',
-  };
-  return icons[method] || 'mdi-help';
-};
-
-const getMethodColor = (method) => {
-  const colors = {
-    POST: 'blue',
-    PUT: 'orange',
-    PATCH: 'purple',
-    DELETE: 'red',
-    HEAD: 'grey',
-    OPTIONS: 'grey',
-  };
-  return colors[method] || 'grey';
-};
-
 const getStatusColor = (status) => {
   if (!status) return 'grey';
   if (status >= 200 && status < 300) return 'positive';
@@ -822,7 +975,6 @@ const getStatusColor = (status) => {
   return 'grey';
 };
 
-// Header Management
 const addHeader = () => {
   requestConfig.value.headers.push({ key: '', value: '' });
 };
@@ -840,7 +992,6 @@ const createHeaderValue = (val, done) => {
   done(val);
 };
 
-// Query Parameter Management
 const addQueryParam = () => {
   requestConfig.value.queryParams.push({ key: '', value: '' });
 };
@@ -849,54 +1000,14 @@ const removeQueryParam = (idx) => {
   requestConfig.value.queryParams.splice(idx, 1);
 };
 
-// Form Data Management
-const addFormDataField = () => {
-  formDataFields.value.push({
-    key: '', value: '', isFile: false, file: null,
-  });
-};
-
-const onFormDataFileModeChange = (field) => {
-  if (field.isFile) {
-    field.value = '';
-  } else {
-    field.file = null;
-  }
-};
-
-const removeFormDataField = (idx) => {
-  formDataFields.value.splice(idx, 1);
-};
-
-// URL Encoded Management
-const addUrlEncodedField = () => {
-  urlEncodedFields.value.push({ key: '', value: '' });
-};
-
-const removeUrlEncodedField = (idx) => {
-  urlEncodedFields.value.splice(idx, 1);
-};
-
-// JSON Formatting
-const formatJSON = () => {
-  try {
-    const parsed = JSON.parse(requestConfig.value.body.content);
-    requestConfig.value.body.content = JSON.stringify(parsed, null, 2);
-    $q.notify({ type: 'positive', message: 'JSON formatted successfully' });
-  } catch (error) {
-    $q.notify({ type: 'negative', message: 'Invalid JSON format' });
-  }
-};
-
-// Copy Functions
-const copyText = async (text, successMessage) => {
+async function copyText(text, successMessage) {
   try {
     await copyToClipboard(text);
     $q.notify({ type: 'positive', message: successMessage });
   } catch {
     $q.notify({ type: 'negative', message: 'Failed to copy to clipboard' });
   }
-};
+}
 
 const copyUrl = () => {
   copyText(requestConfig.value.url, 'URL copied to clipboard');
@@ -910,37 +1021,56 @@ const copyResponseBody = () => {
   copyText(displayResponseText.value, 'Response body copied to clipboard');
 };
 
-// Clear Request
 const clearRequest = () => {
-  requestConfig.value = {
-    method: 'POST',
-    url: '',
-    auth: {
-      type: 'none',
-      bearerToken: '',
-      username: '',
-      password: '',
-      apiKey: {
-        key: '',
-        value: '',
-        location: 'header',
-      },
-      oauthToken: '',
-    },
-    headers: [],
-    queryParams: [],
-    body: {
-      type: 'json',
-      content: '',
-    },
-  };
-  formDataFields.value = [];
-  urlEncodedFields.value = [];
+  requestConfig.value = createDefaultRequestConfig();
+  skipUpstreamPreviewRefresh = true;
+  upstreamPreviewMaxRows.value = 5;
+  skipUpstreamPreviewRefresh = false;
+  upstreamBodyFormat.value = UPSTREAM_BODY_FORMAT_OBJECT;
   revokeResponseImageUrl();
   response.value = null;
 };
 
-// Build Request Config for Axios
+/** Upstream plotly figures are capped at last apply.
+ * Re-apply source with preview_max_rows to expand 5→10. */
+async function refreshUpstreamTablePreview() {
+  const source = sourceNodeItem.value;
+  if (!source?.id || !source.response_data) return;
+  if (!hasTablePreviewData(source.response_data) && !source.response_data?.parquet_file_id) {
+    return;
+  }
+
+  const preferred = normalizePreviewRows(upstreamPreviewMaxRows.value);
+  const figureRows = extractPlotlyTableAsRecords(source.response_data)?.length ?? 0;
+  const totalRows = Number(source.response_data?.stats?.rows);
+  const hasMoreInDataset = !Number.isFinite(totalRows) || totalRows > figureRows;
+
+  // Client can slice down; only hit the server when we need more rows than the figure has.
+  if (preferred <= figureRows || !hasMoreInDataset) {
+    return;
+  }
+
+  upstreamPreviewRefreshing.value = true;
+  try {
+    const prevForm = (source.formData && typeof source.formData === 'object')
+      ? cloneDeep(source.formData)
+      : {};
+    source.formData = {
+      ...prevForm,
+      node_item_id: source.id,
+      preview_max_rows: preferred,
+    };
+    await editorStore.editNodeItemFormData(source);
+  } catch (err) {
+    $q.notify({
+      type: 'negative',
+      message: extractErrorMessage(err) || 'Failed to refresh table preview',
+    });
+  } finally {
+    upstreamPreviewRefreshing.value = false;
+  }
+}
+
 const buildAxiosConfig = () => {
   const config = {
     method: requestConfig.value.method.toLowerCase(),
@@ -956,28 +1086,21 @@ const buildAxiosConfig = () => {
   });
 
   // Add Authentication
-  if (requestConfig.value.auth.type === 'bearer' && requestConfig.value.auth.bearerToken) {
-    config.headers.Authorization = `Bearer ${requestConfig.value.auth.bearerToken}`;
-  } else if (requestConfig.value.auth.type === 'basic') {
-    if (requestConfig.value.auth.username && requestConfig.value.auth.password) {
-      const credentials = btoa(
-        `${requestConfig.value.auth.username}:${requestConfig.value.auth.password}`,
-      );
-      config.headers.Authorization = `Basic ${credentials}`;
-    }
-  } else if (requestConfig.value.auth.type === 'apikey') {
+  if (requestConfig.value.auth.type === 'apikey') {
     const { key, value, location } = requestConfig.value.auth.apiKey || {};
     if (key && value) {
       if (location === 'header') {
         config.headers[key] = value;
       } else {
-        // Will be added to query params
         if (!config.params) config.params = {};
         config.params[key] = value;
       }
     }
-  } else if (requestConfig.value.auth.type === 'oauth' && requestConfig.value.auth.oauthToken) {
-    config.headers.Authorization = `Bearer ${requestConfig.value.auth.oauthToken}`;
+  } else {
+    const authHeader = resolveAuthorizationHeader(requestConfig.value.auth);
+    if (authHeader) {
+      config.headers.Authorization = authHeader;
+    }
   }
 
   // Add Query Parameters
@@ -990,99 +1113,102 @@ const buildAxiosConfig = () => {
     });
   }
 
-  // Add Body (DELETE only when content is provided)
-  if (shouldAttachBody()) {
-    if (requestConfig.value.body.type === 'json') {
-      setHeaderIfAbsent(config.headers, 'Content-Type', 'application/json');
-      const content = requestConfig.value.body.content || '';
-      if (content.trim()) {
-        try {
-          config.data = JSON.parse(content);
-        } catch {
-          config.data = content;
-        }
-      } else if (requestConfig.value.method !== 'DELETE') {
-        config.data = {};
-      }
-    } else if (requestConfig.value.body.type === 'form-data') {
-      const formData = new FormData();
-      formDataFields.value.forEach((field) => {
-        if (!field.key) return;
-        if (field.isFile && field.file) {
-          formData.append(field.key, field.file);
-        } else if (!field.isFile && field.value != null && field.value !== '') {
-          formData.append(field.key, field.value);
-        }
-      });
-      config.data = formData;
-      // Let the browser set multipart boundary
-      Object.keys(config.headers).forEach((key) => {
-        if (headerKeyLower(key) === 'content-type') {
-          delete config.headers[key];
-        }
-      });
-    } else if (requestConfig.value.body.type === 'urlencoded') {
-      setHeaderIfAbsent(config.headers, 'Content-Type', 'application/x-www-form-urlencoded');
-      const params = new URLSearchParams();
-      urlEncodedFields.value.forEach((field) => {
-        if (field.key && field.value) {
-          params.append(field.key, field.value);
-        }
-      });
-      config.data = params.toString();
-    } else if (requestConfig.value.body.type === 'raw') {
-      setHeaderIfAbsent(config.headers, 'Content-Type', 'text/plain');
-      config.data = requestConfig.value.body.content;
+  // Request body: upstream table as JSON array
+  if (canHaveBody.value) {
+    if (!upstreamRecords.value?.length) {
+      throw new Error('Run the upstream node first to load table data for the JSON body.');
     }
+    setHeaderIfAbsent(config.headers, 'Content-Type', 'application/json');
+    config.data = formatUpstreamJsonBody(upstreamRecords.value, upstreamBodyFormat.value);
   }
 
   return config;
 };
 
-const buildApiNodeFormDataPayload = () => {
+const buildFormPayload = (includeResponse = true, options = {}) => {
+  const {
+    executeRequest = false,
+    executeAuthRequest = false,
+    persistConfigOnly = false,
+  } = options;
   const payload = {
     ...cloneDeep(requestConfig.value),
-    formDataFields: formDataFields.value.map(({ key, value, isFile }) => ({
-      key,
-      value,
-      isFile: !!isFile,
-    })),
-    urlEncodedFields: cloneDeep(urlEncodedFields.value),
+    node_item_id: props.nodeItemId,
+    preview_max_rows: normalizePreviewRows(upstreamPreviewMaxRows.value),
+    upstream_body_format: upstreamBodyFormat.value,
   };
-  if (response.value) {
-    payload.response = response.value;
-  } else if (nodeItem.value?.formData?.response) {
-    payload.response = nodeItem.value.formData.response;
+  if (sourceNodeItem.value?.response_data) {
+    payload.input_data = cloneDeep(sourceNodeItem.value.response_data);
+  }
+  if (executeRequest) {
+    payload.execute_request = true;
+  }
+  if (executeAuthRequest) {
+    payload.execute_auth_request = true;
+  }
+  if (persistConfigOnly) {
+    payload.persist_config_only = true;
+  }
+  if (includeResponse) {
+    if (response.value) {
+      payload.response = response.value;
+    } else if (nodeItem.value?.formData?.response) {
+      payload.response = nodeItem.value.formData.response;
+    }
   }
   return payload;
 };
 
-const syncToWorkflow = async (options = {}) => {
+const persistConfig = async (options = {}) => {
   const {
-    successMessage = 'Synced to workflow successfully',
+    successMessage = 'Configuration saved',
     quiet = false,
+    includeResponse = false,
+    ...payloadOptions
   } = options;
   if (!nodeItem.value) {
-    $q.notify({
-      type: 'warning',
-      message: quiet
-        ? 'Request finished but no node was found to sync'
-        : 'No node item to sync',
-    });
+    if (!quiet) {
+      $q.notify({ type: 'warning', message: 'No node item to save' });
+    }
     return false;
   }
   try {
-    nodeItem.value.formData = buildApiNodeFormDataPayload();
+    nodeItem.value.formData = buildFormPayload(includeResponse, {
+      persistConfigOnly: true,
+      ...payloadOptions,
+    });
     await editorStore.editNodeItemFormData(nodeItem.value);
     if (!quiet) {
       $q.notify({ type: 'positive', message: successMessage });
     }
     return true;
-  } catch {
-    if (quiet) {
-      $q.notify({ type: 'warning', message: 'Request succeeded but could not sync to workflow' });
-    } else {
-      $q.notify({ type: 'negative', message: 'Failed to sync to workflow' });
+  } catch (err) {
+    const detail = extractErrorMessage(err);
+    if (!quiet) {
+      $q.notify({
+        type: 'negative',
+        message: detail ? `Failed to save configuration: ${detail}` : 'Failed to save configuration',
+      });
+    }
+    return false;
+  }
+};
+
+const persistResponse = async (options = {}) => {
+  const { quiet = false } = options;
+  if (!nodeItem.value) {
+    return false;
+  }
+  try {
+    nodeItem.value.formData = buildFormPayload(true);
+    await editorStore.editNodeItemFormData(nodeItem.value);
+    return true;
+  } catch (err) {
+    if (!quiet) {
+      $q.notify({
+        type: 'negative',
+        message: extractErrorMessage(err) || 'Failed to save response to workflow',
+      });
     }
     return false;
   }
@@ -1100,7 +1226,136 @@ const applyResponsePreview = (data, headers) => {
   }
 };
 
-// Send Request
+function applyHttpResponseSnapshot(snapshot) {
+  if (!snapshot) return;
+  response.value = {
+    status: snapshot.status,
+    statusText: snapshot.statusText || '',
+    headers: snapshot.headers || {},
+    data: snapshot.data,
+    time: snapshot.time,
+  };
+  applyResponsePreview(snapshot.data, snapshot.headers || {});
+}
+
+function responseFromNodeResponseData(rd) {
+  if (!rd || typeof rd !== 'object') return null;
+  return {
+    status: rd.status,
+    statusText: rd.statusText || '',
+    headers: rd.headers || {},
+    data: rd.response_body ?? rd.message ?? null,
+    time: rd.time,
+  };
+}
+
+async function obtainAuthCredentialsViaServer() {
+  if (!nodeItem.value) {
+    throw new Error('No node item to authenticate');
+  }
+  nodeItem.value.formData = buildFormPayload(false, {
+    executeAuthRequest: true,
+    persistConfigOnly: true,
+  });
+  await editorStore.editNodeItemFormData(nodeItem.value);
+  const rd = nodeItem.value.response_data || {};
+  if (!applyAuthResultToConfig(requestConfig.value.auth, rd)) {
+    throw new Error('Authentication failed');
+  }
+  await persistConfig({ quiet: true });
+}
+
+async function obtainAuthCredentialsViaBrowser() {
+  const { auth } = requestConfig.value;
+  const url = authObtainUrl(auth);
+  const body = buildAuthObtainRequestBody(auth);
+  const axiosResponse = await axios.post(url, body, {
+    timeout: REQUEST_TIMEOUT_MS,
+    validateStatus: () => true,
+    headers: { 'Content-Type': 'application/json' },
+  });
+  if (axiosResponse.status >= 400) {
+    const detail = typeof axiosResponse.data === 'object'
+      ? JSON.stringify(axiosResponse.data)
+      : String(axiosResponse.data || axiosResponse.statusText);
+    throw new Error(`Auth request failed (${axiosResponse.status}): ${detail}`);
+  }
+  if (auth.type === 'basic') {
+    applyAuthResultToConfig(auth, {
+      auth_verified: true,
+      auth_tokens: {
+        access: extractAccessTokenFromResponse(axiosResponse.data),
+        refresh: axiosResponse.data?.refresh || axiosResponse.data?.refresh_token,
+      },
+    });
+  } else {
+    const access = extractAccessTokenFromResponse(axiosResponse.data);
+    if (!access) {
+      throw new Error('No access token in auth response');
+    }
+    applyAuthTokensToConfig(auth, {
+      access,
+      refresh: axiosResponse.data?.refresh || axiosResponse.data?.refresh_token,
+    });
+  }
+  await persistConfig({ quiet: true });
+}
+
+const obtainAuthCredentials = async () => {
+  if (obtainingAuth.value) return;
+  const urlCheck = validateUrl(authObtainUrl(requestConfig.value.auth));
+  if (urlCheck !== true) {
+    $q.notify({ type: 'warning', message: urlCheck });
+    return;
+  }
+  if (!canObtainAuth.value) {
+    $q.notify({
+      type: 'warning',
+      message: 'Fill in the auth URL and required credentials first.',
+    });
+    return;
+  }
+
+  const successMessage = requestConfig.value.auth.type === 'basic'
+    ? 'Authenticated successfully'
+    : 'Access token obtained and saved';
+
+  obtainingAuth.value = true;
+  try {
+    try {
+      await obtainAuthCredentialsViaBrowser();
+    } catch (browserError) {
+      const isNetwork = axios.isAxiosError(browserError) && !browserError.response;
+      if (!isNetwork) {
+        throw browserError;
+      }
+      await obtainAuthCredentialsViaServer();
+    }
+    $q.notify({ type: 'positive', message: successMessage });
+  } catch (error) {
+    $q.notify({
+      type: 'negative',
+      message: extractErrorMessage(error) || error.message || 'Authentication failed',
+    });
+  } finally {
+    obtainingAuth.value = false;
+  }
+};
+
+async function sendRequestViaServer() {
+  if (!nodeItem.value) {
+    throw new Error('No node item to apply request');
+  }
+  nodeItem.value.formData = buildFormPayload(false, { executeRequest: true });
+  await editorStore.editNodeItemFormData(nodeItem.value);
+  const rd = nodeItem.value.response_data || {};
+  applyHttpResponseSnapshot(responseFromNodeResponseData(rd));
+  if (rd.pipeline_status === 'error' || rd.status === 0) {
+    throw new Error(rd.message || rd.statusText || 'Request failed');
+  }
+  await persistResponse({ quiet: true });
+}
+
 const sendRequest = async () => {
   if (sending.value) return;
 
@@ -1121,19 +1376,47 @@ const sendRequest = async () => {
   revokeResponseImageUrl();
   response.value = null;
 
-  if (requestConfig.value.method === 'HEAD') {
-    responseView.value = 'headers';
+  if (!hasUpstreamData.value || !upstreamRecords.value?.length) {
+    $q.notify({
+      type: 'warning',
+      message: 'Connect and run the upstream node first — its table becomes the JSON request body.',
+    });
+    sending.value = false;
+    return;
   }
 
   const startTime = Date.now();
 
   try {
-    const axiosConfig = {
-      ...buildAxiosConfig(),
-      signal: abortController.signal,
-      timeout: REQUEST_TIMEOUT_MS,
-      validateStatus: () => true,
-    };
+    if (shouldUseServerSideSend.value) {
+      await sendRequestViaServer();
+      if (requestId !== activeRequestId) return;
+      const status = response.value?.status;
+      const isSuccess = status >= 200 && status < 300;
+      $q.notify({
+        type: isSuccess ? 'positive' : 'negative',
+        message: isSuccess
+          ? `Request successful (${status})`
+          : `Request failed (${status})`,
+      });
+      return;
+    }
+
+    let axiosConfig;
+    try {
+      axiosConfig = {
+        ...buildAxiosConfig(),
+        signal: abortController.signal,
+        timeout: REQUEST_TIMEOUT_MS,
+        validateStatus: () => true,
+      };
+    } catch (configError) {
+      $q.notify({
+        type: 'warning',
+        message: configError?.message || 'Invalid request configuration',
+      });
+      return;
+    }
     const axiosResponse = await axios(axiosConfig);
 
     if (requestId !== activeRequestId) return;
@@ -1158,57 +1441,38 @@ const sendRequest = async () => {
         : `Request failed (${axiosResponse.status})`,
     });
 
-    await syncToWorkflow({ quiet: true });
+    await persistResponse({ quiet: true });
   } catch (error) {
     if (requestId !== activeRequestId) return;
     if (axios.isCancel(error) || error.code === 'ERR_CANCELED') return;
 
-    const responseTime = Date.now() - startTime;
-
-    if (error.response) {
-      response.value = {
-        status: error.response.status,
-        statusText: error.response.statusText,
-        headers: error.response.headers,
-        data: error.response.data,
-        time: responseTime,
-      };
-      applyResponsePreview(error.response.data, error.response.headers);
+    if (response.value) {
+      const detail = extractErrorMessage(error);
       $q.notify({
         type: 'negative',
-        message: `Request failed (${error.response.status})`,
+        message: detail || error.message || 'Request failed',
       });
-    } else {
-      const message = error.code === 'ECONNABORTED'
-        ? `Request timed out after ${REQUEST_TIMEOUT_MS / 1000}s`
-        : (error.message || 'Network error occurred');
-      response.value = {
-        status: 0,
-        statusText: error.code === 'ECONNABORTED' ? 'Timeout' : 'Network Error',
-        headers: {},
-        data: message,
-        time: responseTime,
-      };
-      $q.notify({
-        type: 'negative',
-        message,
-      });
+      return;
     }
+
+    const responseTime = Date.now() - startTime;
+    const message = error.code === 'ECONNABORTED'
+      ? `Request timed out after ${REQUEST_TIMEOUT_MS / 1000}s`
+      : (error.message || 'Network error occurred');
+
+    response.value = {
+      status: 0,
+      statusText: error.code === 'ECONNABORTED' ? 'Timeout' : 'Network Error',
+      headers: {},
+      data: message,
+      time: responseTime,
+    };
+    $q.notify({ type: 'negative', message });
   } finally {
     if (requestId === activeRequestId) {
       sending.value = false;
     }
   }
-};
-
-// Save Response to Backend
-const saveResponse = async () => {
-  if (!response.value?.data) {
-    $q.notify({ type: 'warning', message: 'No response data to save' });
-    return;
-  }
-
-  await syncToWorkflow({ successMessage: 'Response saved successfully' });
 };
 
 const normalizeRestMethod = (method) => {
@@ -1218,77 +1482,57 @@ const normalizeRestMethod = (method) => {
   return method;
 };
 
-const contentTypeForBodyType = (bodyType) => {
-  if (bodyType === 'json') return 'application/json';
-  if (bodyType === 'urlencoded') return 'application/x-www-form-urlencoded';
-  if (bodyType === 'raw') return 'text/plain';
-  return null;
-};
-
-// Load Configuration from formData
 const loadConfiguration = () => {
-  if (nodeItem.value?.formData) {
-    const saved = nodeItem.value.formData;
-    if (saved.method) requestConfig.value.method = normalizeRestMethod(saved.method);
-    if (saved.url) requestConfig.value.url = saved.url;
-    if (saved.auth) {
-      requestConfig.value.auth = {
-        ...requestConfig.value.auth,
-        ...cloneDeep(saved.auth),
-        apiKey: {
-          ...requestConfig.value.auth.apiKey,
-          ...(cloneDeep(saved.auth?.apiKey) || {}),
-        },
-      };
-    }
-    if (saved.headers) requestConfig.value.headers = cloneDeep(saved.headers);
-    if (saved.queryParams) requestConfig.value.queryParams = cloneDeep(saved.queryParams);
-    if (saved.body) {
-      requestConfig.value.body = {
-        ...requestConfig.value.body,
-        ...cloneDeep(saved.body),
-      };
-    }
-    if (saved.formDataFields) {
-      formDataFields.value = cloneDeep(saved.formDataFields).map((field) => ({
-        key: field.key || '',
-        value: field.value || '',
-        isFile: !!field.isFile,
-        file: null,
-      }));
-    }
-    if (saved.urlEncodedFields) urlEncodedFields.value = cloneDeep(saved.urlEncodedFields);
-    if (saved.response) response.value = cloneDeep(saved.response);
+  const saved = nodeItem.value?.formData;
+  if (!saved) return;
+
+  if (saved.method) requestConfig.value.method = normalizeRestMethod(saved.method);
+  if (saved.url) requestConfig.value.url = saved.url;
+  if (saved.auth) {
+    requestConfig.value.auth = {
+      ...defaultAuth(),
+      ...cloneDeep(saved.auth),
+      apiKey: {
+        ...defaultAuth().apiKey,
+        ...(cloneDeep(saved.auth?.apiKey) || {}),
+      },
+    };
   }
+  if (saved.headers) requestConfig.value.headers = cloneDeep(saved.headers);
+  if (saved.queryParams) requestConfig.value.queryParams = cloneDeep(saved.queryParams);
+  if (saved.response) {
+    response.value = cloneDeep(saved.response);
+  } else if (nodeItem.value?.response_data?.auth_verified) {
+    requestConfig.value.auth.authVerified = true;
+    applyAuthResultToConfig(
+      requestConfig.value.auth,
+      nodeItem.value.response_data,
+    );
+  }
+  const previewRows = readPreviewMaxRowsFromFormData(saved);
+  if (previewRows != null) {
+    skipUpstreamPreviewRefresh = true;
+    upstreamPreviewMaxRows.value = previewRows;
+    skipUpstreamPreviewRefresh = false;
+  }
+  if (saved.upstream_body_format != null || saved.upstreamBodyFormat != null) {
+    upstreamBodyFormat.value = normalizeUpstreamBodyFormat(
+      saved.upstream_body_format ?? saved.upstreamBodyFormat,
+    );
+  }
+
   requestConfig.value.method = normalizeRestMethod(requestConfig.value.method);
-  if (requestConfig.value.method === 'HEAD') {
-    responseView.value = 'headers';
+  if (requestConfig.value.auth.type === 'basic') {
+    hydrateBasicAuthFromStorage(requestConfig.value.auth);
   }
 };
 
-// Only sync Content-Type when header is absent or was auto-generated
-watch(() => requestConfig.value.body.type, (newType) => {
-  if (!canHaveBody.value || newType === 'form-data') return;
-
-  const desired = contentTypeForBodyType(newType);
-  if (!desired) return;
-
-  const contentTypeHeader = requestConfig.value.headers.find(
-    (h) => headerKeyLower(h.key) === 'content-type',
-  );
-
-  if (contentTypeHeader) {
-    if (contentTypeHeader.autoGenerated) {
-      contentTypeHeader.value = desired;
-    }
-    return;
+watch(upstreamPreviewMaxRows, async () => {
+  if (skipUpstreamPreviewRefresh) return;
+  await refreshUpstreamTablePreview();
+  if (nodeItem.value) {
+    await persistConfig({ quiet: true });
   }
-
-  requestConfig.value.headers.push({
-    key: 'Content-Type',
-    value: desired,
-    autoGenerated: true,
-  });
 });
 
 watch(showResponseBody, (visible) => {
@@ -1297,9 +1541,11 @@ watch(showResponseBody, (visible) => {
   }
 });
 
-// Initialize
-onMounted(() => {
+onMounted(async () => {
   loadConfiguration();
+  if (hasUpstreamTable.value) {
+    await refreshUpstreamTablePreview();
+  }
 });
 
 onUnmounted(() => {
@@ -1308,17 +1554,118 @@ onUnmounted(() => {
   }
   revokeResponseImageUrl();
 });
+
+const { clearConfiguration } = useNodePanelClear({
+  nodeItem,
+  $q,
+  resetLocalState: clearRequest,
+  buildFormPayload: () => buildFormPayload(false, { persistConfigOnly: true }),
+  isBusy: computed(() => sending.value || obtainingAuth.value),
+});
+
+defineExpose({ clearConfiguration });
 </script>
 
 <style scoped lang="scss">
 @import '../../../css/node-panel-shared.scss';
 
-.request-section {
-  margin-bottom: 16px;
+.rest-api-url-row {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
 }
 
-.response-section {
-  margin-top: 16px;
+.rest-api-url-row__method {
+  flex: 0 0 auto;
+  margin: 0;
+}
+
+.rest-api-method-chip {
+  position: relative;
+  min-width: 92px;
+  min-height: 34px;
+  height: 34px;
+  padding: 0 22px 0 8px;
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+.rest-api-method-chip :deep(.q-chip__content) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 0;
+}
+
+.rest-api-method-chip__label {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  line-height: 1;
+  text-align: center;
+}
+
+.rest-api-method-chip__caret {
+  position: absolute;
+  right: 2px;
+  top: 50%;
+  transform: translateY(-50%);
+  opacity: 0.95;
+  pointer-events: none;
+}
+
+.rest-api-method-menu {
+  min-width: 120px;
+}
+
+.rest-api-method-menu__item {
+  min-height: 36px;
+  padding: 4px 8px;
+  justify-content: center;
+}
+
+.rest-api-method-menu__chip {
+  margin: 0;
+  min-width: 72px;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.rest-api-method-menu__item--active {
+  background: rgba(59, 130, 246, 0.12);
+}
+
+.rest-api-url-row__input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.upstream-preview__meta {
+  color: rgba(203, 213, 225, 0.72);
+}
+
+.upstream-preview__empty {
+  min-height: min(160px, 24vh);
+}
+
+.rest-api-upstream-json-preview {
+  margin: 0;
+  padding: 12px;
+  max-height: min(280px, 36vh);
+  overflow: auto;
+  border-radius: var(--enp-radius-sm, 10px);
+  border: 1px solid var(--enp-border-soft, rgba(148, 163, 184, 0.16));
+  background: rgba(2, 6, 23, 0.35);
+  color: #cbd5e1;
+  font-family: 'Consolas', 'Courier New', monospace;
+  font-size: 12px;
+  white-space: pre-wrap;
+  word-wrap: break-word;
 }
 
 .response-image-preview {

@@ -4,35 +4,76 @@ import {
   EVENT_DRAG_STOP,
   EVENT_CONNECTION,
   EVENT_CONNECTION_DETACHED,
+  INTERCEPT_BEFORE_DROP,
   newInstance,
 } from '@jsplumb/browser-ui';
 import { useEditorStore } from 'src/stores/editor-store';
+import { useAuthStore } from 'src/stores/auth-store';
+import { usePricingStore } from 'src/stores/pricing-store';
 import { api } from 'src/boot/axios';
+import { DEFAULT_SOURCE_MAX_CONNECTIONS } from 'src/utils/editorNodeUtils';
+import { evaluateConnection, maxIncomingConnections } from 'src/utils/nodeConnectionEngine';
 
 /**
  * jsPlumb canvas: endpoints, connections, drag-drop node creation, position sync.
  */
+/** Node catalog entries that are workflow-toolbar actions, not draggable canvas nodes. */
+const HIDDEN_CANVAS_NODE_IDS = new Set([
+  'save_code',
+  'scheduler',
+  'save_pipeline',
+  'load_pipeline',
+]);
+
+function isHiddenCanvasNodeItem(nodeItem) {
+  const originalId = String(nodeItem?.original_id || '').toLowerCase();
+  const htmlId = String(nodeItem?.html_id || '').toLowerCase();
+  return HIDDEN_CANVAS_NODE_IDS.has(originalId) || HIDDEN_CANVAS_NODE_IDS.has(htmlId);
+}
+
 export function useJsPlumbCanvas({ workflowId, getWorkflow }) {
   const $q = useQuasar();
   const editorStore = useEditorStore();
+  const authStore = useAuthStore();
 
   const jsPlumbInstance = ref(null);
   const isCanvasDragOver = ref(false);
   const dragDepth = ref(0);
 
-  function addEndpointsToNode(nodeElement, type) {
+  function addEndpointsToNode(nodeElement, nodeItem) {
     const js = jsPlumbInstance.value;
     if (!js || !nodeElement) return;
+
+    const type = nodeItem?.type;
+    const maxTarget = maxIncomingConnections(nodeItem);
+    const maxSource = DEFAULT_SOURCE_MAX_CONNECTIONS;
+
     switch (type) {
       case 'sourceAnchor':
-        js.addEndpoint(nodeElement, { anchors: 'Right', source: true });
+        js.addEndpoint(nodeElement, {
+          anchors: 'Right',
+          source: true,
+          maxConnections: maxSource,
+        });
         break;
       case 'targetAnchor':
-        js.addEndpoint(nodeElement, { anchor: 'Left', target: true });
+        js.addEndpoint(nodeElement, {
+          anchor: 'Left',
+          target: true,
+          maxConnections: maxTarget,
+        });
         break;
       case 'sourceTargetAnchor':
-        js.addEndpoint(nodeElement, { anchors: 'Right', source: true });
-        js.addEndpoint(nodeElement, { anchor: 'Left', target: true });
+        js.addEndpoint(nodeElement, {
+          anchors: 'Right',
+          source: true,
+          maxConnections: maxSource,
+        });
+        js.addEndpoint(nodeElement, {
+          anchor: 'Left',
+          target: true,
+          maxConnections: maxTarget,
+        });
         break;
       default:
         $q.notify({
@@ -43,6 +84,41 @@ export function useJsPlumbCanvas({ workflowId, getWorkflow }) {
     }
   }
 
+  function getNodeItemByHtmlId(htmlId) {
+    return (getWorkflow()?.node_items || []).find((n) => n.html_id === htmlId);
+  }
+
+  function getExistingSourceNodeItems(targetHtmlId) {
+    return (getWorkflow()?.connections || [])
+      .filter((c) => c.targetId === targetHtmlId)
+      .map((c) => getNodeItemByHtmlId(c.sourceId))
+      .filter(Boolean);
+  }
+
+  /**
+   * Runs the nodeConnectionRules.json engine (port cardinality, data-type compatibility,
+   * and category deny rules — e.g. Merge/Fuzzy Join/Predict's two input slots, Evaluation
+   * unable to feed a chart node directly). Notifies the user and returns true when the
+   * connection must be rejected.
+   */
+  function rejectInvalidConnection(sourceHtmlId, targetHtmlId) {
+    const sourceItem = getNodeItemByHtmlId(sourceHtmlId);
+    const targetItem = getNodeItemByHtmlId(targetHtmlId);
+    if (!sourceItem || !targetItem) return false;
+
+    const existingSources = getExistingSourceNodeItems(targetHtmlId);
+    const result = evaluateConnection(sourceItem, targetItem, existingSources);
+    if (!result.allowed) {
+      $q.notify({
+        type: 'warning',
+        message: result.reason || 'This connection is not allowed.',
+        position: 'top',
+      });
+      return true;
+    }
+    return false;
+  }
+
   async function applyAssistantGraph(nodeItems = [], connections = []) {
     if (!nodeItems.length || !jsPlumbInstance.value) return false;
 
@@ -50,7 +126,9 @@ export function useJsPlumbCanvas({ workflowId, getWorkflow }) {
       (getWorkflow()?.node_items || []).map((item) => item.id),
     );
 
-    const newItems = nodeItems.filter((item) => !existingIds.has(item.id));
+    const newItems = nodeItems.filter(
+      (item) => !existingIds.has(item.id) && !isHiddenCanvasNodeItem(item),
+    );
     if (!newItems.length) return false;
 
     jsPlumbInstance.value.setSuspendDrawing(true);
@@ -63,7 +141,7 @@ export function useJsPlumbCanvas({ workflowId, getWorkflow }) {
 
     newItems.forEach((item) => {
       const nodeEl = document.getElementById(item.html_id);
-      addEndpointsToNode(nodeEl, item.type);
+      addEndpointsToNode(nodeEl, item);
     });
 
     const existingConnKeys = new Set(
@@ -75,6 +153,7 @@ export function useJsPlumbCanvas({ workflowId, getWorkflow }) {
     (connections || []).forEach((conn) => {
       const key = `${conn.sourceId}->${conn.targetId}`;
       if (existingConnKeys.has(key)) return;
+      if (rejectInvalidConnection(conn.sourceId, conn.targetId)) return;
 
       editorStore.addConnection(conn);
       existingConnKeys.add(key);
@@ -99,7 +178,7 @@ export function useJsPlumbCanvas({ workflowId, getWorkflow }) {
       container,
       endpoint: 'Dot',
       connector: 'Bezier',
-      maxConnections: 3,
+      maxConnections: DEFAULT_SOURCE_MAX_CONNECTIONS,
       dragOptions: {
         containment: 'parentEnclosed',
       },
@@ -113,8 +192,9 @@ export function useJsPlumbCanvas({ workflowId, getWorkflow }) {
     jsPlumbInstance.value.setSuspendDrawing(true);
 
     workflow.node_items.forEach((nodeItem) => {
+      if (isHiddenCanvasNodeItem(nodeItem)) return;
       const node = document.getElementById(nodeItem.html_id);
-      addEndpointsToNode(node, nodeItem.type);
+      addEndpointsToNode(node, nodeItem);
     });
 
     workflow.connections.forEach((conn) => {
@@ -138,7 +218,7 @@ export function useJsPlumbCanvas({ workflowId, getWorkflow }) {
 
         const posNodeItem = getWorkflow()?.node_items?.find((item) => item.html_id === id);
         if (posNodeItem) {
-          api.patch(`thedataeditor/node_item/${posNodeItem.id}/`, {
+          api.patch(`node_editor/node_item/${posNodeItem.id}/`, {
             style_object: {
               top: `${top}px`,
               left: `${left}px`,
@@ -158,8 +238,22 @@ export function useJsPlumbCanvas({ workflowId, getWorkflow }) {
       });
     });
 
+    // Gate interactive drag-to-connect before jsPlumb ever draws the wire (see
+    // https://community.jsplumbtoolkit.com/docs/6.x/ — Endpoint/Connection `beforeDrop` interceptor).
+    // Programmatic connect() calls (applyAssistantGraph) don't go through this, so they use
+    // rejectInvalidConnection directly instead.
+    jsPlumbInstance.value.bind(INTERCEPT_BEFORE_DROP, (params) => (
+      !rejectInvalidConnection(params.sourceId, params.targetId)
+    ));
+
     jsPlumbInstance.value.bind(EVENT_CONNECTION, (payload) => {
-      api.post('thedataeditor/connection/', {
+      if (rejectInvalidConnection(payload.sourceId, payload.targetId)) {
+        const conn = payload.connection?.connection ?? payload.connection;
+        conn?.disconnect?.();
+        return;
+      }
+
+      api.post('node_editor/connection/', {
         workflow: workflowId.value,
         sourceId: payload.sourceId,
         targetId: payload.targetId,
@@ -175,7 +269,7 @@ export function useJsPlumbCanvas({ workflowId, getWorkflow }) {
       );
 
       if (conn) {
-        api.delete(`thedataeditor/connection/${conn.id}/`)
+        api.delete(`node_editor/connection/${conn.id}/`)
           .then(() => {
             editorStore.deleteConnection(conn);
           });
@@ -211,6 +305,16 @@ export function useJsPlumbCanvas({ workflowId, getWorkflow }) {
     const originalId = event.dataTransfer.getData('text');
     const node = editorStore.nodes.find((nod) => nod.html_id === originalId);
     if (!node || !workflowId.value) return;
+    const pricing = usePricingStore();
+    const disabledIds = new Set(
+      (pricing.disabledNodeHtmlIds || []).map((id) => String(id).toLowerCase()),
+    );
+    const htmlId = String(node.html_id || '').toLowerCase();
+    const isDisabled = pricing.featureGates
+      ? disabledIds.has(htmlId)
+      : Boolean(node.disabled);
+    if (isDisabled) return;
+    if (HIDDEN_CANVAS_NODE_IDS.has(htmlId)) return;
 
     const newNodeItem = {
       node: node.id,
@@ -231,12 +335,12 @@ export function useJsPlumbCanvas({ workflowId, getWorkflow }) {
     };
 
     try {
-      const response = await api.post('thedataeditor/node_item/', newNodeItem);
+      const response = await api.post('node_editor/node_item/', newNodeItem);
       const nodeItem = response.data;
       editorStore.addNodeItem(nodeItem);
       await nextTick();
       const nod = document.getElementById(nodeItem.html_id);
-      addEndpointsToNode(nod, nodeItem.type);
+      addEndpointsToNode(nod, nodeItem);
     } catch (err) {
       $q.notify({
         type: 'negative',
@@ -270,6 +374,69 @@ export function useJsPlumbCanvas({ workflowId, getWorkflow }) {
     window.location.reload();
   }
 
+  async function executeClearWorkflowCanvas() {
+    const workflow = getWorkflow();
+    if (!workflow || !jsPlumbInstance.value) return false;
+
+    const items = [...(workflow.node_items || [])];
+    const connections = [...(workflow.connections || [])];
+    if (!items.length && !connections.length) return false;
+
+    jsPlumbInstance.value.setSuspendDrawing(true);
+    try {
+      await Promise.all(
+        connections.map((conn) => api.delete(`node_editor/connection/${conn.id}/`)),
+      );
+      await Promise.all(
+        items.map((item) => api.delete(`node_editor/node_item/${item.id}/`)),
+      );
+      window.location.reload();
+      return true;
+    } catch (err) {
+      jsPlumbInstance.value.setSuspendDrawing(false, true);
+      $q.notify({
+        type: 'negative',
+        message: 'Failed to clear canvas',
+        caption: err?.response?.data?.detail || err?.message || undefined,
+        position: 'top',
+      });
+      return false;
+    }
+  }
+
+  async function duplicateNodeOnCanvas(item) {
+    if (!jsPlumbInstance.value || !item?.id) return null;
+
+    const access = authStore.token?.access;
+    const headers = access ? { Authorization: `Bearer ${access}` } : {};
+
+    try {
+      const { data } = await api.post(
+        `node_editor/node_item/${item.id}/duplicate/`,
+        {},
+        { headers },
+      );
+      editorStore.addNodeItem(data);
+      await nextTick();
+      const nod = document.getElementById(data.html_id);
+      addEndpointsToNode(nod, data);
+      $q.notify({
+        type: 'positive',
+        message: 'Node duplicated.',
+        position: 'top',
+      });
+      return data;
+    } catch (err) {
+      $q.notify({
+        type: 'negative',
+        message: 'Could not duplicate node.',
+        caption: err?.response?.data?.detail || err?.message || undefined,
+        position: 'top',
+      });
+      return null;
+    }
+  }
+
   return {
     jsPlumbInstance,
     isCanvasDragOver,
@@ -281,5 +448,7 @@ export function useJsPlumbCanvas({ workflowId, getWorkflow }) {
     onDragLeave,
     onDrop,
     deleteNodeFromCanvas,
+    duplicateNodeOnCanvas,
+    executeClearWorkflowCanvas,
   };
 }

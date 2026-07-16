@@ -1,5 +1,5 @@
 <template>
-  <div class="editor-node-panel schema-editor-container">
+  <div class="editor-node-panel schema-editor-node-container">
     <div
       v-if="!hasUpstreamData"
       class="editor-node-empty text-center q-pa-xl"
@@ -11,34 +11,31 @@
       />
       <div class="text-body1">
         Connect this node to a table that already ran (Read CSV / Excel / JSON, Filter,
-        Filter, Cleaning, or similar) so column names and preview are available.
+        Cleaning, or similar) so column names and preview are available.
       </div>
     </div>
 
     <template v-else>
-      <q-banner
-        dense
-        rounded
-        class="schema-editor-banner q-mb-md"
-      >
-        <template #avatar>
-          <q-icon
-            name="schema"
-            color="primary"
-          />
-        </template>
-        <div class="text-body2">
-          Structural column transforms — rename, types, order, drop, duplicate, sort, rank,
-          and derived columns. Use <strong>Cleaning</strong> for fixing bad values; use this
-          node for schema-level changes.
-        </div>
-      </q-banner>
+      <div class="editor-node-intro q-mb-lg">
+        <q-icon
+          name="schema"
+          color="primary"
+          class="editor-node-intro__icon"
+        />
+        <p class="text-body2 editor-node-intro__text q-mb-none">
+          Enable only the schema steps you need. Changes are saved when you apply;
+          enabled steps run in order from top to bottom on the server.
+        </p>
+      </div>
 
       <div class="upstream-preview q-mb-md">
         <PlotlyTablePreview
           v-if="hasUpstreamTable"
-          title="Upstream data"
+          panel-key="schema-input"
+          title="Data overview"
           :response-data="sourceNodeItem?.response_data"
+          show-row-toggle
+          v-model:preview-max-rows="previewMaxRows"
         />
         <div
           v-else
@@ -50,7 +47,7 @@
             class="q-mb-sm"
           />
           <div class="text-body2">
-            Run the upstream node to load its table preview here.
+            Run the connected input node to show a table preview here.
           </div>
         </div>
         <div
@@ -61,650 +58,637 @@
         </div>
       </div>
 
-      <div class="schema-pipeline-intro text-body2 q-mb-md text-grey-5">
-        Enable only the steps you need. The server runs them in a fixed order:
-        rename → drop → duplicate → types → derived → reorder → sort → rank.
-      </div>
-
-      <div class="schema-pipeline-scroll">
-        <div class="column q-gutter-lg q-pb-xl">
-          <q-card
-            v-for="(entry, idx) in displayPipeline"
-            :key="entry.step"
-            flat
-            bordered
-            class="schema-step-card"
-          >
-            <q-card-section class="schema-step-card__section">
-              <div class="schema-step-card__header row items-start q-mb-md">
-                <div class="text-subtitle1 text-weight-medium schema-step-card__title col">
-                  {{ idx + 1 }}. {{ stepLabels[entry.step] }}
-                </div>
-                <div class="row items-center q-gutter-xs q-ml-sm flex-shrink-0">
-                  <q-toggle
-                    v-model="entry.enabled"
-                    color="primary"
-                    size="lg"
-                    :aria-label="`Include ${stepLabels[entry.step]} when the workflow runs`"
-                  />
-                </div>
-              </div>
-
-              <div
-                v-if="entry.enabled && (entry.step === 'sort' || entry.step === 'rank')"
-                class="row q-gutter-md q-mb-sm"
-              >
-                <q-checkbox
-                  v-model="entry.stable_sort"
-                  label="Stable sort / ranking (deterministic ties)"
-                  dark
-                  class="schema-check"
-                />
-                <q-checkbox
-                  v-model="entry.strict"
-                  label="Strict mode (fail on invalid values)"
-                  dark
-                  class="schema-check"
-                />
-              </div>
-              <q-checkbox
-                v-else-if="entry.enabled"
-                v-model="entry.strict"
-                label="Strict mode (fail on invalid values)"
-                dark
-                class="schema-check q-mb-sm"
-              />
-
-              <div class="schema-step-card__controls column q-gutter-md">
-                <!-- Rename -->
-                <template v-if="entry.step === 'rename'">
+      <div class="q-mb-md">
+        <q-card
+          flat
+          bordered
+          class="schema-overview-shell"
+        >
+          <q-list>
+            <q-expansion-item
+              v-for="entry in pipeline"
+              :key="entry.step"
+              v-model="stepExpanded[entry.step]"
+              dense
+              expand-separator
+            >
+              <template #header>
+                <q-item-section avatar>
+                  <q-icon :name="STEP_META[entry.step].icon" />
+                </q-item-section>
+                <q-item-section>
+                  <q-item-label>{{ STEP_META[entry.step].label }}</q-item-label>
+                  <q-item-label caption>
+                    {{ stepExpansionCaption(entry) }}
+                  </q-item-label>
+                </q-item-section>
+                <q-item-section side>
                   <div
-                    v-for="(row, ri) in entry.config.renames"
-                    :key="`rename-${ri}`"
-                    class="row q-col-gutter-md items-end"
+                    class="row items-center no-wrap q-gutter-xs"
+                    @click.stop
                   >
-                    <div class="col-12 col-sm-5">
-                      <q-select
-                        v-model="row.from"
-                        :options="columnOptions"
-                        label="Column"
-                        emit-value
-                        map-options
-                        outlined
-                        stack-label
-                        dark
-                        class="schema-field"
-                      />
-                    </div>
-                    <div class="col-12 col-sm-5">
-                      <q-input
-                        v-model="row.to"
-                        label="New name"
-                        outlined
-                        stack-label
-                        dark
-                        class="schema-field"
-                      />
-                    </div>
-                    <div class="col-auto q-pb-sm">
-                      <q-btn
-                        flat
-                        round
-                        icon="remove"
-                        color="grey-5"
-                        padding="sm"
-                        aria-label="Remove rename"
-                        @click="removeRename(entry, ri)"
-                      />
-                    </div>
-                  </div>
-                  <q-btn
-                    flat
-                    no-caps
-                    icon="add"
-                    label="Add rename"
-                    padding="sm md"
-                    @click="addRename(entry)"
-                  />
-                </template>
-
-                <!-- Reorder -->
-                <template v-else-if="entry.step === 'reorder'">
-                  <div class="text-body2 text-grey-5 q-mb-sm">
-                    Column order in the output table (top = leftmost).
-                  </div>
-                  <q-list
-                    bordered
-                    separator
-                    dense
-                    dark
-                    class="schema-reorder-list rounded-borders"
-                  >
-                    <q-item
-                      v-for="(col, ci) in entry.config.column_order"
-                      :key="`order-${col}-${ci}`"
+                    <q-toggle
+                      :model-value="entry.enabled === true"
+                      color="primary"
+                      dense
+                      :aria-label="`Include ${STEP_META[entry.step].label} when the workflow runs`"
+                      @update:model-value="entry.enabled = $event"
+                    />
+                    <q-icon
+                      name="help_outline"
+                      size="sm"
+                      class="text-grey-5"
+                      aria-hidden="true"
                     >
-                      <q-item-section avatar>
-                        <q-icon
-                          name="drag_indicator"
-                          class="text-grey-6"
-                        />
-                      </q-item-section>
-                      <q-item-section>{{ col }}</q-item-section>
-                      <q-item-section side>
-                        <div class="row no-wrap">
-                          <q-btn
-                            flat
+                      <q-tooltip
+                        anchor="center left"
+                        self="center right"
+                        class="bg-grey-9 text-body2"
+                        :offset="[8, 0]"
+                      >
+                        When on, this step is included when the workflow runs on the server.
+                      </q-tooltip>
+                    </q-icon>
+                  </div>
+                </q-item-section>
+              </template>
+
+              <q-card
+                flat
+                bordered
+                class="schema-step-card q-ma-sm"
+              >
+                <q-card-section class="schema-step-card__section">
+                  <div class="column q-gutter-md">
+                    <div
+                      v-if="entry.enabled && (entry.step === 'sort' || entry.step === 'rank')"
+                      class="row q-gutter-md"
+                    >
+                      <q-checkbox
+                        v-model="entry.stable_sort"
+                        label="Stable sort / ranking (deterministic ties)"
+                        dark
+                        class="schema-check"
+                      />
+                      <q-checkbox
+                        v-model="entry.strict"
+                        label="Strict mode (fail on invalid values)"
+                        dark
+                        class="schema-check"
+                      />
+                    </div>
+                    <q-checkbox
+                      v-else-if="entry.enabled && entry.step !== 'dtypes'"
+                      v-model="entry.strict"
+                      label="Strict mode (fail on invalid values)"
+                      dark
+                      class="schema-check"
+                    />
+
+                    <template v-if="entry.step === 'rename'">
+                      <div
+                        v-for="(row, ri) in entry.config.renames"
+                        :key="`rename-${ri}`"
+                        class="row q-col-gutter-sm items-end"
+                      >
+                        <div class="col-12 col-sm-5">
+                          <q-select
+                            v-model="row.from"
+                            :options="columnOptions"
+                            label="Column"
+                            emit-value
+                            map-options
                             dense
-                            round
-                            icon="arrow_upward"
-                            size="sm"
-                            :disable="ci === 0"
-                            aria-label="Move up"
-                            @click="moveColumn(entry, ci, -1)"
-                          />
-                          <q-btn
-                            flat
-                            dense
-                            round
-                            icon="arrow_downward"
-                            size="sm"
-                            :disable="ci === entry.config.column_order.length - 1"
-                            aria-label="Move down"
-                            @click="moveColumn(entry, ci, 1)"
+                            outlined
+                            stack-label
+                            dark
+                            class="schema-field"
                           />
                         </div>
-                      </q-item-section>
-                    </q-item>
-                  </q-list>
-                  <q-btn
-                    flat
-                    no-caps
-                    icon="refresh"
-                    label="Reset to upstream order"
-                    class="q-mt-sm"
-                    padding="sm md"
-                    @click="resetColumnOrder(entry)"
-                  />
-                </template>
+                        <div class="col-12 col-sm-5">
+                          <q-input
+                            v-model="row.to"
+                            label="New name"
+                            dense
+                            outlined
+                            stack-label
+                            dark
+                            class="schema-field"
+                          />
+                        </div>
+                        <div class="col-auto q-pb-xs">
+                          <q-btn
+                            flat
+                            round
+                            icon="remove"
+                            color="grey-5"
+                            padding="sm"
+                            aria-label="Remove rename"
+                            @click="entry.config.renames.splice(ri, 1)"
+                          />
+                        </div>
+                      </div>
+                      <q-btn
+                        flat
+                        no-caps
+                        icon="add"
+                        label="Add rename"
+                        padding="sm md"
+                        @click="addRename(entry)"
+                      />
+                    </template>
 
-                <!-- Drop -->
-                <template v-else-if="entry.step === 'drop'">
-                  <q-select
-                    v-model="entry.config.columns"
-                    :options="columnOptions"
-                    label="Columns to remove"
-                    multiple
-                    use-chips
-                    emit-value
-                    map-options
-                    outlined
-                    stack-label
-                    dark
-                    class="schema-field"
-                  />
-                </template>
-
-                <!-- Duplicate -->
-                <template v-else-if="entry.step === 'duplicate'">
-                  <div
-                    v-for="(dup, di) in entry.config.duplicates"
-                    :key="`dup-${di}`"
-                    class="row q-col-gutter-md items-end q-mb-md"
-                  >
-                    <div class="col-12 col-sm-5">
+                    <template v-else-if="entry.step === 'drop'">
                       <q-select
-                        v-model="dup.column"
+                        v-model="entry.config.columns"
                         :options="columnOptions"
-                        label="Source column"
+                        label="Columns to remove"
+                        multiple
+                        use-chips
                         emit-value
                         map-options
+                        dense
                         outlined
                         stack-label
                         dark
                         class="schema-field"
                       />
-                    </div>
-                    <div class="col-12 col-sm-5">
+                    </template>
+
+                    <template v-else-if="entry.step === 'duplicate'">
+                      <div
+                        v-for="(dup, di) in entry.config.duplicates"
+                        :key="`dup-${di}`"
+                        class="row q-col-gutter-sm items-end"
+                      >
+                        <div class="col-12 col-sm-5">
+                          <q-select
+                            v-model="dup.column"
+                            :options="columnOptions"
+                            label="Source column"
+                            emit-value
+                            map-options
+                            dense
+                            outlined
+                            stack-label
+                            dark
+                            class="schema-field"
+                          />
+                        </div>
+                        <div class="col-12 col-sm-5">
+                          <q-input
+                            v-model="dup.new_name"
+                            label="Duplicate as"
+                            dense
+                            outlined
+                            stack-label
+                            dark
+                            class="schema-field"
+                          />
+                        </div>
+                        <div class="col-auto q-pb-xs">
+                          <q-btn
+                            flat
+                            round
+                            icon="remove"
+                            color="grey-5"
+                            padding="sm"
+                            aria-label="Remove duplicate"
+                            @click="entry.config.duplicates.splice(di, 1)"
+                          />
+                        </div>
+                      </div>
+                      <q-btn
+                        flat
+                        no-caps
+                        icon="add"
+                        label="Add duplicate"
+                        padding="sm md"
+                        @click="addDuplicate(entry)"
+                      />
+                    </template>
+
+                    <template v-else-if="entry.step === 'dtypes'">
+                      <p
+                        v-if="!hasKnownDtypes"
+                        class="text-body2 text-grey-5 q-mb-none"
+                      >
+                        Current column types appear after you apply schema and run the workflow.
+                        Set a target type only on columns you want to change.
+                      </p>
+                      <q-expansion-item
+                        v-model="dtypeOverridesExpanded"
+                        dense
+                        expand-separator
+                        class="schema-dtype-overrides-expansion"
+                        header-class="schema-dtype-overrides-expansion__header"
+                      >
+                        <template #header>
+                          <q-item-section>
+                            <q-item-label class="text-subtitle2 text-weight-medium">
+                              Per-column type
+                            </q-item-label>
+                            <q-item-label caption>
+                              {{ dtypeOverridesCaption(entry) }}
+                            </q-item-label>
+                          </q-item-section>
+                        </template>
+
+                        <div class="schema-dtype-table q-pa-sm">
+                          <div :class="DTYPE_TABLE_HEAD_CLASS">
+                            <div :class="dtypeColumnClass">
+                              Column
+                            </div>
+                            <div
+                              v-if="hasKnownDtypes"
+                              :class="dtypeColumnClass"
+                            >
+                              Current type
+                            </div>
+                            <div :class="dtypeColumnClass">
+                              Target type
+                            </div>
+                          </div>
+                          <div
+                            v-for="ov in entry.config.overrides"
+                            :key="`dtype-${ov.column}`"
+                            :class="DTYPE_TABLE_ROW_CLASS"
+                          >
+                            <div :class="dtypeColumnClass">
+                              <div class="text-body2 schema-dtype-table__column">
+                                {{ ov.column }}
+                              </div>
+                            </div>
+                            <div
+                              v-if="hasKnownDtypes"
+                              :class="dtypeColumnClass"
+                            >
+                              <q-chip
+                                v-if="ov.current_type"
+                                dense
+                                square
+                                class="schema-dtype-chip"
+                              >
+                                {{ ov.current_type }}
+                              </q-chip>
+                              <span
+                                v-else
+                                class="text-caption text-grey-6"
+                              >—</span>
+                            </div>
+                            <div :class="dtypeColumnClass">
+                              <q-select
+                                v-model="ov.target_type"
+                                :options="dtypeTargetOptions"
+                                placeholder="No change"
+                                emit-value
+                                map-options
+                                clearable
+                                dense
+                                outlined
+                                dark
+                                hide-bottom-space
+                                class="schema-field schema-dtype-target-select"
+                                :aria-label="`Target type for ${ov.column}`"
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      </q-expansion-item>
+                    </template>
+
+                    <template v-else-if="entry.step === 'reorder'">
+                      <p class="text-body2 text-grey-5 q-mb-none">
+                        Column order in the output table (top = leftmost).
+                      </p>
+                      <q-list
+                        bordered
+                        separator
+                        dense
+                        dark
+                        class="schema-reorder-list rounded-borders"
+                      >
+                        <q-item
+                          v-for="(col, ci) in entry.config.column_order"
+                          :key="`order-${col}-${ci}`"
+                        >
+                          <q-item-section avatar>
+                            <q-icon
+                              name="drag_indicator"
+                              class="text-grey-6"
+                            />
+                          </q-item-section>
+                          <q-item-section>{{ col }}</q-item-section>
+                          <q-item-section side>
+                            <div class="row no-wrap">
+                              <q-btn
+                                flat
+                                dense
+                                round
+                                icon="arrow_upward"
+                                size="sm"
+                                :disable="ci === 0"
+                                aria-label="Move up"
+                                @click="moveColumn(entry, ci, -1)"
+                              />
+                              <q-btn
+                                flat
+                                dense
+                                round
+                                icon="arrow_downward"
+                                size="sm"
+                                :disable="ci === entry.config.column_order.length - 1"
+                                aria-label="Move down"
+                                @click="moveColumn(entry, ci, 1)"
+                              />
+                            </div>
+                          </q-item-section>
+                        </q-item>
+                      </q-list>
+                      <q-btn
+                        flat
+                        no-caps
+                        icon="refresh"
+                        label="Reset to input order"
+                        padding="sm md"
+                        @click="resetColumnOrder(entry)"
+                      />
+                    </template>
+
+                    <template v-else-if="entry.step === 'sort'">
+                      <div
+                        v-for="(sk, si) in entry.config.sort_keys"
+                        :key="`sort-${si}`"
+                        class="row q-col-gutter-sm items-end"
+                      >
+                        <div class="col-12 col-sm-5">
+                          <q-select
+                            v-model="sk.column"
+                            :options="columnOptions"
+                            label="Sort by"
+                            emit-value
+                            map-options
+                            dense
+                            outlined
+                            stack-label
+                            dark
+                            class="schema-field"
+                          />
+                        </div>
+                        <div class="col-12 col-sm-4">
+                          <q-select
+                            v-model="sk.ascending"
+                            :options="sortDirectionOptions"
+                            label="Direction"
+                            emit-value
+                            map-options
+                            dense
+                            outlined
+                            stack-label
+                            dark
+                            class="schema-field"
+                          />
+                        </div>
+                        <div class="col-auto q-pb-xs">
+                          <q-btn
+                            flat
+                            round
+                            icon="remove"
+                            color="grey-5"
+                            padding="sm"
+                            aria-label="Remove sort key"
+                            @click="entry.config.sort_keys.splice(si, 1)"
+                          />
+                        </div>
+                      </div>
+                      <q-btn
+                        flat
+                        no-caps
+                        icon="add"
+                        label="Add sort key"
+                        padding="sm md"
+                        @click="addSortKey(entry)"
+                      />
                       <q-input
-                        v-model="dup.new_name"
-                        label="Duplicate as"
+                        v-model.number="entry.config.limit_rows"
+                        type="number"
+                        label="Limit rows after sort (optional top N)"
+                        dense
                         outlined
                         stack-label
                         dark
+                        clearable
+                        :min="1"
                         class="schema-field"
                       />
-                    </div>
-                    <div class="col-auto q-pb-sm">
-                      <q-btn
-                        flat
-                        round
-                        icon="remove"
-                        color="grey-5"
-                        padding="sm"
-                        aria-label="Remove duplicate"
-                        @click="removeDuplicate(entry, di)"
-                      />
-                    </div>
-                  </div>
-                  <q-btn
-                    flat
-                    no-caps
-                    icon="add"
-                    label="Add duplicate"
-                    padding="sm md"
-                    @click="addDuplicate(entry)"
-                  />
-                </template>
+                    </template>
 
-                <!-- Data types -->
-                <template v-else-if="entry.step === 'dtypes'">
-                  <q-checkbox
-                    v-model="entry.config.auto_detect"
-                    label="Auto-detect types from values"
-                    dark
-                    class="schema-check"
-                  />
-                  <q-checkbox
-                    v-model="entry.config.force_conversion"
-                    label="Force conversion (coerce where possible)"
-                    dark
-                    class="schema-check"
-                  />
-                  <q-select
-                    v-model="entry.config.invalid_conversion"
-                    :options="invalidConversionOptions"
-                    label="Invalid conversion handling"
-                    emit-value
-                    map-options
-                    outlined
-                    stack-label
-                    dark
-                    class="schema-field"
-                  />
-                  <q-separator dark />
-                  <div class="text-subtitle2 text-weight-medium">
-                    String normalization (before type cast)
-                  </div>
-                  <q-checkbox
-                    v-model="entry.config.trim_whitespace"
-                    label="Trim leading and trailing whitespace"
-                    dark
-                    class="schema-check"
-                  />
-                  <q-select
-                    v-model="entry.config.standardize_casing"
-                    :options="caseOptions"
-                    label="Standardize letter case"
-                    emit-value
-                    map-options
-                    outlined
-                    stack-label
-                    dark
-                    class="schema-field"
-                  />
-                  <q-separator dark />
-                  <div class="text-subtitle2 text-weight-medium q-mb-sm">
-                    Per-column type overrides
-                  </div>
-                  <div
-                    v-for="(ov, oi) in entry.config.overrides"
-                    :key="`dtype-${oi}`"
-                    class="row q-col-gutter-md items-end q-mb-md"
-                  >
-                    <div class="col-12 col-sm-5">
-                      <q-select
-                        v-model="ov.column"
-                        :options="columnOptions"
-                        label="Column"
-                        emit-value
-                        map-options
-                        outlined
-                        stack-label
-                        dark
-                        class="schema-field"
-                      />
-                    </div>
-                    <div class="col-12 col-sm-5">
-                      <q-select
-                        v-model="ov.target_type"
-                        :options="dtypeTargetOptions"
-                        label="Target type"
-                        emit-value
-                        map-options
-                        outlined
-                        stack-label
-                        dark
-                        class="schema-field"
-                      />
-                    </div>
-                    <div class="col-auto q-pb-sm">
-                      <q-btn
-                        flat
-                        round
-                        icon="remove"
-                        color="grey-5"
-                        padding="sm"
-                        aria-label="Remove type override"
-                        @click="removeDtypeOverride(entry, oi)"
-                      />
-                    </div>
-                  </div>
-                  <q-btn
-                    flat
-                    no-caps
-                    icon="add"
-                    label="Add type override"
-                    padding="sm md"
-                    @click="addDtypeOverride(entry)"
-                  />
-                </template>
-
-                <!-- Sort -->
-                <template v-else-if="entry.step === 'sort'">
-                  <div
-                    v-for="(sk, si) in entry.config.sort_keys"
-                    :key="`sort-${si}`"
-                    class="row q-col-gutter-md items-end q-mb-md"
-                  >
-                    <div class="col-12 col-sm-5">
-                      <q-select
-                        v-model="sk.column"
-                        :options="columnOptions"
-                        label="Sort by"
-                        emit-value
-                        map-options
-                        outlined
-                        stack-label
-                        dark
-                        class="schema-field"
-                      />
-                    </div>
-                    <div class="col-12 col-sm-4">
-                      <q-select
-                        v-model="sk.ascending"
-                        :options="sortDirectionOptions"
-                        label="Direction"
-                        emit-value
-                        map-options
-                        outlined
-                        stack-label
-                        dark
-                        class="schema-field"
-                      />
-                    </div>
-                    <div class="col-auto q-pb-sm">
-                      <q-btn
-                        flat
-                        round
-                        icon="remove"
-                        color="grey-5"
-                        padding="sm"
-                        aria-label="Remove sort key"
-                        @click="removeSortKey(entry, si)"
-                      />
-                    </div>
-                  </div>
-                  <q-btn
-                    flat
-                    no-caps
-                    icon="add"
-                    label="Add sort key"
-                    padding="sm md"
-                    @click="addSortKey(entry)"
-                  />
-                  <q-input
-                    v-model.number="entry.config.limit_rows"
-                    type="number"
-                    label="Limit rows after sort (optional top N)"
-                    outlined
-                    stack-label
-                    dark
-                    clearable
-                    :min="1"
-                    class="schema-field"
-                  />
-                </template>
-
-                <!-- Rank -->
-                <template v-else-if="entry.step === 'rank'">
-                  <div
-                    v-for="(rk, ri) in entry.config.ranks"
-                    :key="`rank-${ri}`"
-                    class="column q-gutter-md q-mb-lg schema-rank-block"
-                  >
-                    <div class="row q-col-gutter-md items-end">
-                      <div class="col-12 col-sm-4">
+                    <template v-else-if="entry.step === 'rank'">
+                      <p class="text-body2 text-grey-5 q-mb-none">
+                        Leave blank for default e.g. rank_sales
+                      </p>
+                      <div
+                        v-for="(rk, ri) in entry.config.ranks"
+                        :key="`rank-${ri}`"
+                        class="column q-gutter-md schema-rank-block"
+                      >
+                        <div class="row q-col-gutter-sm items-start">
+                          <div class="col-12 col-sm-4">
+                            <q-select
+                              v-model="rk.column"
+                              :options="columnOptions"
+                              label="Rank by column"
+                              emit-value
+                              map-options
+                              dense
+                              outlined
+                              stack-label
+                              dark
+                              class="schema-field"
+                            />
+                          </div>
+                          <div class="col-12 col-sm-4">
+                            <q-input
+                              v-model="rk.output_column"
+                              label="Output column name"
+                              dense
+                              outlined
+                              stack-label
+                              dark
+                              class="schema-field"
+                            />
+                          </div>
+                          <div class="col-12 col-sm-3">
+                            <q-select
+                              v-model="rk.method"
+                              :options="rankMethodOptions"
+                              label="Method"
+                              emit-value
+                              map-options
+                              dense
+                              outlined
+                              stack-label
+                              dark
+                              class="schema-field"
+                            />
+                          </div>
+                          <div class="col-auto q-pt-xs">
+                            <q-btn
+                              flat
+                              round
+                              icon="remove"
+                              color="grey-5"
+                              padding="sm"
+                              aria-label="Remove rank"
+                              @click="entry.config.ranks.splice(ri, 1)"
+                            />
+                          </div>
+                        </div>
                         <q-select
-                          v-model="rk.column"
+                          v-model="rk.partition_by"
                           :options="columnOptions"
-                          label="Rank by column"
+                          label="Partition by (optional — rank within groups)"
+                          multiple
+                          use-chips
                           emit-value
                           map-options
+                          dense
                           outlined
                           stack-label
                           dark
+                          clearable
                           class="schema-field"
                         />
                       </div>
-                      <div class="col-12 col-sm-4">
-                        <q-input
-                          v-model="rk.output_column"
-                          label="Output column name"
-                          hint="Leave blank for default e.g. rank_sales"
-                          outlined
-                          stack-label
-                          dark
-                          class="schema-field"
-                        />
-                      </div>
-                      <div class="col-12 col-sm-3">
-                        <q-select
-                          v-model="rk.method"
-                          :options="rankMethodOptions"
-                          label="Method"
-                          emit-value
-                          map-options
-                          outlined
-                          stack-label
-                          dark
-                          class="schema-field"
-                        />
-                      </div>
-                      <div class="col-auto q-pb-sm">
-                        <q-btn
-                          flat
-                          round
-                          icon="remove"
-                          color="grey-5"
-                          padding="sm"
-                          aria-label="Remove rank"
-                          @click="removeRank(entry, ri)"
-                        />
-                      </div>
-                    </div>
-                    <q-select
-                      v-model="rk.partition_by"
-                      :options="columnOptions"
-                      label="Partition by (optional — rank within groups)"
-                      multiple
-                      use-chips
-                      emit-value
-                      map-options
-                      outlined
-                      stack-label
-                      dark
-                      clearable
-                      class="schema-field"
-                    />
-                  </div>
-                  <q-btn
-                    flat
-                    no-caps
-                    icon="add"
-                    label="Add rank column"
-                    padding="sm md"
-                    @click="addRank(entry)"
-                  />
-                </template>
-
-                <!-- Derived columns -->
-                <template v-else-if="entry.step === 'derived'">
-                  <div class="text-body2 text-grey-5 q-mb-sm">
-                    Safe expressions only: column names, + − * /, parentheses, string literals.
-                    No function calls or imports.
-                  </div>
-                  <q-select
-                    v-model="entry.config.engine"
-                    :options="derivedEngineOptions"
-                    label="Execution engine"
-                    emit-value
-                    map-options
-                    outlined
-                    stack-label
-                    dark
-                    class="schema-field q-mb-md"
-                  />
-                  <div
-                    v-for="(dc, di) in entry.config.columns"
-                    :key="`derived-${di}`"
-                    class="row q-col-gutter-md items-start q-mb-md"
-                  >
-                    <div class="col-12 col-sm-4">
-                      <q-input
-                        v-model="dc.name"
-                        label="New column name"
-                        outlined
-                        stack-label
-                        dark
-                        class="schema-field"
-                      />
-                    </div>
-                    <div class="col-12 col-sm-7">
-                      <q-input
-                        v-model="dc.expression"
-                        label="Expression"
-                        type="textarea"
-                        autogrow
-                        outlined
-                        stack-label
-                        dark
-                        class="schema-field"
-                      />
-                    </div>
-                    <div class="col-auto q-pt-sm">
                       <q-btn
                         flat
-                        round
-                        icon="remove"
-                        color="grey-5"
-                        padding="sm"
-                        aria-label="Remove derived column"
-                        @click="removeDerived(entry, di)"
+                        no-caps
+                        icon="add"
+                        label="Add rank column"
+                        padding="sm md"
+                        @click="addRank(entry)"
                       />
-                    </div>
+                    </template>
+
+                    <template v-else-if="entry.step === 'calculate'">
+                      <p class="text-body2 text-grey-5 q-mb-sm">
+                        Add columns from a formula (e.g. unit_price * quantity) or join text
+                        (e.g. first_name + ' ' + surname).
+                      </p>
+                      <div
+                        v-for="(row, ci) in entry.config.expressions"
+                        :key="`calc-${ci}`"
+                        class="schema-calculate-row q-mb-sm"
+                      >
+                        <div class="row q-col-gutter-sm items-center no-wrap">
+                          <div class="col schema-calculate-row__name">
+                            <q-input
+                              v-model="row.output_column"
+                              label="New column name"
+                              dense
+                              outlined
+                              stack-label
+                              dark
+                              hide-bottom-space
+                              class="schema-field"
+                            />
+                          </div>
+                          <div class="col schema-calculate-row__expr">
+                            <q-input
+                              v-model="row.expression"
+                              label="Formula"
+                              dense
+                              outlined
+                              stack-label
+                              dark
+                              hide-bottom-space
+                              class="schema-field"
+                            />
+                          </div>
+                          <div class="col-auto">
+                            <q-btn
+                              flat
+                              round
+                              icon="remove"
+                              color="grey-5"
+                              padding="sm"
+                              aria-label="Remove formula"
+                              @click="entry.config.expressions.splice(ci, 1)"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                      <q-btn
+                        flat
+                        no-caps
+                        icon="add"
+                        label="Add calculated column"
+                        padding="sm md"
+                        @click="addCalculate(entry)"
+                      />
+                    </template>
                   </div>
-                  <q-btn
-                    flat
-                    no-caps
-                    icon="add"
-                    label="Add derived column"
-                    padding="sm md"
-                    @click="addDerived(entry)"
-                  />
-                </template>
-              </div>
-            </q-card-section>
-          </q-card>
-        </div>
+                </q-card-section>
+              </q-card>
+            </q-expansion-item>
+          </q-list>
+        </q-card>
       </div>
 
-      <div class="row q-mt-md q-gutter-sm items-center">
+      <div class="row justify-end q-mb-md">
         <q-btn
           color="primary"
           label="Apply schema"
           icon="schema"
-          :loading="applying"
+          dense
           unelevated
+          :loading="applying"
           @click="handleApply"
         />
-        <span class="text-caption text-grey-5">
-          Saves UI pipeline + compiled DSL (schema v{{ schemaVersion }})
-        </span>
       </div>
 
-      <q-expansion-item
-        v-model="payloadExpanded"
-        dense
-        icon="code"
-        label="Backend payload preview"
-        caption="compiled execution ops sent with formData"
-        class="schema-payload-expansion q-mt-md"
-      >
-        <q-card
-          flat
-          dark
-          class="q-pa-sm bg-grey-10"
-        >
-          <pre class="schema-payload-json">{{ backendPayloadPreview }}</pre>
-        </q-card>
-      </q-expansion-item>
-
-      <PlotlyTablePreview
-        v-if="hasResultTable"
-        class="q-mt-md"
-        title="Transformed result"
-        :response-data="nodeItem?.response_data"
-        :loading="applying"
-      />
-
-      <div
-        v-if="nodeItem?.response_data?.stats"
-        class="stats-container q-mt-sm"
-      >
-        <q-list
-          dense
-          bordered
-          separator
-          dark
-        >
-          <q-item>
-            <q-item-section>
-              <q-item-label class="text-weight-bold">Result preview</q-item-label>
-            </q-item-section>
-          </q-item>
-          <q-item>
-            <q-item-section>
-              <q-item-label caption>Rows</q-item-label>
-              <q-item-label>{{ nodeItem.response_data.stats.rows }}</q-item-label>
-            </q-item-section>
-            <q-item-section>
-              <q-item-label caption>Columns</q-item-label>
-              <q-item-label>{{ nodeItem.response_data.stats.columns }}</q-item-label>
-            </q-item-section>
-          </q-item>
-          <q-item v-if="nodeItem.response_data.stats.column_names?.length">
-            <q-item-section>
-              <q-item-label caption>Column names</q-item-label>
-              <q-item-label class="text-caption">
-                {{ nodeItem.response_data.stats.column_names.join(', ') }}
-              </q-item-label>
-            </q-item-section>
-          </q-item>
-        </q-list>
-      </div>
-
-      <div
-        v-if="!hasResultTable && !nodeItem?.response_data?.stats"
-        class="editor-node-placeholder q-mt-md"
-      >
-        <q-icon
-          name="view_column"
-          size="2.5em"
-          class="q-mb-sm"
+      <div>
+        <PlotlyTablePreview
+          v-if="hasResultTable"
+          panel-key="schema-result"
+          title="Preview table"
+          :response-data="nodeItem?.response_data"
+          show-row-toggle
+          v-model:preview-max-rows="previewMaxRows"
+          :toggle-disabled="applying"
+          :loading="applying"
         />
-        <div class="text-body2">
-          Apply the schema to save configuration; run the workflow to preview transformed data.
+        <template v-else-if="hasUpstreamTable">
+          <PlotlyTablePreview
+            panel-key="schema-result-pending"
+            title="Preview table"
+            :response-data="sourceNodeItem?.response_data"
+          show-row-toggle
+          v-model:preview-max-rows="previewMaxRows"
+          />
+          <div class="upstream-preview__meta text-caption q-mt-xs">
+            Showing upstream copy — apply schema and run the workflow to preview transformed data.
+          </div>
+        </template>
+        <div
+          v-else
+          class="editor-node-placeholder schema-result-preview__empty"
+        >
+          <q-icon
+            name="view_column"
+            size="2.5em"
+            class="q-mb-sm"
+          />
+          <div class="text-body2">
+            Run the connected input node, then apply schema and run the workflow
+            to preview results here.
+          </div>
+        </div>
+        <div
+          v-if="resultStatsSummary"
+          class="upstream-preview__meta text-caption q-mt-xs"
+        >
+          {{ resultStatsSummary }}
         </div>
       </div>
     </template>
@@ -712,9 +696,14 @@
 </template>
 
 <script setup>
-import { ref, computed, watch } from 'vue';
+import {
+  ref, computed, watch, reactive,
+} from 'vue';
 import { useQuasar } from 'quasar';
 import { useEditorStore } from 'src/stores/editor-store';
+import { extractErrorMessage } from 'src/utils/editorNodeUtils';
+import { useNodePanelClear } from 'src/composables/useNodePanelClear';
+import { useNodeTablePreviewRows } from 'src/composables/useNodeTablePreviewRows';
 import PlotlyTablePreview from '../PlotlyTable/PlotlyTablePreview.vue';
 import { hasTablePreviewData } from '../PlotlyTable/plotlyTable';
 import {
@@ -722,10 +711,12 @@ import {
   defaultPipeline,
   mergePipelineFromSaved,
   prunePipelineForColumns,
-  sortPipelineForDisplay,
   validatePipeline,
   buildBackendPayload,
-} from './schemaEditorPipeline';
+  buildDtypeColumnMap,
+  syncDtypeOverridesForColumns,
+  countExplicitDtypeOverrides,
+} from './utils/schemaEditorPipeline';
 
 defineOptions({ name: 'SchemaEditorNodePanel' });
 
@@ -733,29 +724,28 @@ const props = defineProps({
   nodeItemId: Number,
 });
 
+const { previewMaxRows } = useNodeTablePreviewRows();
+
 const $q = useQuasar();
 const editorStore = useEditorStore();
 
 const applying = ref(false);
-const payloadExpanded = ref(false);
-const schemaVersion = SCHEMA_VERSION;
+const dtypeOverridesExpanded = ref(true);
 
-const derivedEngineOptions = [
-  { label: 'Safe eval (recommended)', value: 'safe_eval' },
-  { label: 'NumPy expressions', value: 'numpy' },
-  { label: 'Pandas eval', value: 'pandas_eval' },
-];
-
-const stepLabels = {
-  rename: 'Rename columns',
-  reorder: 'Reorder columns',
-  drop: 'Drop columns',
-  duplicate: 'Duplicate columns',
-  dtypes: 'Change data types',
-  sort: 'Sort rows',
-  rank: 'Rank values',
-  derived: 'Derived columns (expressions)',
+const STEP_META = {
+  rename: { label: 'Rename columns', icon: 'drive_file_rename_outline' },
+  drop: { label: 'Drop columns', icon: 'delete_outline' },
+  duplicate: { label: 'Duplicate columns', icon: 'content_copy' },
+  dtypes: { label: 'Change data types', icon: 'data_object' },
+  reorder: { label: 'Reorder columns', icon: 'view_column' },
+  sort: { label: 'Sort rows', icon: 'sort' },
+  rank: { label: 'Rank values', icon: 'leaderboard' },
+  calculate: { label: 'Calculated columns', icon: 'functions' },
 };
+
+const stepExpanded = reactive(
+  Object.fromEntries(Object.keys(STEP_META).map((step) => [step, false])),
+);
 
 const dtypeTargetOptions = [
   { label: 'String / text', value: 'string' },
@@ -767,18 +757,6 @@ const dtypeTargetOptions = [
   { label: 'Categorical', value: 'categorical' },
   { label: 'JSON / object', value: 'json' },
   { label: 'List / array', value: 'list' },
-];
-
-const invalidConversionOptions = [
-  { label: 'Set to null', value: 'null' },
-  { label: 'Keep original value', value: 'keep' },
-  { label: 'Mark row as error', value: 'error_row' },
-];
-
-const caseOptions = [
-  { label: 'No change', value: 'none' },
-  { label: 'Lowercase', value: 'lower' },
-  { label: 'Uppercase', value: 'upper' },
 ];
 
 const sortDirectionOptions = [
@@ -796,21 +774,9 @@ const rankMethodOptions = [
 
 const pipeline = ref(defaultPipeline());
 
-const displayPipeline = computed(() => sortPipelineForDisplay(pipeline.value));
-
 const nodeItem = computed(() => editorStore.node_items.find(
   (item) => item.id === props.nodeItemId,
 ));
-
-const backendPayloadPreview = computed(() => {
-  if (!nodeItem.value?.id) return '{}';
-  try {
-    const payload = buildBackendPayload(pipeline.value, nodeItem.value.id);
-    return JSON.stringify(payload, null, 2);
-  } catch {
-    return '{}';
-  }
-});
 
 const incomingConnection = computed(() => editorStore.connections.find(
   (c) => c.workflow === nodeItem.value?.workflow
@@ -838,14 +804,140 @@ const hasResultTable = computed(
   () => hasTablePreviewData(nodeItem.value?.response_data),
 );
 
-const upstreamStatsSummary = computed(() => {
-  const stats = sourceNodeItem.value?.response_data?.stats;
+function statsSummary(node) {
+  const stats = node?.response_data?.stats;
   if (!stats) return '';
   const parts = [];
   if (stats.rows != null) parts.push(`${stats.rows} rows`);
   if (stats.columns != null) parts.push(`${stats.columns} columns`);
   return parts.join(' · ');
+}
+
+const upstreamStatsSummary = computed(() => statsSummary(sourceNodeItem.value));
+const resultStatsSummary = computed(() => statsSummary(nodeItem.value));
+
+/** Dtypes come from this schema editor node after init/apply — not the parent. */
+const schemaEditorDtypeMap = computed(
+  () => buildDtypeColumnMap(nodeItem.value?.response_data?.stats),
+);
+
+const hasKnownDtypes = computed(() => {
+  const map = schemaEditorDtypeMap.value;
+  return map != null && Object.keys(map).length > 0;
 });
+
+const dtypeColumnClass = computed(
+  () => (hasKnownDtypes.value ? 'col-12 col-sm-4' : 'col-12 col-sm-6'),
+);
+
+const DTYPE_TABLE_HEAD_CLASS = [
+  'row',
+  'text-caption',
+  'text-grey-5',
+  'q-col-gutter-sm',
+  'q-mb-xs',
+  'schema-dtype-table__head',
+].join(' ');
+
+const DTYPE_TABLE_ROW_CLASS = [
+  'row',
+  'q-col-gutter-sm',
+  'items-center',
+  'schema-dtype-table__row',
+].join(' ');
+
+function dtypesPipelineEntry() {
+  return pipeline.value.find((entry) => entry.step === 'dtypes') ?? null;
+}
+
+function syncPipelineDtypeOverrides() {
+  if (!availableColumns.value.length) return;
+  const entry = dtypesPipelineEntry();
+  if (!entry) return;
+  entry.config.overrides = syncDtypeOverridesForColumns(
+    entry.config.overrides,
+    availableColumns.value,
+    schemaEditorDtypeMap.value,
+  );
+}
+
+function prunePipelineWithColumns(cols) {
+  pipeline.value = prunePipelineForColumns(pipeline.value, cols, {
+    knownDtypeMap: schemaEditorDtypeMap.value,
+  });
+}
+
+function dtypeOverridesCaption(entry) {
+  const total = entry.config.overrides?.length ?? 0;
+  const changed = countExplicitDtypeOverrides(entry.config.overrides);
+  if (!total) return 'No columns available';
+  if (!hasKnownDtypes.value) {
+    return changed
+      ? `${changed} column${changed === 1 ? '' : 's'} to change`
+      : `${total} column${total === 1 ? '' : 's'} · pick types to change`;
+  }
+  return changed
+    ? `${changed} of ${total} column${total === 1 ? '' : 's'} to change`
+    : `${total} column${total === 1 ? '' : 's'} · no changes yet`;
+}
+
+function stepExpansionCaption(entry) {
+  if (entry.enabled !== true) return 'Off — not included when pipeline runs';
+
+  switch (entry.step) {
+    case 'rename': {
+      const n = entry.config.renames?.length ?? 0;
+      return n
+        ? `On · ${n} rename${n === 1 ? '' : 's'}`
+        : 'On · no renames yet';
+    }
+    case 'drop': {
+      const n = entry.config.columns?.length ?? 0;
+      return n
+        ? `On · drop ${n} column${n === 1 ? '' : 's'}`
+        : 'On · no columns selected';
+    }
+    case 'duplicate': {
+      const n = entry.config.duplicates?.length ?? 0;
+      return n
+        ? `On · ${n} duplicate${n === 1 ? '' : 's'}`
+        : 'On · no duplicates yet';
+    }
+    case 'dtypes': {
+      const changed = countExplicitDtypeOverrides(entry.config.overrides);
+      return changed
+        ? `On · change ${changed} column type${changed === 1 ? '' : 's'}`
+        : 'On · no type changes yet';
+    }
+    case 'reorder':
+      return `On · ${entry.config.column_order?.length ?? 0} columns ordered`;
+    case 'sort': {
+      const n = entry.config.sort_keys?.length ?? 0;
+      const limit = entry.config.limit_rows;
+      return limit
+        ? `On · ${n} key${n === 1 ? '' : 's'} · top ${limit}`
+        : `On · ${n} sort key${n === 1 ? '' : 's'}`;
+    }
+    case 'rank': {
+      const n = entry.config.ranks?.length ?? 0;
+      return n
+        ? `On · ${n} rank rule${n === 1 ? '' : 's'}`
+        : 'On · no rank rules yet';
+    }
+    case 'calculate': {
+      const n = entry.config.expressions?.length ?? 0;
+      return n
+        ? `On · ${n} calculated column${n === 1 ? '' : 's'}`
+        : 'On · no formulas yet';
+    }
+    default:
+      return 'On';
+  }
+}
+
+function defaultColumnName() {
+  return availableColumns.value[0] ?? null;
+}
 
 const columnOptions = computed(() => availableColumns.value.map(
   (col) => ({ label: col, value: col }),
@@ -853,18 +945,26 @@ const columnOptions = computed(() => availableColumns.value.map(
 
 watch(
   () => props.nodeItemId,
-  (id) => {
-    if (id == null) return;
-    const item = editorStore.node_items.find((n) => n.id === id);
-    const saved = item?.formData?.schema_pipeline;
+  () => {
+    const item = nodeItem.value;
+    if (!item) return;
+    const saved = item.formData?.schema_pipeline;
     const merged = Array.isArray(saved) ? mergePipelineFromSaved(saved) : defaultPipeline();
-    pipeline.value = prunePipelineForColumns(merged, availableColumns.value);
+    pipeline.value = prunePipelineForColumns(merged, availableColumns.value, {
+      knownDtypeMap: schemaEditorDtypeMap.value,
+    });
+    syncPipelineDtypeOverrides();
   },
   { immediate: true },
 );
 
 watch(availableColumns, (cols) => {
-  pipeline.value = prunePipelineForColumns(pipeline.value, cols);
+  prunePipelineWithColumns(cols);
+  syncPipelineDtypeOverrides();
+});
+
+watch(schemaEditorDtypeMap, () => {
+  syncPipelineDtypeOverrides();
 });
 
 function resetColumnOrder(entry) {
@@ -882,52 +982,23 @@ function moveColumn(entry, index, delta) {
 }
 
 function addRename(entry) {
-  entry.config.renames.push({
-    from: availableColumns.value[0] ?? null,
-    to: '',
-  });
-}
-
-function removeRename(entry, index) {
-  entry.config.renames.splice(index, 1);
+  entry.config.renames.push({ from: defaultColumnName(), to: '' });
 }
 
 function addDuplicate(entry) {
-  const col = availableColumns.value[0] ?? null;
+  const col = defaultColumnName();
   entry.config.duplicates.push({
     column: col,
     new_name: col ? `${col}_copy` : '',
   });
 }
 
-function removeDuplicate(entry, index) {
-  entry.config.duplicates.splice(index, 1);
-}
-
-function addDtypeOverride(entry) {
-  entry.config.overrides.push({
-    column: availableColumns.value[0] ?? null,
-    target_type: 'string',
-  });
-}
-
-function removeDtypeOverride(entry, index) {
-  entry.config.overrides.splice(index, 1);
-}
-
 function addSortKey(entry) {
-  entry.config.sort_keys.push({
-    column: availableColumns.value[0] ?? null,
-    ascending: true,
-  });
-}
-
-function removeSortKey(entry, index) {
-  entry.config.sort_keys.splice(index, 1);
+  entry.config.sort_keys.push({ column: defaultColumnName(), ascending: true });
 }
 
 function addRank(entry) {
-  const col = availableColumns.value[0] ?? null;
+  const col = defaultColumnName();
   entry.config.ranks.push({
     column: col,
     output_column: col ? `rank_${col}` : '',
@@ -936,22 +1007,14 @@ function addRank(entry) {
   });
 }
 
-function removeRank(entry, index) {
-  entry.config.ranks.splice(index, 1);
-}
-
-function addDerived(entry) {
-  entry.config.columns.push({ name: '', expression: '' });
-}
-
-function removeDerived(entry, index) {
-  entry.config.columns.splice(index, 1);
+function addCalculate(entry) {
+  entry.config.expressions.push({ output_column: '', expression: '' });
 }
 
 async function handleApply() {
-  const err = validatePipeline(pipeline.value);
-  if (err) {
-    $q.notify({ type: 'warning', message: err });
+  const validationError = validatePipeline(pipeline.value);
+  if (validationError) {
+    $q.notify({ type: 'warning', message: validationError });
     return;
   }
 
@@ -966,82 +1029,103 @@ async function handleApply() {
     const payload = buildBackendPayload(pipeline.value, nodeItem.value.id);
     nodeItem.value.formData = payload;
     await editorStore.editNodeItemFormData(nodeItem.value);
-    $q.notify({ type: 'positive', message: 'Schema configuration saved (UI + compiled DSL)' });
-  } catch (e) {
-    $q.notify({ type: 'negative', message: 'Failed to save schema configuration' });
+    syncPipelineDtypeOverrides();
+    $q.notify({
+      type: 'positive',
+      message: `Schema applied successfully (v${SCHEMA_VERSION})`,
+    });
+  } catch (err) {
+    const detail = extractErrorMessage(err);
+    $q.notify({
+      type: 'negative',
+      message: detail ? `Failed: ${detail}` : 'Failed to apply schema',
+      timeout: detail && detail.length > 80 ? 8000 : 4000,
+    });
   } finally {
     applying.value = false;
   }
 }
+
+const { clearConfiguration } = useNodePanelClear({
+  nodeItem,
+  $q,
+  resetLocalState: () => {
+    pipeline.value = prunePipelineForColumns(defaultPipeline(), availableColumns.value, {
+      knownDtypeMap: schemaEditorDtypeMap.value,
+    });
+    syncPipelineDtypeOverrides();
+    Object.keys(stepExpanded).forEach((step) => {
+      stepExpanded[step] = false;
+    });
+  },
+  buildFormPayload: () => buildBackendPayload(pipeline.value, nodeItem.value.id),
+  isBusy: applying,
+  successMessage: 'Schema configuration cleared',
+  errorMessage: 'Failed to clear schema configuration',
+});
+
+defineExpose({
+  clearConfiguration,
+});
 </script>
 
 <style scoped lang="scss">
 @import '../../../css/node-panel-shared.scss';
 
-.schema-editor-container {
-  min-height: 0;
+.upstream-preview__meta {
+  color: var(--enp-text-muted, rgba(203, 213, 225, 0.72));
 }
 
-.schema-editor-banner {
-  background: rgba(56, 189, 248, 0.08);
-  border: 1px solid var(--enp-border-soft, rgba(148, 163, 184, 0.16));
+.upstream-preview__empty,
+.schema-result-preview__empty {
+  min-height: min(120px, 18vh);
+  padding: 16px 12px;
 }
 
-.schema-pipeline-scroll {
-  flex: 1 1 auto;
-  min-height: min(360px, 42vh);
-  max-height: min(72vh, 780px);
-  overflow-x: hidden;
-  overflow-y: auto;
-  padding: 12px 6px 20px 4px;
-  margin-bottom: 4px;
+.schema-overview-shell {
+  background: rgba(2, 6, 23, 0.35);
+  border-color: var(--enp-border-soft, rgba(148, 163, 184, 0.16));
   border-radius: var(--enp-radius-sm, 10px);
-  border: 1px solid var(--enp-border-soft, rgba(148, 163, 184, 0.16));
-  background: rgba(2, 6, 23, 0.22);
-  -webkit-overflow-scrolling: touch;
+  overflow: visible;
+}
+
+.schema-overview-shell :deep(.q-expansion-item__content) {
+  overflow: visible;
 }
 
 .schema-step-card {
-  background: rgba(15, 23, 42, 0.58);
-  border-color: var(--enp-border-soft, rgba(148, 163, 184, 0.2)) !important;
+  background: rgba(2, 6, 23, 0.35);
+  border-color: var(--enp-border-soft, rgba(148, 163, 184, 0.16));
+  border-radius: var(--enp-radius-sm, 10px);
+  overflow: visible;
 }
 
 .schema-step-card__section {
-  padding: 16px 18px;
-}
-
-.schema-step-card__title {
-  line-height: 1.35;
-}
-
-.schema-step-card__header {
-  gap: 8px;
+  padding: 14px 16px 18px;
 }
 
 .schema-field :deep(.q-field__control) {
+  min-height: 40px;
   background: rgba(2, 6, 23, 0.35);
 }
 
 .schema-field :deep(.q-field--outlined .q-field__control:before) {
-  border-color: var(--enp-border-soft, rgba(148, 163, 184, 0.2));
+  border-color: rgba(148, 163, 184, 0.38);
+}
+
+.schema-field :deep(.q-field__label) {
+  font-size: 11px;
 }
 
 .schema-field :deep(.q-field__native),
 .schema-field :deep(.q-field__input) {
-  color: var(--enp-text, #e2e8f0);
+  font-size: 14px;
 }
 
 .schema-check :deep(.q-checkbox__label) {
-  color: var(--enp-text, #e2e8f0);
-}
-
-.schema-code {
-  font-family: ui-monospace, monospace;
-  font-size: 0.9em;
-  padding: 1px 6px;
-  border-radius: 4px;
-  background: rgba(15, 23, 42, 0.8);
-  color: #7dd3fc;
+  font-size: 14px;
+  line-height: 1.45;
+  padding-top: 2px;
 }
 
 .schema-reorder-list {
@@ -1051,25 +1135,70 @@ async function handleApply() {
 
 .schema-rank-block {
   padding-bottom: 8px;
-  border-bottom: 1px solid var(--enp-border-soft, rgba(148, 163, 184, 0.12));
+  border-bottom: 1px solid var(--enp-border-fine, rgba(148, 163, 184, 0.14));
 }
 
-.schema-pipeline-intro {
-  line-height: 1.5;
+.schema-rank-block:last-of-type {
+  border-bottom: none;
 }
 
-.schema-payload-expansion {
+.schema-calculate-row__name {
+  flex: 0 1 200px;
+  min-width: 0;
+}
+
+.schema-calculate-row__expr {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+@media (max-width: 599px) {
+  .schema-calculate-row .row {
+    flex-wrap: wrap;
+  }
+
+  .schema-calculate-row__name,
+  .schema-calculate-row__expr {
+    flex: 1 1 100%;
+  }
+}
+
+.schema-dtype-overrides-expansion {
+  border: 1px solid var(--enp-border-soft, rgba(148, 163, 184, 0.16));
   border-radius: var(--enp-radius-sm, 10px);
+  overflow: hidden;
 }
 
-.schema-payload-json {
-  margin: 0;
-  font-size: 11px;
-  line-height: 1.45;
-  max-height: 280px;
-  overflow: auto;
-  white-space: pre-wrap;
+.schema-dtype-overrides-expansion :deep(.schema-dtype-overrides-expansion__header) {
+  min-height: 44px;
+}
+
+.schema-dtype-table__head {
+  padding: 0 4px;
+}
+
+.schema-dtype-table__row {
+  padding: 6px 4px;
+  border-top: 1px solid var(--enp-border-fine, rgba(148, 163, 184, 0.14));
+}
+
+.schema-dtype-table__column {
+  font-weight: 500;
   word-break: break-word;
-  color: #cbd5e1;
+}
+
+.schema-dtype-chip {
+  background: rgba(148, 163, 184, 0.12);
+  color: var(--enp-text-muted, rgba(203, 213, 225, 0.85));
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+}
+
+.schema-dtype-target-select :deep(.q-field__native) {
+  min-height: 36px;
+}
+
+.schema-dtype-target-select :deep(.q-field__control) {
+  min-height: 36px;
 }
 </style>

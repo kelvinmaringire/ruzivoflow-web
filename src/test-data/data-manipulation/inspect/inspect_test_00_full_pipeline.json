@@ -1,0 +1,16 @@
+{
+  "description": "Inspect fixtures: profile the Orders sample without changing it.",
+  "exampleWorkflow": "Read CSV → Inspect → Cleaning",
+  "source_file": "../_shared/orders.json",
+  "form_files": {},
+  "upstream_response_data": {
+    "stats": { "rows": 13, "columns": 9, "column_names": ["order_id", "customer_name", "region", "category", "product", "quantity", "unit_price", "order_date", "status"] }
+  },
+  "setup_steps": [
+    "Read CSV on orders.csv → connect into Inspect.",
+    "Click Apply inspection and screenshot the profile report — no settings to fill in."
+  ],
+  "notes": [
+    "Inspect has zero formData fields — the panel is purely a 'run and view report' trigger. No form.json scenario file is needed; this pipeline file documents that explicitly."
+  ]
+}

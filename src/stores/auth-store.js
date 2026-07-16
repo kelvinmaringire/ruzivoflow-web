@@ -50,6 +50,10 @@ export const useAuthStore = defineStore('auth', {
       this.getMe(response.data);
     },
 
+    async doRegister(userData) {
+      await api.post('accounts/', userData);
+    },
+
     async doContact(formData) {
       await api.post('contact_form/', formData);
     },

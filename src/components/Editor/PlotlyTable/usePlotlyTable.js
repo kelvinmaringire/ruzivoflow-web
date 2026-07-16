@@ -29,10 +29,12 @@ export function usePlotlyTable(figureSource, options = {}) {
   } = options;
 
   const plotHostRef = ref(null);
+  const isRendering = ref(false);
   let resizeObserver = null;
   let resizeRafId = null;
   let lastObservedSize = { w: 0, h: 0 };
   let renderInProgress = false;
+  let renderQueued = false;
 
   const plotlyFigure = computed(() => {
     const source = typeof figureSource === 'function'
@@ -42,6 +44,14 @@ export function usePlotlyTable(figureSource, options = {}) {
   });
 
   const hasPlotlyTable = computed(() => plotlyFigure.value != null);
+
+  function yieldToBrowser() {
+    return new Promise((resolve) => {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(resolve);
+      });
+    });
+  }
 
   const plotFigureRenderKey = computed(() => {
     const fig = plotlyFigure.value;
@@ -55,16 +65,26 @@ export function usePlotlyTable(figureSource, options = {}) {
   async function renderPlot() {
     const fig = plotlyFigure.value;
     const el = plotHostRef.value;
-    if (!fig || !el || renderInProgress) return;
+    if (!fig || !el) return;
+    if (renderInProgress) {
+      renderQueued = true;
+      return;
+    }
 
     renderInProgress = true;
+    renderQueued = false;
+    isRendering.value = true;
     await nextTick();
-
-    const hostWidth = Math.max(el.getBoundingClientRect().width, 320);
-    const prepared = prepareTableRenderPayload(fig, hostWidth);
-    const layout = buildPlotlyTableLayout(fig, prepared.layout);
+    await yieldToBrowser();
 
     try {
+      const hostWidth = Math.max(el.getBoundingClientRect().width, 320);
+      const extra = typeof renderKeyExtra === 'function'
+        ? renderKeyExtra()
+        : unref(renderKeyExtra);
+      const maxRows = extra?.preview ?? extra?.previewMaxRows ?? null;
+      const prepared = prepareTableRenderPayload(fig, hostWidth, maxRows);
+      const layout = buildPlotlyTableLayout(fig, prepared.layout);
       const Plotly = await getPlotly();
       await Plotly.react(el, prepared.data, layout, prepared.config);
       const { width, height } = el.getBoundingClientRect();
@@ -76,6 +96,11 @@ export function usePlotlyTable(figureSource, options = {}) {
       onRenderError(err);
     } finally {
       renderInProgress = false;
+      isRendering.value = false;
+      if (renderQueued) {
+        renderQueued = false;
+        await renderPlot();
+      }
     }
   }
 
@@ -134,6 +159,14 @@ export function usePlotlyTable(figureSource, options = {}) {
     }
   });
 
+  watch(plotlyFigure, (fig) => {
+    if (fig) {
+      renderPlot();
+    } else {
+      purgePlot();
+    }
+  }, { deep: true });
+
   watch(plotHostRef, (el) => {
     if (el && hasPlotlyTable.value) {
       setupResizeObserver();
@@ -146,6 +179,7 @@ export function usePlotlyTable(figureSource, options = {}) {
     plotHostRef,
     plotlyFigure,
     hasPlotlyTable,
+    isRendering,
     plotFigureRenderKey,
     renderPlot,
     purgePlot,

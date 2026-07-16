@@ -10,60 +10,72 @@
         class="q-mb-md"
       />
       <div class="text-body1">
-        Connect <strong>two</strong> upstream tabular nodes to this node’s left port
+        Connect <strong>two</strong> table nodes to this node’s left port
         (Read CSV/Excel/JSON, Filter, Cleaning, Merge, Schema Editor, or similar).
       </div>
     </div>
 
     <div
       v-else-if="incomingCount === 1"
-      class="editor-node-empty text-center q-pa-xl"
+      class="fuzzy-waiting"
     >
-      <q-icon
-        name="hourglass_top"
-        size="3em"
-        class="q-mb-md"
-      />
-      <div class="text-body1">
-        Waiting for a second dataset — connect another upstream node to the left port.
+      <div class="editor-node-empty text-center q-pa-lg fuzzy-waiting__callout">
+        <q-icon
+          name="hourglass_top"
+          size="3em"
+          class="q-mb-md"
+        />
+        <div class="text-body1">
+          Waiting for a second dataset — connect another table node to the left port.
+        </div>
       </div>
       <div
-        v-if="leftSourceNode"
-        class="q-mt-lg text-left"
+        v-if="primarySourceNode"
+        class="upstream-preview fuzzy-waiting__preview"
       >
         <PlotlyTablePreview
-          v-if="hasLeftTablePreview"
+          v-show="hasLeftTablePreview"
+          :key="primarySourceNode.html_id"
           title="Primary dataset (connected)"
-          :response-data="leftSourceNode?.response_data"
+          :response-data="primarySourceNode.response_data"
+          show-row-toggle
+          v-model:preview-max-rows="previewMaxRows"
+          :loading="upstreamPreviewRefreshing"
+          :toggle-disabled="upstreamPreviewRefreshing || applying"
         />
         <div
-          v-else
+          v-show="!hasLeftTablePreview"
           class="editor-node-placeholder upstream-preview__empty"
         >
           <div class="text-body2">
-            Run the connected upstream node to load its preview.
+            Run the connected input node to show a table preview.
           </div>
+        </div>
+        <div
+          v-if="leftStatsSummary"
+          class="upstream-preview__meta text-caption q-mt-xs"
+        >
+          {{ leftStatsSummary }}
         </div>
       </div>
     </div>
 
-    <template v-else>
-      <q-card
-        v-if="incomingCount > 2"
-        flat
-        bordered
-        dark
-        class="fuzzy-join-banner q-mb-md q-pa-sm"
-      >
-        <div class="text-subtitle2 text-weight-medium q-mb-xs">
-          Extra inputs detected ({{ incomingCount }})
-        </div>
-        <div class="text-caption text-grey-5">
-          Fuzzy Join uses the <strong>first two</strong> connections only (primary + lookup).
-          Disconnect extras or reorder connections if needed.
-        </div>
-      </q-card>
+    <div
+      v-else-if="incomingCount > 2"
+      class="editor-node-empty text-center q-pa-xl"
+    >
+      <q-icon
+        name="warning"
+        size="3em"
+        class="q-mb-md"
+      />
+      <div class="text-body1">
+        This node accepts <strong>two</strong> incoming connections only.
+        Remove extra wires from the left port on the canvas.
+      </div>
+    </div>
 
+    <template v-else>
       <!-- Upstream previews -->
       <div class="row q-col-gutter-md q-mb-md">
         <div class="col-12 col-md-6">
@@ -71,16 +83,20 @@
             <PlotlyTablePreview
               v-if="hasLeftTablePreview"
               title="Primary (left)"
-              :response-data="leftSourceNode?.response_data"
+              :response-data="primarySourceNode?.response_data"
+              show-row-toggle
+              v-model:preview-max-rows="previewMaxRows"
+              :loading="upstreamPreviewRefreshing"
+              :toggle-disabled="upstreamPreviewRefreshing || applying"
             >
               <template #heading-actions>
                 <q-chip
-                  v-if="leftSourceNode"
+                  v-if="primarySourceNode"
                   dense
                   size="sm"
                   class="q-ml-sm"
                 >
-                  {{ leftSourceNode.name }}
+                  {{ primarySourceNode.name }}
                 </q-chip>
               </template>
             </PlotlyTablePreview>
@@ -89,7 +105,7 @@
               class="editor-node-placeholder upstream-preview__empty"
             >
               <div class="text-body2">
-                Run the primary upstream node for a preview.
+                Run the primary input node to show a preview.
               </div>
             </div>
             <div
@@ -105,16 +121,20 @@
             <PlotlyTablePreview
               v-if="hasRightTablePreview"
               title="Lookup (right)"
-              :response-data="rightSourceNode?.response_data"
+              :response-data="lookupSourceNode?.response_data"
+              show-row-toggle
+              v-model:preview-max-rows="previewMaxRows"
+              :loading="upstreamPreviewRefreshing"
+              :toggle-disabled="upstreamPreviewRefreshing || applying"
             >
               <template #heading-actions>
                 <q-chip
-                  v-if="rightSourceNode"
+                  v-if="lookupSourceNode"
                   dense
                   size="sm"
                   class="q-ml-sm"
                 >
-                  {{ rightSourceNode.name }}
+                  {{ lookupSourceNode.name }}
                 </q-chip>
               </template>
             </PlotlyTablePreview>
@@ -123,7 +143,7 @@
               class="editor-node-placeholder upstream-preview__empty"
             >
               <div class="text-body2">
-                Run the lookup upstream node for a preview.
+                Run the lookup input node to show a preview.
               </div>
             </div>
             <div
@@ -136,309 +156,260 @@
         </div>
       </div>
 
-      <q-card
-        flat
-        bordered
-        dark
-        class="fuzzy-section-card q-pa-sm q-mb-md"
-      >
-        <div class="text-subtitle2 text-weight-medium q-mb-sm">
-          Source assignment
-        </div>
-        <q-option-group
-          v-model="sourceSelectionMode"
-          :options="sourceSelectionModeOptions"
-          type="radio"
-          color="primary"
-          dark
-          dense
-          class="q-mb-sm"
-        />
-        <div
-          v-if="sourceSelectionMode === 'manual'"
-          class="row q-col-gutter-sm"
-        >
-          <div class="col-12 col-md-6">
-            <q-select
-              v-model="primarySourceHtmlId"
-              :options="connectedSourceOptions"
-              label="Primary dataset"
-              emit-value
-              map-options
-              dense
-              filled
-              dark
-              clearable
-            />
-          </div>
-          <div class="col-12 col-md-6">
-            <q-select
-              v-model="lookupSourceHtmlId"
-              :options="connectedSourceOptions"
-              label="Lookup dataset"
-              emit-value
-              map-options
-              dense
-              filled
-              dark
-              clearable
-            />
+      <div class="row items-center q-mb-sm q-col-gutter-sm">
+        <div class="col">
+          <div class="text-caption text-grey-5">
+            Primary and lookup follow the first two left-port connections
+            (by connection id). Use Swap to reverse them.
           </div>
         </div>
-        <div
-          v-else
-          class="text-caption text-grey-5"
-        >
-          Auto mode uses the first two connections (by connection id) as primary, then lookup.
+        <div class="col-auto row no-wrap">
+          <q-btn
+            flat
+            dense
+            color="primary"
+            icon="swap_horiz"
+            label="Swap primary ↔ lookup"
+            @click="swapSides"
+          />
+          <q-btn
+            flat
+            dense
+            color="secondary"
+            icon="auto_fix_high"
+            class="q-ml-sm"
+            label="Auto-detect match columns"
+            :disable="!canAutoDetect"
+            @click="autoDetectMatchColumns"
+          />
         </div>
-      </q-card>
-
-      <div class="row q-mb-sm">
-        <q-btn
-          flat
-          dense
-          color="primary"
-          icon="swap_horiz"
-          label="Swap primary ↔ lookup"
-          @click="swapSides"
-        />
-        <q-btn
-          flat
-          dense
-          color="secondary"
-          icon="auto_fix_high"
-          class="q-ml-sm"
-          label="Auto-detect match columns"
-          :disable="!canAutoDetect"
-          @click="autoDetectMatchColumns"
-        />
       </div>
 
       <div class="column q-gutter-md">
-        <!-- Dataset metadata -->
-        <q-card
-          flat
-          bordered
-          dark
-          class="fuzzy-section-card q-pa-sm"
-        >
-          <div class="text-subtitle2 text-weight-medium row items-center q-mb-sm">
-            <q-icon
-              name="dataset"
-              size="sm"
-              class="q-mr-xs"
-            />
-            Dataset metadata
-          </div>
-          <div class="row q-col-gutter-md">
-            <div class="col-12 col-md-6">
-              <q-input
-                v-model="leftDatasetMeta.name"
-                label="Primary dataset name"
-                dense
-                filled
-                dark
-                hint="Label for match_source / debugging."
-              />
-              <q-slider
-                v-model="leftDatasetMeta.weight"
-                :min="0"
-                :max="2"
-                :step="0.1"
-                label
-                label-always
-                color="primary"
-                class="q-mt-md"
-              >
-                <template #label="{ value }">
-                  Weight {{ value.toFixed(1) }}
-                </template>
-              </q-slider>
-              <q-toggle
-                v-model="leftDatasetMeta.pre_cleaned"
-                label="Pre-cleaned (skip most preprocessing)"
-                color="primary"
-                dark
-                dense
-              />
-            </div>
-            <div class="col-12 col-md-6">
-              <q-input
-                v-model="rightDatasetMeta.name"
-                label="Lookup dataset name"
-                dense
-                filled
-                dark
-              />
-              <q-slider
-                v-model="rightDatasetMeta.weight"
-                :min="0"
-                :max="2"
-                :step="0.1"
-                label
-                label-always
-                color="secondary"
-                class="q-mt-md"
-              >
-                <template #label="{ value }">
-                  Weight {{ value.toFixed(1) }}
-                </template>
-              </q-slider>
-              <q-toggle
-                v-model="rightDatasetMeta.pre_cleaned"
-                label="Pre-cleaned (skip most preprocessing)"
-                color="secondary"
-                dark
-                dense
-              />
-            </div>
-          </div>
-        </q-card>
-
         <!-- Match columns -->
-        <div>
-          <div class="text-subtitle2 text-weight-medium row items-center q-mb-xs">
-            <q-icon
-              name="vpn_key"
-              size="sm"
-              class="q-mr-xs"
-            />
-            Match columns
-          </div>
-          <div class="text-caption text-grey-5 q-mb-sm">
-            One or more text columns per side. Backend concatenates via
-            <code>key_join</code> (space_concat) before <code>process.extract</code>.
-          </div>
-          <div class="row q-col-gutter-sm">
-            <div class="col-12 col-md-6">
-              <q-select
-                v-model="leftMatchColumns"
-                :options="leftColumnOptions"
-                label="Primary match columns"
-                multiple
-                use-chips
-                emit-value
-                map-options
-                dense
-                filled
-                dark
-              />
+        <q-expansion-item
+          v-model="matchColumnsOpen"
+          dense
+          dark
+          icon="vpn_key"
+          label="Match columns"
+        >
+          <q-card
+            flat
+            dark
+            class="q-pa-sm bg-grey-10"
+          >
+            <div class="text-caption text-grey-5 q-mb-sm">
+              One or more text columns per side. Match columns are combined into a single
+              search key before fuzzy matching.
             </div>
-            <div class="col-12 col-md-6">
-              <q-select
-                v-model="rightMatchColumns"
-                :options="rightColumnOptions"
-                label="Lookup match columns"
-                multiple
-                use-chips
-                emit-value
-                map-options
-                dense
-                filled
-                dark
-              />
+            <div class="row q-col-gutter-sm">
+              <div class="col-12 col-md-6">
+                <q-select
+                  v-model="leftMatchColumns"
+                  :options="leftColumnOptions"
+                  label="Primary match columns"
+                  multiple
+                  use-chips
+                  emit-value
+                  map-options
+                  dense
+                  filled
+                  dark
+                />
+              </div>
+              <div class="col-12 col-md-6">
+                <q-select
+                  v-model="rightMatchColumns"
+                  :options="rightColumnOptions"
+                  label="Lookup match columns"
+                  multiple
+                  use-chips
+                  emit-value
+                  map-options
+                  dense
+                  filled
+                  dark
+                />
+              </div>
             </div>
-          </div>
-        </div>
 
-        <q-separator dark />
+            <q-separator
+              dark
+              class="q-my-md"
+            />
 
-        <!-- Scorer & threshold -->
-        <div class="row q-col-gutter-md">
-          <div class="col-12 col-md-6">
-            <q-select
-              v-model="scorer"
-              :options="scorerOptions"
-              label="Similarity algorithm (RapidFuzz)"
-              emit-value
-              map-options
-              dense
-              filled
-              dark
-            >
-              <template #prepend>
-                <q-icon name="psychology" />
-              </template>
-              <template #option="scope">
-                <q-item v-bind="scope.itemProps">
-                  <q-item-section>
-                    <q-item-label>{{ scope.opt.label }}</q-item-label>
-                    <q-item-label caption>
-                      {{ scope.opt.hint }}
-                    </q-item-label>
-                  </q-item-section>
-                  <q-item-section
-                    v-if="scope.opt.recommended"
-                    side
-                  >
-                    <q-badge color="primary">
-                      recommended
-                    </q-badge>
-                  </q-item-section>
-                </q-item>
-              </template>
-            </q-select>
-          </div>
-          <div class="col-12 col-md-6">
-            <q-input
-              v-model.number="matchingThreshold"
-              type="number"
-              label="Matching threshold (%)"
-              dense
-              filled
-              dark
-              :min="0"
-              :max="100"
-              hint="Minimum RapidFuzz score to accept a match (default 80)."
-            />
-            <q-slider
-              v-model="matchingThreshold"
-              :min="0"
-              :max="100"
-              :step="1"
-              label
-              color="primary"
-              dark
-              class="q-mt-sm"
-            />
-            <q-input
-              v-model.number="minAcceptableScore"
-              type="number"
-              label="Minimum acceptable score"
-              dense
-              filled
-              dark
-              :min="0"
-              :max="100"
-              hint="Independent floor applied by backend after scoring."
-              class="q-mt-sm"
-            />
-          </div>
-        </div>
+            <div class="row q-col-gutter-md">
+              <div class="col-12 col-md-6">
+                <q-select
+                  v-model="scorer"
+                  :options="SCORERS"
+                  label="Similarity algorithm"
+                  emit-value
+                  map-options
+                  dense
+                  filled
+                  dark
+                >
+                  <template #prepend>
+                    <q-icon name="psychology" />
+                  </template>
+                  <template #option="scope">
+                    <q-item v-bind="scope.itemProps">
+                      <q-item-section>
+                        <q-item-label>{{ scope.opt.label }}</q-item-label>
+                        <q-item-label caption>
+                          {{ scope.opt.hint }}
+                        </q-item-label>
+                      </q-item-section>
+                      <q-item-section
+                        v-if="scope.opt.recommended"
+                        side
+                      >
+                        <q-badge color="primary">
+                          recommended
+                        </q-badge>
+                      </q-item-section>
+                    </q-item>
+                  </template>
+                </q-select>
+              </div>
+              <div class="col-12 col-md-6">
+                <q-input
+                  v-model.number="matchingThreshold"
+                  type="number"
+                  label="Matching threshold (%)"
+                  dense
+                  filled
+                  dark
+                  :min="0"
+                  :max="100"
+                  hint="Minimum similarity score to accept a match (default 80)."
+                />
+                <q-slider
+                  v-model="matchingThreshold"
+                  :min="0"
+                  :max="100"
+                  :step="1"
+                  label
+                  color="primary"
+                  dark
+                  class="q-mt-sm"
+                />
+              </div>
+            </div>
 
-        <div class="row q-col-gutter-md items-center">
-          <div class="col-12 col-sm-6">
-            <q-select
-              v-model="maxMatchesPerRow"
-              :options="maxMatchesOptions"
-              label="Max matches per primary row"
-              emit-value
-              map-options
-              dense
-              filled
-              dark
-            />
-          </div>
-          <div class="col-12 col-sm-6">
-            <q-toggle
-              v-model="useRapidfuzzProcessor"
-              label="Use RapidFuzz default_process (utils.default_process)"
-              color="primary"
-              dark
-              dense
-            />
-          </div>
-        </div>
+            <div class="row q-col-gutter-md items-start q-mt-sm">
+              <div class="col-12 col-sm-6">
+                <q-select
+                  v-model="maxMatchesPerRow"
+                  :options="maxMatchesOptions"
+                  label="Max matches per primary row"
+                  emit-value
+                  map-options
+                  dense
+                  filled
+                  dark
+                />
+              </div>
+              <div class="col-12 col-sm-6">
+                <q-toggle
+                  v-model="useRapidfuzzProcessor"
+                  label="Apply default text normalization before matching"
+                  color="primary"
+                  dark
+                  dense
+                />
+                <div class="text-caption text-grey-5 q-mt-xs">
+                  {{ rapidfuzzProcessorHelp }}
+                </div>
+              </div>
+            </div>
+          </q-card>
+        </q-expansion-item>
+
+        <!-- Dataset metadata -->
+        <q-expansion-item
+          v-model="datasetMetaOpen"
+          dense
+          dark
+          icon="dataset"
+          label="Dataset metadata"
+        >
+          <q-card
+            flat
+            dark
+            class="q-pa-sm bg-grey-10"
+          >
+            <div class="text-caption text-grey-5 q-mb-sm">
+              Optional labels and cleaning flags. They do not choose match columns —
+              only how keys are cleaned and (for lookup weight) how exact score ties break.
+            </div>
+            <div class="row q-col-gutter-md">
+              <div class="col-12 col-md-6">
+                <q-input
+                  v-model="leftDatasetMeta.name"
+                  label="Primary dataset name"
+                  dense
+                  filled
+                  dark
+                  hint="Optional label for this side (UI / form only)."
+                />
+                <q-toggle
+                  v-model="leftDatasetMeta.pre_cleaned"
+                  label="Pre-cleaned (skip most preprocessing)"
+                  color="primary"
+                  dark
+                  dense
+                  class="q-mt-sm"
+                />
+                <div class="text-caption text-grey-5 q-mt-xs">
+                  {{ primaryPreCleanedHelp }}
+                </div>
+              </div>
+              <div class="col-12 col-md-6">
+                <q-input
+                  v-model="rightDatasetMeta.name"
+                  label="Lookup dataset name"
+                  dense
+                  filled
+                  dark
+                  hint="Written to matched_source_df when a row matches."
+                />
+                <div class="text-caption text-grey-5 q-mt-md q-mb-xs">
+                  Dataset weight: {{ Number(rightDatasetMeta.weight).toFixed(1) }}
+                </div>
+                <q-slider
+                  v-model="rightDatasetMeta.weight"
+                  :min="0"
+                  :max="2"
+                  :step="0.1"
+                  label
+                  label-always
+                  color="secondary"
+                >
+                  <template #label="{ value }">
+                    Weight {{ value.toFixed(1) }}
+                  </template>
+                </q-slider>
+                <div class="text-caption text-grey-5 q-mt-xs">
+                  {{ lookupWeightHelp }}
+                </div>
+                <q-toggle
+                  v-model="rightDatasetMeta.pre_cleaned"
+                  label="Pre-cleaned (skip most preprocessing)"
+                  color="secondary"
+                  dark
+                  dense
+                  class="q-mt-sm"
+                />
+                <div class="text-caption text-grey-5 q-mt-xs">
+                  {{ lookupPreCleanedHelp }}
+                </div>
+              </div>
+            </div>
+          </q-card>
+        </q-expansion-item>
 
         <!-- Preprocessing -->
         <q-expansion-item
@@ -456,7 +427,7 @@
           >
             <q-option-group
               v-model="preprocessingMode"
-              :options="preprocessingModeOptions"
+              :options="PREPROCESSING_MODES"
               type="radio"
               color="primary"
               dark
@@ -545,39 +516,78 @@
             dark
             class="q-pa-sm bg-grey-10"
           >
-            <q-option-group
-              v-model="conflictStrategy"
-              :options="conflictStrategyOptions"
-              type="radio"
-              color="primary"
-              dark
-              dense
-            />
-            <q-input
-              v-if="conflictStrategy === 'score_gap'"
-              v-model.number="minScoreGap"
-              type="number"
-              label="Minimum score gap vs runner-up"
-              dense
-              filled
-              dark
-              class="q-mt-sm"
-              :min="0"
-              :max="100"
-            />
-            <q-select
-              v-if="conflictStrategy === 'score_gap'"
-              v-model="scoreGapType"
-              :options="scoreGapTypeOptions"
-              label="Score gap type"
-              emit-value
-              map-options
-              dense
-              filled
-              dark
-              class="q-mt-sm"
-              hint="absolute = points; relative = % of winner score."
-            />
+            <div class="text-caption text-grey-5 q-mb-sm">
+              When one primary row has several lookup candidates above the matching
+              threshold, these rules pick the winner (or reject the match).
+              Candidates are always sorted by similarity score first.
+            </div>
+
+            <div class="column q-gutter-sm">
+              <q-radio
+                v-for="opt in CONFLICT_STRATEGIES"
+                :key="opt.value"
+                v-model="conflictStrategy"
+                :val="opt.value"
+                color="primary"
+                dark
+                dense
+              >
+                <div>
+                  <div class="text-body2">
+                    {{ opt.label }}
+                  </div>
+                  <div class="text-caption text-grey-5">
+                    {{ opt.hint }}
+                  </div>
+                </div>
+              </q-radio>
+            </div>
+
+            <div class="text-caption text-grey-5 q-mt-sm q-mb-xs">
+              {{ conflictStrategyHelp }}
+            </div>
+
+            <template v-if="conflictStrategy === 'score_gap'">
+              <q-input
+                v-model.number="minScoreGap"
+                type="number"
+                label="Minimum score gap vs runner-up"
+                dense
+                filled
+                dark
+                class="q-mt-sm"
+                :min="0"
+                :max="100"
+                :hint="scoreGapValueHint"
+              />
+              <q-select
+                v-model="scoreGapType"
+                :options="SCORE_GAP_TYPES"
+                label="Score gap type"
+                emit-value
+                map-options
+                dense
+                filled
+                dark
+                class="q-mt-sm"
+                :hint="scoreGapTypeHint"
+              >
+                <template #option="scope">
+                  <q-item v-bind="scope.itemProps">
+                    <q-item-section>
+                      <q-item-label>{{ scope.opt.label }}</q-item-label>
+                      <q-item-label caption>
+                        {{ scope.opt.hint }}
+                      </q-item-label>
+                    </q-item-section>
+                  </q-item>
+                </template>
+              </q-select>
+              <div class="text-caption text-grey-5 q-mt-sm">
+                {{ scoreGapExampleHelp }}
+              </div>
+            </template>
+
             <q-toggle
               v-model="useDatasetWeightTiebreak"
               label="Tie-break using dataset weight when scores are equal"
@@ -586,6 +596,12 @@
               dense
               class="q-mt-sm"
             />
+            <div class="text-caption text-grey-5 q-mt-xs">
+              Only matters when two candidates share the exact same score.
+              Uses the lookup dataset weight from Dataset metadata (default 1).
+              Higher weight wins the tie; if still tied, order is stable by sort.
+              Leave off unless you intentionally weight one lookup source higher.
+            </div>
           </q-card>
         </q-expansion-item>
 
@@ -596,7 +612,6 @@
           dark
           icon="output"
           label="Output & unmatched rows"
-          default-opened
         >
           <q-card
             flat
@@ -605,7 +620,7 @@
           >
             <q-select
               v-model="outputMode"
-              :options="outputModeOptions"
+              :options="OUTPUT_MODES"
               label="Output mode"
               emit-value
               map-options
@@ -613,15 +628,26 @@
               filled
               dark
             />
-            <q-option-group
-              v-model="unmatchedHandling"
-              :options="unmatchedHandlingOptions"
-              type="radio"
-              color="primary"
-              dark
-              dense
-              class="q-mt-md"
-            />
+            <div class="column q-gutter-sm q-mt-md">
+              <q-radio
+                v-for="opt in UNMATCHED_HANDLING"
+                :key="opt.value"
+                v-model="unmatchedHandling"
+                :val="opt.value"
+                color="primary"
+                dark
+                dense
+              >
+                <div>
+                  <div class="text-body2">
+                    {{ opt.label }}
+                  </div>
+                  <div class="text-caption text-grey-5">
+                    {{ opt.hint }}
+                  </div>
+                </div>
+              </q-radio>
+            </div>
             <div class="text-subtitle2 text-weight-medium q-mt-md q-mb-xs">
               Score columns in output
             </div>
@@ -676,6 +702,20 @@
             dark
             class="q-pa-sm bg-grey-10"
           >
+            <div class="text-caption text-grey-5 q-mb-sm">
+              Without blocking, every primary row is compared to every lookup row
+              (primary × lookup). Blocking puts lookup keys into buckets and only
+              compares rows that share a bucket — much faster on large tables,
+              with a small risk of missing a true match that lands in different buckets.
+            </div>
+
+            <div
+              v-if="blockingPairEstimate"
+              class="text-caption text-grey-5 q-mb-sm"
+            >
+              {{ blockingPairEstimate }}
+            </div>
+
             <q-toggle
               v-model="blocking.enabled"
               label="Enable blocking (reduce O(n²) comparisons)"
@@ -683,10 +723,16 @@
               dark
               dense
             />
+            <div class="text-caption text-grey-5 q-mt-xs q-mb-sm">
+              Leave off for small datasets (accurate, simple). Turn on when
+              primary × lookup gets large (roughly hundreds of thousands of pairs
+              or more) so the join stays responsive.
+            </div>
+
             <template v-if="blocking.enabled">
               <q-select
                 v-model="blocking.strategy"
-                :options="blockingStrategyOptions"
+                :options="BLOCKING_STRATEGIES"
                 label="Blocking strategy"
                 emit-value
                 map-options
@@ -694,10 +740,26 @@
                 filled
                 dark
                 class="q-mt-sm"
-              />
+                :hint="blockingStrategyHint"
+              >
+                <template #option="scope">
+                  <q-item v-bind="scope.itemProps">
+                    <q-item-section>
+                      <q-item-label>{{ scope.opt.label }}</q-item-label>
+                      <q-item-label caption>
+                        {{ scope.opt.hint }}
+                      </q-item-label>
+                    </q-item-section>
+                  </q-item>
+                </template>
+              </q-select>
+              <div class="text-caption text-grey-5 q-mt-xs">
+                {{ blockingStrategyHelp }}
+              </div>
+
               <q-select
                 v-model="blocking.key_normalization"
-                :options="blockingKeyNormalizationOptions"
+                :options="BLOCKING_KEY_NORMALIZATION"
                 label="Blocking key normalization"
                 emit-value
                 map-options
@@ -705,7 +767,25 @@
                 filled
                 dark
                 class="q-mt-sm"
-              />
+                :hint="blockingNormHint"
+              >
+                <template #option="scope">
+                  <q-item v-bind="scope.itemProps">
+                    <q-item-section>
+                      <q-item-label>{{ scope.opt.label }}</q-item-label>
+                      <q-item-label caption>
+                        {{ scope.opt.hint }}
+                      </q-item-label>
+                    </q-item-section>
+                  </q-item>
+                </template>
+              </q-select>
+              <div class="text-caption text-grey-5 q-mt-xs">
+                Normalization only affects which bucket a key goes into, not the
+                final similarity score. Prefer the same style of cleaning you use
+                in preprocessing so "München" and "Munchen" can share a bucket.
+              </div>
+
               <q-input
                 v-if="blocking.strategy === 'length_bucket'"
                 v-model.number="blocking.length_bucket_size"
@@ -717,8 +797,16 @@
                 class="q-mt-sm"
                 :min="1"
                 :max="20"
+                :hint="lengthBucketSizeHint"
               />
+              <div
+                v-if="blocking.strategy === 'length_bucket'"
+                class="text-caption text-grey-5 q-mt-xs"
+              >
+                {{ lengthBucketExampleHelp }}
+              </div>
             </template>
+
             <q-input
               v-model.number="maxCandidatePairs"
               type="number"
@@ -728,8 +816,16 @@
               dark
               class="q-mt-sm"
               :min="1000"
-              hint="Backend aborts if primary × lookup exceeds this cap."
+              :hint="maxCandidatePairsHint"
             />
+            <div class="text-caption text-grey-5 q-mt-xs">
+              Safety valve: if primary × lookup exceeds this number, the backend
+              aborts before running (even with blocking off). Raise it for big
+              intentional joins; lower it to fail fast on accidental cartesian
+              explosions. Blocking does not change this check — it still uses
+              full primary × lookup size.
+            </div>
+
             <q-toggle
               v-model="cacheNormalizedStrings"
               label="Cache normalized strings"
@@ -738,6 +834,11 @@
               dense
               class="q-mt-sm"
             />
+            <div class="text-caption text-grey-5 q-mt-xs">
+              Remembers cleaned match keys so the same string is not normalized
+              twice. Keep on for typical runs (faster, a little more memory).
+              Turn off only when debugging preprocessing or memory is tight.
+            </div>
           </q-card>
         </q-expansion-item>
 
@@ -805,8 +906,7 @@
             label="Dry-run preview"
             icon="preview"
             dense
-            :disable="!canDryRun"
-            :loading="dryRunning"
+            :disable="!hasJoinInputsReady"
             @click="handleDryRun"
           />
           <q-btn
@@ -822,132 +922,114 @@
         </div>
       </div>
 
-      <!-- Results -->
-      <template v-if="hasAnyResult">
-        <q-tabs
-          v-model="resultTab"
-          dense
-          dark
-          class="q-mt-lg"
-          active-color="primary"
-          indicator-color="primary"
-        >
-          <q-tab
-            name="matched"
-            label="Matched"
-            icon="check_circle"
-          />
-          <q-tab
-            v-if="showUnmatchedTab"
-            name="unmatched"
-            label="Unmatched"
-            icon="highlight_off"
-          />
-          <q-tab
-            v-if="showDebugTab"
-            name="debug"
-            label="Match table"
-            icon="grid_on"
-          />
-        </q-tabs>
-        <q-tab-panels
-          v-model="resultTab"
-          dark
-          animated
-          class="bg-transparent"
-        >
-          <q-tab-panel
-            name="matched"
-            class="q-pa-none q-pt-sm"
-          >
-            <PlotlyTablePreview
-              v-if="hasMatchedPreview"
-              title="Matched rows"
-              :response-data="matchedPreviewData"
-            />
-            <div
-              v-else
-              class="editor-node-placeholder"
-            >
-              <div class="text-body2">
-                No matched preview yet — run the workflow after applying.
-              </div>
-            </div>
-          </q-tab-panel>
-          <q-tab-panel
-            v-if="showUnmatchedTab"
-            name="unmatched"
-            class="q-pa-none q-pt-sm"
-          >
-            <PlotlyTablePreview
-              v-if="hasUnmatchedPreview"
-              title="Unmatched rows"
-              :response-data="unmatchedPreviewData"
-            />
-          </q-tab-panel>
-          <q-tab-panel
-            v-if="showDebugTab"
-            name="debug"
-            class="q-pa-none q-pt-sm"
-          >
-            <PlotlyTablePreview
-              v-if="hasDebugPreview"
-              title="Match table"
-              :response-data="debugPreviewData"
-            />
-          </q-tab-panel>
-        </q-tab-panels>
+      <PlotlyTablePreview
+        ref="tablePreviewRef"
+        class="q-mt-sm"
+        title="Result preview"
+        :response-data="nodeItem?.response_data"
+        :loading="previewRefreshing || applying"
+        show-row-toggle
+        v-model:preview-max-rows="resultPreviewMaxRows"
+        :toggle-disabled="previewRefreshing || applying"
+      />
 
-        <div
-          v-if="nodeItem?.response_data?.stats"
-          class="stats-container q-mt-sm"
-        >
-          <q-list
-            dense
-            bordered
-            separator
-            dark
-          >
-            <q-item>
-              <q-item-section>
-                <q-item-label class="text-weight-bold">
-                  Result statistics
-                </q-item-label>
-              </q-item-section>
-            </q-item>
-            <q-item>
-              <q-item-section>
-                <q-item-label caption>Rows</q-item-label>
-                <q-item-label>{{ nodeItem.response_data.stats.rows }}</q-item-label>
-              </q-item-section>
-              <q-item-section>
-                <q-item-label caption>Columns</q-item-label>
-                <q-item-label>{{ nodeItem.response_data.stats.columns }}</q-item-label>
-              </q-item-section>
-            </q-item>
-            <q-item v-if="matchStatsSummary">
-              <q-item-section>
-                <q-item-label caption>Match summary</q-item-label>
-                <q-item-label class="text-caption">
-                  {{ matchStatsSummary }}
-                </q-item-label>
-              </q-item-section>
-            </q-item>
-          </q-list>
+      <!-- Response summary -->
+      <q-card
+        v-if="matchStatsSummary"
+        flat
+        bordered
+        dark
+        class="fuzzy-match-stats q-pa-sm q-mt-md"
+      >
+        <div class="text-subtitle2 text-weight-medium q-mb-xs">
+          Match summary
         </div>
-      </template>
+        <div class="text-body2">
+          {{ matchStatsSummary }}
+        </div>
+      </q-card>
 
       <div
-        v-else-if="!applying"
+        v-if="nodeItem?.response_data?.stats || hasMatchedPreview || hasUnmatchedPreview"
+        class="stats-container q-mt-sm"
+      >
+        <q-list
+          dense
+          bordered
+          separator
+          dark
+        >
+          <q-item>
+            <q-item-section>
+              <q-item-label class="text-weight-bold">
+                Result statistics
+              </q-item-label>
+            </q-item-section>
+          </q-item>
+          <q-item v-if="nodeItem?.response_data?.stats">
+            <q-item-section>
+              <q-item-label caption>Rows</q-item-label>
+              <q-item-label>{{ nodeItem.response_data.stats.rows }}</q-item-label>
+            </q-item-section>
+            <q-item-section>
+              <q-item-label caption>Columns</q-item-label>
+              <q-item-label>{{ nodeItem.response_data.stats.columns }}</q-item-label>
+            </q-item-section>
+          </q-item>
+          <q-item v-if="unmatchedRowCount != null">
+            <q-item-section>
+              <q-item-label caption>Unmatched rows</q-item-label>
+              <q-item-label>{{ unmatchedRowCount }}</q-item-label>
+            </q-item-section>
+          </q-item>
+        </q-list>
+
+        <div class="q-mt-sm">
+          <PlotlyTablePreview
+            v-if="hasMatchedPreview"
+            title="Matched rows"
+            :response-data="matchedPreviewResponse"
+            :loading="previewRefreshing || applying"
+            show-row-toggle
+            v-model:preview-max-rows="resultPreviewMaxRows"
+            :toggle-disabled="previewRefreshing || applying"
+          />
+          <PlotlyTablePreview
+            v-if="hasUnmatchedPreview"
+            class="q-mt-sm"
+            title="Unmatched rows"
+            :response-data="unmatchedPreviewResponse"
+            :loading="previewRefreshing || applying"
+            show-row-toggle
+            v-model:preview-max-rows="resultPreviewMaxRows"
+            :toggle-disabled="previewRefreshing || applying"
+          />
+          <div
+            v-else-if="unmatchedRowCount > 0"
+            class="editor-node-placeholder upstream-preview__empty q-mt-sm"
+          >
+            <div class="text-body2">
+              {{ unmatchedRowCount }} unmatched row(s) —
+              re-apply fuzzy join to load the unmatched preview.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div
+        v-if="!hasTablePreview
+          && !hasMatchedPreview
+          && !hasUnmatchedPreview
+          && !nodeItem?.response_data?.stats"
         class="editor-node-placeholder q-mt-md"
       >
         <q-icon
-          name="join_full"
+          name="table_rows"
           size="2.5em"
           class="q-mb-sm"
         />
         <div class="text-body2">
-          Apply fuzzy join to preview matched rows here.
+          Apply fuzzy join to load matched / unmatched previews and statistics here.
         </div>
       </div>
     </template>
@@ -960,8 +1042,17 @@ import {
 } from 'vue';
 import { useQuasar } from 'quasar';
 import { useEditorStore } from 'src/stores/editor-store';
+import { extractErrorMessage } from 'src/utils/editorNodeUtils';
+import { useNodePanelClear } from 'src/composables/useNodePanelClear';
+import { useNodeTablePreviewRows } from 'src/composables/useNodeTablePreviewRows';
 import PlotlyTablePreview from '../PlotlyTable/PlotlyTablePreview.vue';
-import { hasTablePreviewData } from '../PlotlyTable/plotlyTable';
+import {
+  hasTablePreviewData,
+  normalizePreviewRows,
+  readPreviewMaxRowsFromFormData,
+  extractPlotlyTableAsRecords,
+  buildPlotlyTableFigureFromRecords,
+} from '../PlotlyTable/plotlyTable';
 
 defineOptions({ name: 'FuzzyJoinNodePanel' });
 
@@ -1000,19 +1091,30 @@ const SCORERS = [
   },
 ];
 
-const SOURCE_SELECTION_MODES = [
-  { label: 'Auto — first two connections (by id)', value: 'auto' },
-  { label: 'Manual — pick primary and lookup', value: 'manual' },
-];
-
 const SCORE_GAP_TYPES = [
-  { label: 'Absolute (points)', value: 'absolute' },
-  { label: 'Relative (% of winner)', value: 'relative' },
+  {
+    label: 'Absolute (points)',
+    value: 'absolute',
+    hint: 'Gap is winner − runner-up in score points (0–100 scale).',
+  },
+  {
+    label: 'Relative (% of winner)',
+    value: 'relative',
+    hint: 'Gap must be at least this % of the winner\'s score.',
+  },
 ];
 
 const BLOCKING_KEY_NORMALIZATION = [
-  { label: 'Lowercase', value: 'lowercase' },
-  { label: 'ASCII fold', value: 'ascii' },
+  {
+    label: 'Lowercase',
+    value: 'lowercase',
+    hint: 'Lowercase only — "Arsenal" and "arsenal" share a bucket.',
+  },
+  {
+    label: 'ASCII fold',
+    value: 'ascii',
+    hint: 'Strip accents then lowercase — "München" ≈ "Munchen".',
+  },
 ];
 
 const PREPROCESSING_MODES = [
@@ -1024,24 +1126,46 @@ const PREPROCESSING_MODES = [
 
 const OUTPUT_MODES = [
   { label: 'Enriched — primary rows + match columns', value: 'enriched' },
-  { label: 'Join — SQL-like merged dataset', value: 'join' },
   { label: 'Match table — full candidate matrix (debug)', value: 'match_table' },
 ];
 
 const UNMATCHED_HANDLING = [
-  { label: 'Keep unmatched rows (default)', value: 'keep' },
-  { label: 'Drop unmatched rows', value: 'drop' },
-  { label: 'Separate unmatched output port', value: 'separate_port' },
+  {
+    label: 'Keep unmatched rows (default)',
+    value: 'keep',
+    hint: 'Primary rows without a match stay in the result (lookup fields null).',
+  },
+  {
+    label: 'Drop unmatched rows',
+    value: 'drop',
+    hint: 'Omit unmatched primary rows from the result parquet; still show them in the Unmatched preview.',
+  },
 ];
 
 const CONFLICT_STRATEGIES = [
-  { label: 'Highest score wins', value: 'highest_score' },
-  { label: 'Score gap — winner must beat runner-up', value: 'score_gap' },
+  {
+    label: 'Highest score wins',
+    value: 'highest_score',
+    hint: 'Always take the best-scoring lookup row (simplest; default).',
+  },
+  {
+    label: 'Score gap — winner must beat runner-up',
+    value: 'score_gap',
+    hint: 'Reject the match if 1st and 2nd place are too close (ambiguous).',
+  },
 ];
 
 const BLOCKING_STRATEGIES = [
-  { label: 'First letter grouping', value: 'first_letter' },
-  { label: 'Length bucketing', value: 'length_bucket' },
+  {
+    label: 'First letter grouping',
+    value: 'first_letter',
+    hint: 'Bucket by first character (after normalization). Fast default.',
+  },
+  {
+    label: 'Length bucketing',
+    value: 'length_bucket',
+    hint: 'Bucket by string length ranges. Useful when names vary a lot.',
+  },
 ];
 
 const DEFAULT_STOPWORDS = ['fc', 'united', 'the', 'club', 'city'];
@@ -1052,12 +1176,13 @@ const props = defineProps({
   nodeItemId: Number,
 });
 
+const { previewMaxRows } = useNodeTablePreviewRows();
+
 const $q = useQuasar();
 const editorStore = useEditorStore();
 
 const scorer = ref('token_set_ratio');
 const matchingThreshold = ref(DEFAULT_MATCHING_THRESHOLD);
-const minAcceptableScore = ref(0);
 const maxCandidatePairs = ref(DEFAULT_MAX_CANDIDATE_PAIRS);
 const maxMatchesPerRow = ref(1);
 const useRapidfuzzProcessor = ref(false);
@@ -1067,7 +1192,6 @@ const rightMatchColumns = ref([]);
 
 const leftDatasetMeta = reactive({
   name: 'primary',
-  weight: 1,
   pre_cleaned: false,
 });
 const rightDatasetMeta = reactive({
@@ -1091,7 +1215,8 @@ const conflictStrategy = ref('highest_score');
 const minScoreGap = ref(5);
 const scoreGapType = ref('absolute');
 const useDatasetWeightTiebreak = ref(false);
-const sourceSelectionMode = ref('auto');
+/** When true, connection order is reversed: 2nd wire = primary, 1st = lookup. */
+const sourcesSwapped = ref(false);
 
 const outputMode = ref('enriched');
 const unmatchedHandling = ref('keep');
@@ -1112,26 +1237,19 @@ const cacheNormalizedStrings = ref(true);
 
 const preprocessingOpen = ref(false);
 const conflictOpen = ref(false);
-const outputOpen = ref(true);
+const outputOpen = ref(false);
 const performanceOpen = ref(false);
+const datasetMetaOpen = ref(false);
+const matchColumnsOpen = ref(true);
 
 const applying = ref(false);
-const dryRunning = ref(false);
+const previewRefreshing = ref(false);
+const upstreamPreviewRefreshing = ref(false);
 const dryRunVisible = ref(false);
-const resultTab = ref('matched');
-
-const primarySourceHtmlId = ref(null);
-const lookupSourceHtmlId = ref(null);
-
-const scorerOptions = SCORERS;
-const sourceSelectionModeOptions = SOURCE_SELECTION_MODES;
-const scoreGapTypeOptions = SCORE_GAP_TYPES;
-const blockingKeyNormalizationOptions = BLOCKING_KEY_NORMALIZATION;
-const preprocessingModeOptions = PREPROCESSING_MODES;
-const outputModeOptions = OUTPUT_MODES;
-const unmatchedHandlingOptions = UNMATCHED_HANDLING;
-const conflictStrategyOptions = CONFLICT_STRATEGIES;
-const blockingStrategyOptions = BLOCKING_STRATEGIES;
+const resultPreviewMaxRows = ref(5);
+const tablePreviewRef = ref(null);
+let skipPreviewRefresh = false;
+let skipUpstreamPreviewRefresh = false;
 
 const maxMatchesOptions = [
   { label: '1 — best match only', value: 1 },
@@ -1165,36 +1283,25 @@ const orderedSourceNodes = computed(() => incomingConnections.value
   .map((c) => nodeByHtmlId(c.sourceId))
   .filter(Boolean));
 
-const connectedSourceOptions = computed(() => orderedSourceNodes.value.map((n) => ({
-  label: n.name || n.html_id,
-  value: n.html_id,
-})));
-
 const primarySourceNode = computed(() => {
-  if (sourceSelectionMode.value === 'manual' && primarySourceHtmlId.value) {
-    return nodeByHtmlId(primarySourceHtmlId.value);
-  }
-  return orderedSourceNodes.value[0] ?? null;
+  if (incomingCount.value < 1) return null;
+  if (incomingCount.value === 1) return orderedSourceNodes.value[0] ?? null;
+  const idx = sourcesSwapped.value ? 1 : 0;
+  return orderedSourceNodes.value[idx] ?? null;
 });
 
 const lookupSourceNode = computed(() => {
-  if (sourceSelectionMode.value === 'manual' && lookupSourceHtmlId.value) {
-    return nodeByHtmlId(lookupSourceHtmlId.value);
-  }
-  return orderedSourceNodes.value[1] ?? null;
+  if (incomingCount.value < 2) return null;
+  const idx = sourcesSwapped.value ? 0 : 1;
+  return orderedSourceNodes.value[idx] ?? null;
 });
 
-/** @deprecated template alias — primary dataset */
-const leftSourceNode = primarySourceNode;
-/** @deprecated template alias — lookup dataset */
-const rightSourceNode = lookupSourceNode;
-
 const leftColumns = computed(
-  () => leftSourceNode.value?.response_data?.stats?.column_names ?? [],
+  () => primarySourceNode.value?.response_data?.stats?.column_names ?? [],
 );
 
 const rightColumns = computed(
-  () => rightSourceNode.value?.response_data?.stats?.column_names ?? [],
+  () => lookupSourceNode.value?.response_data?.stats?.column_names ?? [],
 );
 
 function buildColumnOptions(cols, savedRefs) {
@@ -1228,48 +1335,214 @@ function statsSummary(node) {
   return parts.join(' · ');
 }
 
-const leftStatsSummary = computed(() => statsSummary(leftSourceNode.value));
-const rightStatsSummary = computed(() => statsSummary(rightSourceNode.value));
+const leftStatsSummary = computed(() => statsSummary(primarySourceNode.value));
+const rightStatsSummary = computed(() => statsSummary(lookupSourceNode.value));
+
+const lookupWeightHelp = computed(() => {
+  const w = Number(rightDatasetMeta.weight);
+  const weightLabel = Number.isFinite(w) ? w.toFixed(1) : '1.0';
+  if (!useDatasetWeightTiebreak.value) {
+    return (
+      `Lookup weight (${weightLabel}) only matters when Conflict resolution → `
+      + 'Tie-break using dataset weight when scores are equal is on. '
+      + 'With that off (default), this slider does nothing — leave at 1.0.'
+    );
+  }
+  return (
+    'Tie-break is on: when two lookup candidates have the exact same similarity '
+    + `score, higher weight wins. Current lookup weight ${weightLabel} `
+    + '(0 = never preferred on ties, 2 = strongly preferred). '
+    + 'It does not change the similarity scores themselves.'
+  );
+});
+
+const primaryPreCleanedHelp = computed(() => {
+  if (leftDatasetMeta.pre_cleaned) {
+    return (
+      'On: primary match keys are only trimmed (no lowercase, punctuation, '
+      + 'or stopword changes). Use when upstream data is already cleaned the '
+      + 'way you want to compare it.'
+    );
+  }
+  return (
+    'Off (default): primary keys go through the Preprocessing profile '
+    + '(lowercase, punctuation, stopwords, etc.) before scoring. '
+    + 'Turn on only if this side is already normalized.'
+  );
+});
+
+const lookupPreCleanedHelp = computed(() => {
+  if (rightDatasetMeta.pre_cleaned) {
+    return (
+      'On: lookup match keys are only trimmed. Same idea as primary — skips '
+      + 'most preprocessing for this side only.'
+    );
+  }
+  return (
+    'Off (default): lookup keys use the Preprocessing profile before scoring. '
+    + 'You can mark one side pre-cleaned and still clean the other.'
+  );
+});
+
+const rapidfuzzProcessorHelp = computed(() => {
+  if (useRapidfuzzProcessor.value) {
+    return (
+      'On: RapidFuzz also runs its built-in cleaner (lowercase + strip '
+      + 'non-alphanumeric) on keys right before scoring. This is an extra pass '
+      + 'on top of Preprocessing / Pre-cleaned. Use only if you want that '
+      + 'library default as well.'
+    );
+  }
+  return (
+    'Off (default): scoring uses keys after Fuzzy Join Preprocessing only. '
+    + 'Prefer controlling cleaning in Preprocessing or Dataset metadata → '
+    + 'Pre-cleaned instead of turning this on.'
+  );
+});
+
+const conflictStrategyHelp = computed(() => {
+  if (conflictStrategy.value === 'score_gap') {
+    return (
+      'Score gap mode: after ranking candidates, compare #1 and #2. '
+      + 'If the lead is smaller than your minimum gap, treat the primary row '
+      + 'as unmatched (too ambiguous). If the lead is large enough, keep #1.'
+    );
+  }
+  return (
+    'Highest score mode: keep the top-scoring candidate(s) up to '
+    + '"Max matches per primary row". No ambiguity check — close scores still match.'
+  );
+});
+
+const scoreGapValueHint = computed(() => {
+  if (scoreGapType.value === 'relative') {
+    return (
+      `Require winner − runner-up to be at least ${minScoreGap.value}% of the `
+      + 'winner\'s score.'
+    );
+  }
+  return (
+    `Require winner − runner-up to be at least ${minScoreGap.value} points `
+    + '(on the 0–100 similarity scale).'
+  );
+});
+
+const scoreGapTypeHint = computed(() => {
+  if (scoreGapType.value === 'relative') {
+    return 'Relative: gap ÷ winner × 100 must be ≥ the minimum above.';
+  }
+  return 'Absolute: gap in raw score points must be ≥ the minimum above.';
+});
+
+const scoreGapExampleHelp = computed(() => {
+  const gap = Number(minScoreGap.value) || 0;
+  if (scoreGapType.value === 'relative') {
+    const closePct = (2 / 90) * 100;
+    const clearPct = (10 / 90) * 100;
+    const closeResult = gap <= closePct ? 'accepted' : 'rejected';
+    const clearResult = gap <= clearPct ? 'accepted' : 'rejected';
+    return (
+      `Example (relative ${gap}%): scores 90 vs 88 → gap 2 → `
+      + `${closePct.toFixed(1)}% of winner → ${closeResult}. `
+      + `Scores 90 vs 80 → gap 10 → ${clearPct.toFixed(1)}% → ${clearResult}.`
+    );
+  }
+  const closeResult = gap <= 2 ? 'accepted' : 'rejected';
+  const clearResult = gap <= 10 ? 'accepted' : 'rejected';
+  return (
+    `Example (absolute ${gap}): scores 90 vs 88 → gap 2 → ${closeResult}. `
+    + `Scores 90 vs 80 → gap 10 → ${clearResult}.`
+  );
+});
+
+const blockingPairEstimate = computed(() => {
+  const lr = Number(primarySourceNode.value?.response_data?.stats?.rows);
+  const rr = Number(lookupSourceNode.value?.response_data?.stats?.rows);
+  if (!Number.isFinite(lr) || !Number.isFinite(rr) || lr <= 0 || rr <= 0) {
+    return '';
+  }
+  const pairs = lr * rr;
+  let status = 'small enough that blocking is optional';
+  if (pairs > maxCandidatePairs.value) {
+    status = 'above the max candidate pairs cap (backend will abort)';
+  } else if (pairs > 500_000) {
+    status = 'large — blocking is recommended';
+  }
+  return (
+    `Current inputs: ${lr.toLocaleString()} primary × ${rr.toLocaleString()} lookup `
+    + `= ${pairs.toLocaleString()} candidate pairs (${status}).`
+  );
+});
+
+const blockingStrategyHint = computed(() => {
+  if (blocking.strategy === 'length_bucket') {
+    return 'Groups keys by length ranges (see bucket size below).';
+  }
+  return 'Groups keys that start with the same letter after normalization.';
+});
+
+const blockingStrategyHelp = computed(() => {
+  if (blocking.strategy === 'length_bucket') {
+    return (
+      'Length bucketing: keys are grouped by length bands '
+      + '(floor(length ÷ bucket size)). "Man Utd" only compares to lookup names '
+      + 'in the same band. Good when first letters differ but lengths are similar. '
+      + 'Risk: a short nickname vs a long official name can land in different '
+      + 'buckets and never get compared.'
+    );
+  }
+  return (
+    'First letter: each primary key only searches lookup keys that start with '
+    + 'the same character after normalization (e.g. "arsenal" → "a" bucket). '
+    + 'Fast default for names. Risk: abbreviations or reordered tokens that '
+    + 'change the first letter never meet (e.g. "United Manchester" vs '
+    + '"Manchester United").'
+  );
+});
+
+const blockingNormHint = computed(() => {
+  if (blocking.key_normalization === 'ascii') {
+    return 'ASCII fold + lowercase before choosing the bucket key.';
+  }
+  return 'Lowercase only before choosing the bucket key.';
+});
+
+const lengthBucketSizeHint = computed(() => {
+  const size = Math.max(1, Number(blocking.length_bucket_size) || 3);
+  return (
+    `Bucket id = floor(key_length ÷ ${size}). `
+    + 'Larger size = wider bands = more comparisons, fewer missed matches.'
+  );
+});
+
+const lengthBucketExampleHelp = computed(() => {
+  const size = Math.max(1, Number(blocking.length_bucket_size) || 3);
+  const shortLen = 7;
+  const longLen = 18;
+  const shortBucket = Math.floor(shortLen / size);
+  const longBucket = Math.floor(longLen / size);
+  const same = shortBucket === longBucket ? 'same bucket' : 'different buckets';
+  return (
+    `Example with size ${size}: "Man Utd" (${shortLen} chars) → bucket ${shortBucket}; `
+    + `"Manchester United" (${longLen} chars) → bucket ${longBucket} (${same}). `
+    + 'Only rows in the same bucket are compared.'
+  );
+});
+
+const maxCandidatePairsHint = computed(() => {
+  const cap = Number(maxCandidatePairs.value) || DEFAULT_MAX_CANDIDATE_PAIRS;
+  return (
+    `Abort if primary × lookup > ${cap.toLocaleString()} pairs `
+    + '(checked before matching starts).'
+  );
+});
 
 const hasLeftTablePreview = computed(
-  () => hasTablePreviewData(leftSourceNode.value?.response_data),
+  () => hasTablePreviewData(primarySourceNode.value?.response_data),
 );
 
 const hasRightTablePreview = computed(
-  () => hasTablePreviewData(rightSourceNode.value?.response_data),
-);
-
-const matchedPreviewData = computed(() => {
-  const rd = nodeItem.value?.response_data;
-  if (!rd) return null;
-  const html = rd.matched_html_table ?? rd.html_table;
-  if (!html) return hasTablePreviewData(rd) ? rd : null;
-  return { ...rd, html_table: html };
-});
-
-const unmatchedPreviewData = computed(() => {
-  const rd = nodeItem.value?.response_data;
-  if (!rd?.unmatched_html_table) return null;
-  return { ...rd, html_table: rd.unmatched_html_table };
-});
-
-const debugPreviewData = computed(() => {
-  const rd = nodeItem.value?.response_data;
-  const html = rd?.debug_matches_html_table ?? rd?.match_table_html_table;
-  if (!html) return null;
-  return { ...rd, html_table: html };
-});
-
-const hasMatchedPreview = computed(
-  () => hasTablePreviewData(matchedPreviewData.value),
-);
-
-const hasUnmatchedPreview = computed(
-  () => hasTablePreviewData(unmatchedPreviewData.value),
-);
-
-const hasDebugPreview = computed(
-  () => hasTablePreviewData(debugPreviewData.value),
+  () => hasTablePreviewData(lookupSourceNode.value?.response_data),
 );
 
 const resolvedLeftMatchColumns = computed(() => leftMatchColumns.value
@@ -1280,22 +1553,20 @@ const resolvedRightMatchColumns = computed(() => rightMatchColumns.value
   .map((c) => (typeof c === 'string' ? c.trim() : ''))
   .filter(Boolean));
 
-const canAutoDetect = computed(
-  () => leftColumns.value.length > 0 && rightColumns.value.length > 0,
-);
-
-const canApply = computed(() => incomingCount.value >= 2
+const hasJoinInputsReady = computed(() => incomingCount.value === 2
   && resolvedLeftMatchColumns.value.length > 0
   && resolvedRightMatchColumns.value.length > 0
   && primarySourceNode.value
-  && lookupSourceNode.value
-  && primarySourceNode.value?.html_id !== lookupSourceNode.value?.html_id);
+  && lookupSourceNode.value);
 
-const canDryRun = computed(() => incomingCount.value >= 2
-  && primarySourceNode.value
-  && lookupSourceNode.value
-  && resolvedLeftMatchColumns.value.length > 0
-  && resolvedRightMatchColumns.value.length > 0);
+const canApply = computed(
+  () => hasJoinInputsReady.value
+    && primarySourceNode.value.html_id !== lookupSourceNode.value.html_id,
+);
+
+const canAutoDetect = computed(
+  () => leftColumns.value.length > 0 && rightColumns.value.length > 0,
+);
 
 const matchStatsSummary = computed(() => {
   const ms = nodeItem.value?.response_data?.match_stats;
@@ -1307,28 +1578,102 @@ const matchStatsSummary = computed(() => {
   return parts.join(' · ');
 });
 
-const showUnmatchedTab = computed(() => unmatchedHandling.value === 'separate_port'
-  || hasUnmatchedPreview.value);
+/** Slice response_data into a PlotlyTablePreview-shaped object for one figure key. */
+function previewFromFigureKey(responseData, figureKey, rowCountFallback = null) {
+  if (!responseData || typeof responseData !== 'object') return null;
+  const figure = responseData[figureKey];
+  if (!figure) return null;
+  const preview = {
+    plotly_figure: figure,
+    preview_max_rows: responseData.preview_max_rows,
+  };
+  if (rowCountFallback != null) {
+    preview.stats = { ...(responseData.stats || {}), rows: rowCountFallback };
+  } else if (responseData.stats) {
+    preview.stats = responseData.stats;
+  }
+  return hasTablePreviewData(preview) ? preview : null;
+}
 
-const showDebugTab = computed(() => outputMode.value === 'match_table'
-  || hasDebugPreview.value);
+function isBlankMatchScore(value) {
+  if (value == null) return true;
+  if (typeof value === 'string') {
+    const trimmed = value.trim().toLowerCase();
+    return trimmed === '' || trimmed === 'none' || trimmed === 'null' || trimmed === 'nan';
+  }
+  const n = Number(value);
+  return Number.isNaN(n);
+}
 
-const hasAnyResult = computed(() => (
-  hasMatchedPreview.value || hasUnmatchedPreview.value || hasDebugPreview.value
-));
+/** Fallback when backend has not yet sent unmatched_plotly_figure (keep mode). */
+function unmatchedPreviewFromResult(responseData) {
+  if (!responseData) return null;
+  const records = extractPlotlyTableAsRecords(responseData);
+  if (!records?.length) return null;
+  if (!Object.prototype.hasOwnProperty.call(records[0] || {}, 'match_score')
+    && !records.some((row) => Object.prototype.hasOwnProperty.call(row || {}, 'match_score'))) {
+    return null;
+  }
+  const unmatched = records.filter((row) => isBlankMatchScore(row?.match_score));
+  if (!unmatched.length) return null;
+  const figure = buildPlotlyTableFigureFromRecords(
+    unmatched,
+    responseData.stats?.column_names,
+  );
+  if (!figure) return null;
+  return {
+    plotly_figure: figure,
+    preview_max_rows: responseData.preview_max_rows,
+    stats: {
+      ...(responseData.stats || {}),
+      rows: unmatched.length,
+    },
+  };
+}
+
+const matchedPreviewResponse = computed(() => {
+  const rd = nodeItem.value?.response_data;
+  if (!rd) return null;
+  return previewFromFigureKey(
+    rd,
+    'matched_plotly_figure',
+    rd.match_stats?.matched_rows ?? rd.matched_stats?.rows ?? null,
+  ) || (hasTablePreviewData(rd) ? rd : null);
+});
+
+const unmatchedPreviewResponse = computed(() => {
+  const rd = nodeItem.value?.response_data;
+  if (!rd) return null;
+  return previewFromFigureKey(
+    rd,
+    'unmatched_plotly_figure',
+    rd.match_stats?.unmatched_rows ?? rd.unmatched_stats?.rows ?? null,
+  ) || unmatchedPreviewFromResult(rd);
+});
+
+const unmatchedRowCount = computed(() => {
+  const rd = nodeItem.value?.response_data;
+  if (!rd) return null;
+  return rd.unmatched_stats?.rows ?? rd.match_stats?.unmatched_rows ?? null;
+});
+
+const hasMatchedPreview = computed(
+  () => hasTablePreviewData(matchedPreviewResponse.value),
+);
+
+const hasUnmatchedPreview = computed(
+  () => hasTablePreviewData(unmatchedPreviewResponse.value),
+);
+
+const hasTablePreview = computed(
+  () => hasTablePreviewData(nodeItem.value?.response_data),
+);
 
 const diagnostics = computed(() => {
   const items = [];
-  const lr = leftSourceNode.value?.response_data?.stats?.rows;
-  const rr = rightSourceNode.value?.response_data?.stats?.rows;
+  const lr = primarySourceNode.value?.response_data?.stats?.rows;
+  const rr = lookupSourceNode.value?.response_data?.stats?.rows;
 
-  if (incomingCount.value > 2) {
-    items.push({
-      icon: 'warning',
-      color: 'warning',
-      message: `Only the first two of ${incomingCount.value} connections are used.`,
-    });
-  }
   if (resolvedLeftMatchColumns.value.length === 0) {
     items.push({
       icon: 'warning',
@@ -1341,15 +1686,6 @@ const diagnostics = computed(() => {
       icon: 'warning',
       color: 'warning',
       message: 'Select at least one lookup match column.',
-    });
-  }
-  if (sourceSelectionMode.value === 'manual'
-    && primarySourceHtmlId.value
-    && primarySourceHtmlId.value === lookupSourceHtmlId.value) {
-    items.push({
-      icon: 'error',
-      color: 'negative',
-      message: 'Primary and lookup must be different datasets.',
     });
   }
   if (lr === 0) {
@@ -1387,14 +1723,14 @@ const diagnostics = computed(() => {
 });
 
 const dryRunPreview = computed(() => {
-  if (!canDryRun.value) return null;
-  const lr = Number(leftSourceNode.value?.response_data?.stats?.rows) || 0;
-  const rr = Number(rightSourceNode.value?.response_data?.stats?.rows) || 0;
+  if (!hasJoinInputsReady.value) return null;
+  const lr = Number(primarySourceNode.value?.response_data?.stats?.rows) || 0;
+  const rr = Number(lookupSourceNode.value?.response_data?.stats?.rows) || 0;
   const lines = [];
   lines.push({
     icon: 'psychology',
     color: 'primary',
-    message: `Scorer: ${scorer.value} · matching threshold ${matchingThreshold.value}% · min score ${minAcceptableScore.value}% · max ${maxMatchesPerRow.value} match(es)/row (scores below threshold excluded).`,
+    message: `Scorer: ${scorer.value} · matching threshold ${matchingThreshold.value}% · max ${maxMatchesPerRow.value} match(es)/row (scores below threshold excluded).`,
   });
   if (conflictStrategy.value === 'score_gap') {
     lines.push({
@@ -1429,7 +1765,7 @@ const dryRunPreview = computed(() => {
   lines.push({
     icon: 'memory',
     color: 'grey',
-    message: 'Payload uses node IDs only — backend loads DataFrames and runs RapidFuzz.',
+    message: 'Configuration uses node references only — datasets are loaded and matched automatically.',
   });
   return { lines };
 });
@@ -1488,22 +1824,15 @@ function effectivePreprocessing() {
 }
 
 function swapSides() {
-  sourceSelectionMode.value = 'manual';
-  const pHtml = primarySourceHtmlId.value ?? primarySourceNode.value?.html_id;
-  const lHtml = lookupSourceHtmlId.value ?? lookupSourceNode.value?.html_id;
-  primarySourceHtmlId.value = lHtml;
-  lookupSourceHtmlId.value = pHtml;
+  sourcesSwapped.value = !sourcesSwapped.value;
   const tmpCols = [...leftMatchColumns.value];
   leftMatchColumns.value = [...rightMatchColumns.value];
   rightMatchColumns.value = tmpCols;
   const pn = leftDatasetMeta.name;
-  const pw = leftDatasetMeta.weight;
   const pp = leftDatasetMeta.pre_cleaned;
   leftDatasetMeta.name = rightDatasetMeta.name;
-  leftDatasetMeta.weight = rightDatasetMeta.weight;
   leftDatasetMeta.pre_cleaned = rightDatasetMeta.pre_cleaned;
   rightDatasetMeta.name = pn;
-  rightDatasetMeta.weight = pw;
   rightDatasetMeta.pre_cleaned = pp;
 }
 
@@ -1585,22 +1914,24 @@ function normalizeScorer(v) {
 }
 
 function buildScorerPayload() {
-  return {
-    method: scorer.value,
-    engine: 'rapidfuzz.fuzz',
-    extraction: 'process.extract',
-  };
+  return { method: scorer.value };
 }
 
 function buildPreprocessingPayload() {
   const profile = preprocessingMode.value;
   const payload = {
     preprocessing_profile: profile,
-    stopwords: [],
   };
+  if (profile === 'aggressive') {
+    const words = parseStopwords(stopwordsText.value);
+    // Omit when empty so backend applies its default stopword list.
+    if (words.length) {
+      payload.stopwords = words;
+    }
+  }
   if (profile === 'custom') {
     const eff = effectivePreprocessing();
-    payload.custom = {
+    const custom = {
       lowercase: eff.lowercase,
       trim: eff.trim,
       remove_punctuation: eff.remove_punctuation,
@@ -1609,6 +1940,8 @@ function buildPreprocessingPayload() {
       transliterate: eff.transliterate,
       stopwords: eff.remove_stopwords ? parseStopwords(stopwordsText.value) : [],
     };
+    payload.custom = custom;
+    payload.preprocessing = { custom };
   }
   return payload;
 }
@@ -1617,24 +1950,28 @@ function loadFromFormData(fd) {
   if (!fd || typeof fd !== 'object') {
     scorer.value = 'token_set_ratio';
     matchingThreshold.value = DEFAULT_MATCHING_THRESHOLD;
-    minAcceptableScore.value = 0;
     maxMatchesPerRow.value = 1;
     maxCandidatePairs.value = DEFAULT_MAX_CANDIDATE_PAIRS;
     useRapidfuzzProcessor.value = false;
     leftMatchColumns.value = [];
     rightMatchColumns.value = [];
-    Object.assign(leftDatasetMeta, { name: 'primary', weight: 1, pre_cleaned: false });
+    Object.assign(leftDatasetMeta, { name: 'primary', pre_cleaned: false });
     Object.assign(rightDatasetMeta, { name: 'lookup', weight: 1, pre_cleaned: false });
     preprocessingMode.value = 'default';
+    stopwordsText.value = DEFAULT_STOPWORDS.join(', ');
     conflictStrategy.value = 'highest_score';
     minScoreGap.value = 5;
     scoreGapType.value = 'absolute';
     useDatasetWeightTiebreak.value = false;
     outputMode.value = 'enriched';
     unmatchedHandling.value = 'keep';
-    sourceSelectionMode.value = 'auto';
-    primarySourceHtmlId.value = null;
-    lookupSourceHtmlId.value = null;
+    sourcesSwapped.value = false;
+    skipPreviewRefresh = true;
+    skipUpstreamPreviewRefresh = true;
+    previewMaxRows.value = 5;
+    resultPreviewMaxRows.value = 5;
+    skipUpstreamPreviewRefresh = false;
+    skipPreviewRefresh = false;
     return;
   }
 
@@ -1642,21 +1979,29 @@ function loadFromFormData(fd) {
   matchingThreshold.value = Number(
     fd.matching_threshold ?? fd.similarity_threshold ?? fd.threshold ?? DEFAULT_MATCHING_THRESHOLD,
   );
-  minAcceptableScore.value = Number(fd.min_acceptable_score ?? fd.min_score ?? 0);
   maxMatchesPerRow.value = Number(fd.max_matches_per_row ?? 1) || 1;
   maxCandidatePairs.value = Number(fd.max_candidate_pairs ?? DEFAULT_MAX_CANDIDATE_PAIRS);
   useRapidfuzzProcessor.value = Boolean(fd.use_rapidfuzz_processor);
 
-  const mk = fd.match_keys;
+  const mk = fd.match_keys ?? fd.matchKeys;
   if (mk?.left && mk?.right) {
     leftMatchColumns.value = Array.isArray(mk.left) ? [...mk.left] : [mk.left];
     rightMatchColumns.value = Array.isArray(mk.right) ? [...mk.right] : [mk.right];
+  } else if (mk?.primary && mk?.lookup) {
+    leftMatchColumns.value = Array.isArray(mk.primary) ? [...mk.primary] : [mk.primary];
+    rightMatchColumns.value = Array.isArray(mk.lookup) ? [...mk.lookup] : [mk.lookup];
+  } else {
+    const legacyLeft = fd.match_columns_left ?? fd.left_match_columns;
+    const legacyRight = fd.match_columns_right ?? fd.right_match_columns;
+    if (legacyLeft && legacyRight) {
+      leftMatchColumns.value = Array.isArray(legacyLeft) ? [...legacyLeft] : [legacyLeft];
+      rightMatchColumns.value = Array.isArray(legacyRight) ? [...legacyRight] : [legacyRight];
+    }
   }
 
   const dsPrimary = fd.datasets?.primary ?? fd.datasets?.left ?? {};
   const dsLookup = fd.datasets?.lookup ?? fd.datasets?.right ?? {};
   leftDatasetMeta.name = dsPrimary.name ?? 'primary';
-  leftDatasetMeta.weight = Number(dsPrimary.weight ?? 1);
   leftDatasetMeta.pre_cleaned = Boolean(dsPrimary.pre_cleaned);
   rightDatasetMeta.name = dsLookup.name ?? 'lookup';
   rightDatasetMeta.weight = Number(dsLookup.weight ?? 1);
@@ -1666,7 +2011,7 @@ function loadFromFormData(fd) {
     ?? fd.preprocessing?.preprocessing_profile
     ?? fd.preprocessing_mode
     ?? 'default';
-  const customPrep = fd.preprocessing?.custom ?? fd.preprocessing;
+  const customPrep = fd.preprocessing?.custom ?? fd.custom ?? fd.preprocessing;
   if (preprocessingMode.value === 'custom' && customPrep) {
     preprocessing.lowercase = customPrep.lowercase !== false;
     preprocessing.trim = customPrep.trim !== false;
@@ -1677,17 +2022,28 @@ function loadFromFormData(fd) {
     if (Array.isArray(customPrep.stopwords)) {
       stopwordsText.value = customPrep.stopwords.join(', ');
     }
+  } else if (Array.isArray(fd.stopwords) && fd.stopwords.length) {
+    stopwordsText.value = fd.stopwords.join(', ');
   }
 
   const cr = fd.conflict_resolution ?? {};
   conflictStrategy.value = cr.strategy ?? 'highest_score';
   minScoreGap.value = Number(cr.min_score_gap ?? 5);
   scoreGapType.value = cr.score_gap_type === 'relative' ? 'relative' : 'absolute';
-  useDatasetWeightTiebreak.value = Boolean(cr.use_dataset_weight_tiebreak);
+  useDatasetWeightTiebreak.value = Boolean(
+    cr.use_dataset_weight_tiebreak
+    || fd.scoring_model?.tiebreak === 'dataset_weight',
+  );
 
   const out = fd.output ?? {};
   outputMode.value = out.mode ?? fd.output_mode ?? 'enriched';
+  if (outputMode.value === 'join') {
+    outputMode.value = 'enriched';
+  }
   unmatchedHandling.value = out.unmatched_handling ?? fd.unmatched_handling ?? 'keep';
+  if (unmatchedHandling.value === 'separate_port') {
+    unmatchedHandling.value = 'drop';
+  }
   const oc = out.columns ?? fd.output_columns ?? {};
   outputColumns.include_match_score = oc.include_match_score !== false;
   outputColumns.include_match_method = oc.include_match_method !== false;
@@ -1703,23 +2059,57 @@ function loadFromFormData(fd) {
   blocking.key_normalization = blk.key_normalization === 'ascii' ? 'ascii' : 'lowercase';
   cacheNormalizedStrings.value = fd.cache_normalized_strings !== false;
 
-  sourceSelectionMode.value = fd.source_selection_mode === 'manual' ? 'manual' : 'auto';
-  const primary = fd.primary ?? {};
-  const lookup = fd.lookup ?? {};
-  primarySourceHtmlId.value = primary.source_html_id
-    ?? fd.primary_source_html_id
-    ?? fd.left_source_html_id
-    ?? null;
-  lookupSourceHtmlId.value = lookup.source_html_id
-    ?? fd.lookup_source_html_id
-    ?? fd.right_source_html_id
-    ?? null;
+  if (typeof fd.sources_swapped === 'boolean') {
+    sourcesSwapped.value = fd.sources_swapped;
+  } else {
+    // Legacy: infer swap if saved primary/lookup reverse connection order.
+    const primaryHtml = (fd.primary ?? {}).source_html_id
+      ?? fd.primary_source_html_id
+      ?? fd.left_source_html_id
+      ?? null;
+    const lookupHtml = (fd.lookup ?? {}).source_html_id
+      ?? fd.lookup_source_html_id
+      ?? fd.right_source_html_id
+      ?? null;
+    const firstHtml = orderedSourceNodes.value[0]?.html_id ?? null;
+    const secondHtml = orderedSourceNodes.value[1]?.html_id ?? null;
+    sourcesSwapped.value = Boolean(
+      primaryHtml
+      && lookupHtml
+      && firstHtml
+      && secondHtml
+      && primaryHtml === secondHtml
+      && lookupHtml === firstHtml,
+    );
+  }
+
+  const previewRows = readPreviewMaxRowsFromFormData(fd);
+  if (previewRows != null) {
+    skipPreviewRefresh = true;
+    skipUpstreamPreviewRefresh = true;
+    previewMaxRows.value = previewRows;
+    resultPreviewMaxRows.value = previewRows;
+    skipUpstreamPreviewRefresh = false;
+    skipPreviewRefresh = false;
+  }
 }
 
+function serializedFormData(fd) {
+  try {
+    return JSON.stringify(fd ?? null);
+  } catch {
+    return '';
+  }
+}
+
+let loadedFormDataSnapshot = '';
+
 watch(
-  () => nodeItem.value?.formData,
-  (fd) => {
-    loadFromFormData(fd);
+  () => serializedFormData(nodeItem.value?.formData),
+  (snapshot) => {
+    if (snapshot === loadedFormDataSnapshot) return;
+    loadedFormDataSnapshot = snapshot;
+    loadFromFormData(snapshot === 'null' ? null : JSON.parse(snapshot));
   },
   { immediate: true },
 );
@@ -1735,7 +2125,7 @@ watch(preprocessingMode, (mode) => {
   preprocessing.transliterate = eff.transliterate;
 });
 
-function buildFormPayload({ dryRun = false } = {}) {
+function buildFormPayload() {
   const leftKeys = resolvedLeftMatchColumns.value;
   const rightKeys = resolvedRightMatchColumns.value;
   if (leftKeys.length === 0 || rightKeys.length === 0) {
@@ -1750,16 +2140,10 @@ function buildFormPayload({ dryRun = false } = {}) {
     throw new Error('Primary and lookup must be different datasets.');
   }
 
-  const emitUnmatchedPort = unmatchedHandling.value === 'separate_port';
-  const emitDebugPort = outputMode.value === 'match_table';
-
   return {
     contract_version: FORM_CONTRACT_VERSION,
     node_item_id: nodeItem.value.id,
-    dry_run: dryRun,
-    engine: 'rapidfuzz',
-    engine_version: '3.x',
-    source_selection_mode: sourceSelectionMode.value,
+    sources_swapped: Boolean(sourcesSwapped.value),
 
     primary: {
       node_item_id: primaryNode.id ?? null,
@@ -1771,15 +2155,11 @@ function buildFormPayload({ dryRun = false } = {}) {
     },
 
     match_keys: { left: leftKeys, right: rightKeys },
-    key_join: {
-      strategy: 'space_concat',
-      separator: ' ',
-    },
+    key_join: { separator: ' ' },
 
     datasets: {
       primary: {
         name: String(leftDatasetMeta.name || 'primary').trim() || 'primary',
-        weight: Number(leftDatasetMeta.weight) || 1,
         pre_cleaned: Boolean(leftDatasetMeta.pre_cleaned),
       },
       lookup: {
@@ -1791,25 +2171,15 @@ function buildFormPayload({ dryRun = false } = {}) {
 
     scorer: buildScorerPayload(),
     matching_threshold: matchingThreshold.value,
-    min_acceptable_score: minAcceptableScore.value,
     max_matches_per_row: maxMatchesPerRow.value,
     use_rapidfuzz_processor: useRapidfuzzProcessor.value,
 
     ...buildPreprocessingPayload(),
 
-    scoring_model: {
-      type: 'rapidfuzz_native',
-      tiebreak: useDatasetWeightTiebreak.value
-        ? 'dataset_weight'
-        : 'score_only',
-      weight_formula: 'tiebreak_only_on_equal_scores',
-    },
-
     conflict_resolution: {
       strategy: conflictStrategy.value,
       min_score_gap: minScoreGap.value,
       score_gap_type: scoreGapType.value,
-      scope: 'per_row',
       use_dataset_weight_tiebreak: useDatasetWeightTiebreak.value,
     },
 
@@ -1822,12 +2192,6 @@ function buildFormPayload({ dryRun = false } = {}) {
         include_matched_source_df: outputColumns.include_matched_source_df,
         match_column_prefix: outputColumns.match_column_prefix || 'matched_',
       },
-      response_keys: {
-        matched_html_table: 'matched_html_table',
-        unmatched_html_table: 'unmatched_html_table',
-        debug_matches_html_table: 'debug_matches_html_table',
-        match_stats: 'match_stats',
-      },
     },
 
     blocking: {
@@ -1838,70 +2202,118 @@ function buildFormPayload({ dryRun = false } = {}) {
     },
     max_candidate_pairs: maxCandidatePairs.value,
     cache_normalized_strings: cacheNormalizedStrings.value,
-
-    output_ports: {
-      matched: true,
-      unmatched: emitUnmatchedPort,
-      debug_matches: emitDebugPort,
-    },
   };
 }
 
-function applyValidationNotify() {
-  if (incomingCount.value < 2) {
-    $q.notify({
-      type: 'warning',
-      message: 'Connect exactly two upstream datasets to this node.',
-    });
-    return false;
-  }
-  if (resolvedLeftMatchColumns.value.length === 0
-    || resolvedRightMatchColumns.value.length === 0) {
-    $q.notify({
-      type: 'warning',
-      message: 'Choose at least one match column on each side.',
-    });
-    return false;
-  }
-  if (primarySourceNode.value?.html_id === lookupSourceNode.value?.html_id) {
-    $q.notify({
-      type: 'negative',
-      message: 'Primary and lookup must be different datasets.',
-    });
-    return false;
-  }
-  return true;
-}
-
-async function handleDryRun() {
-  if (!applyValidationNotify()) return;
-  dryRunning.value = true;
-  try {
-    dryRunVisible.value = true;
-    $q.notify({
-      type: 'info',
-      message: 'Dry-run summary shown below (client-side). Backend executes on workflow run.',
-      timeout: 2800,
-    });
-  } finally {
-    dryRunning.value = false;
+async function renderTablePreview() {
+  if (tablePreviewRef.value?.hasPlotlyTable) {
+    await tablePreviewRef.value.renderPlot();
   }
 }
 
-async function handleApply() {
-  if (!canApply.value) {
-    applyValidationNotify();
+/** Upstream plotly figures are capped at last apply.
+ * Re-apply source with preview_max_rows to expand 5→10. */
+async function refreshOneUpstreamPreview(source) {
+  if (!source?.id || !source.response_data) return;
+  if (!hasTablePreviewData(source.response_data) && !source.response_data?.parquet_file_id) {
     return;
   }
 
+  const preferred = normalizePreviewRows(previewMaxRows.value);
+  const figureRows = extractPlotlyTableAsRecords(source.response_data)?.length ?? 0;
+  const totalRows = Number(source.response_data?.stats?.rows);
+  const hasMoreInDataset = !Number.isFinite(totalRows) || totalRows > figureRows;
+
+  // Client can slice down; only hit the server when we need more rows than the figure has.
+  if (preferred <= figureRows || !hasMoreInDataset) {
+    return;
+  }
+
+  const prevForm = (source.formData && typeof source.formData === 'object')
+    ? { ...source.formData }
+    : {};
+  source.formData = {
+    ...prevForm,
+    node_item_id: source.id,
+    preview_max_rows: preferred,
+  };
+  await editorStore.editNodeItemFormData(source);
+}
+
+async function refreshUpstreamTablePreviews() {
+  const unique = [];
+  const seen = new Set();
+  [primarySourceNode.value, lookupSourceNode.value].forEach((source) => {
+    if (!source?.id || seen.has(source.id)) return;
+    seen.add(source.id);
+    unique.push(source);
+  });
+  if (!unique.length) return;
+
+  upstreamPreviewRefreshing.value = true;
+  try {
+    await Promise.all(unique.map((source) => refreshOneUpstreamPreview(source)));
+  } catch (err) {
+    $q.notify({
+      type: 'negative',
+      message: extractErrorMessage(err) || 'Failed to refresh table preview',
+    });
+  } finally {
+    upstreamPreviewRefreshing.value = false;
+  }
+}
+
+async function refreshPreview() {
+  if (!nodeItem.value?.response_data) return;
+
+  previewRefreshing.value = true;
+  try {
+    nodeItem.value.formData = {
+      ...buildFormPayload(),
+      preview_max_rows: normalizePreviewRows(resultPreviewMaxRows.value),
+    };
+    await editorStore.editNodeItemFormData(nodeItem.value);
+    await renderTablePreview();
+  } catch {
+    $q.notify({ type: 'negative', message: 'Failed to refresh table preview' });
+  } finally {
+    previewRefreshing.value = false;
+  }
+}
+
+watch(previewMaxRows, async () => {
+  if (skipUpstreamPreviewRefresh) return;
+  await refreshUpstreamTablePreviews();
+});
+
+watch(resultPreviewMaxRows, async () => {
+  if (skipPreviewRefresh) return;
+  if (!nodeItem.value?.response_data) return;
+  await refreshPreview();
+});
+
+function handleDryRun() {
+  dryRunVisible.value = true;
+  $q.notify({
+    type: 'info',
+    message: 'Dry-run summary shown below (client-side). Backend executes on workflow run.',
+    timeout: 2800,
+  });
+}
+
+async function handleApply() {
   applying.value = true;
   try {
-    nodeItem.value.formData = buildFormPayload({ dryRun: false });
+    nodeItem.value.formData = {
+      ...buildFormPayload(),
+      preview_max_rows: normalizePreviewRows(resultPreviewMaxRows.value),
+    };
     await editorStore.editNodeItemFormData(nodeItem.value);
+    await renderTablePreview();
     dryRunVisible.value = false;
     $q.notify({
       type: 'positive',
-      message: 'Fuzzy join configuration saved — backend resolves datasets via RapidFuzz.',
+      message: 'Fuzzy join configuration saved.',
     });
   } catch (err) {
     const msg = err?.message || 'Failed to apply fuzzy join';
@@ -1910,24 +2322,52 @@ async function handleApply() {
     applying.value = false;
   }
 }
+
+const { clearConfiguration } = useNodePanelClear({
+  nodeItem,
+  $q,
+  resetLocalState: () => {
+    loadedFormDataSnapshot = serializedFormData(null);
+    loadFromFormData(null);
+    dryRunVisible.value = false;
+  },
+  buildFormPayload: () => ({
+    node_item_id: nodeItem.value.id,
+    contract_version: FORM_CONTRACT_VERSION,
+  }),
+  isBusy: applying,
+});
+
+defineExpose({ clearConfiguration });
 </script>
 
 <style scoped lang="scss">
 @import '../../../css/node-panel-shared.scss';
 
-.fuzzy-join-banner {
-  background: rgba(251, 191, 36, 0.08);
-  border: 1px solid var(--enp-border-soft, rgba(148, 163, 184, 0.16));
+.fuzzy-waiting {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 0 0 auto;
+}
+
+.fuzzy-waiting__callout.editor-node-empty {
+  flex: 0 0 auto;
+  min-height: auto;
+}
+
+.fuzzy-waiting__preview {
+  flex: 0 0 auto;
+}
+
+.fuzzy-match-stats {
+  border-color: var(--enp-border-soft, rgba(148, 163, 184, 0.16));
+  background: rgba(2, 6, 23, 0.35);
 }
 
 .fuzzy-section-card {
   border-color: var(--enp-border-soft, rgba(148, 163, 184, 0.16));
   background: rgba(2, 6, 23, 0.28);
-}
-
-.fuzzy-preview-table {
-  max-height: min(220px, 32vh);
-  overflow: auto;
 }
 
 .fuzzy-diagnostics {
@@ -1938,11 +2378,6 @@ async function handleApply() {
 .fuzzy-dry-run {
   border-color: var(--enp-border-soft, rgba(148, 163, 184, 0.16));
   background: rgba(56, 189, 248, 0.06);
-}
-
-.upstream-preview__heading {
-  color: var(--enp-text, #e2e8f0);
-  opacity: 0.95;
 }
 
 .upstream-preview__meta {

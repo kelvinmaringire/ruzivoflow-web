@@ -38,8 +38,8 @@ function buildApplicationMenu() {
       click: () => sendToRenderer('ruzivo:navigate', 'documents'),
     },
     {
-      label: 'Knowledge',
-      click: () => sendToRenderer('ruzivo:navigate', 'knowledgebase'),
+      label: 'Documentation',
+      click: () => sendToRenderer('ruzivo:navigate', 'documentation'),
     },
     {
       label: 'Profile',

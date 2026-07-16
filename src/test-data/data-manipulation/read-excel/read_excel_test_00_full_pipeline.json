@@ -1,0 +1,22 @@
+{
+  "description": "Read Excel fixtures: a workbook with two sheets, to show off the Sheet picker and its fallback.",
+  "exampleWorkflow": "Read Excel → Cleaning → Aggregation → Bar Chart",
+  "source_file": "../_shared/orders.json",
+  "how_to_use_source": "Build orders.xlsx with two sheets: 'Orders' = rows from ../_shared/orders.json, 'Customers' = rows from ../_shared/customers.json. Upload it in the file picker.",
+  "form_files": {
+    "default_sheet": "read_excel_test_01_default_sheet.form.json",
+    "named_sheet": "read_excel_test_02_named_sheet.form.json",
+    "missing_sheet_fallback": "read_excel_test_03_missing_sheet_fallback.form.json"
+  },
+  "setup_steps": [
+    "Build orders.xlsx with sheets named 'Orders' and 'Customers' and upload it.",
+    "Add a Read Excel node, pick orders.xlsx.",
+    "Click Apply Excel with no sheet chosen — first sheet ('Orders') loads and the Sheet dropdown appears (2 sheets found).",
+    "Pick 'Customers' from the Sheet dropdown, Apply again — screenshot for the Sheet setting.",
+    "Optionally test the fallback: paste read_excel_test_03_missing_sheet_fallback.form.json's sheet_name and confirm it silently loads 'Orders' instead of failing."
+  ],
+  "notes": [
+    "The Sheet dropdown in the UI only appears once the workbook is known to have more than one sheet.",
+    "sheet_name is optional — omitted or unmatched values fall back to the workbook's first sheet, per read_excel.py."
+  ]
+}

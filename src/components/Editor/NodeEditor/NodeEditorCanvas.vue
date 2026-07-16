@@ -1,5 +1,5 @@
 <template>
-  <div class="col-md-9 col-12">
+  <div class="canvas-column">
     <div
       v-if="nodeItems"
       id="canvas"
@@ -21,16 +21,24 @@
         :show-transport-play="showTransportPlay"
         :transport-play-label="transportPlayLabel"
         :transport-play-tooltip="transportPlayTooltip"
+        :can-clear-canvas="canClearCanvas"
+        :can-save-code="canSaveCode"
+        :save-code-disabled="saveCodeDisabled"
+        :scheduler-disabled="schedulerDisabled"
+        :clearing="clearing"
         @play="$emit('play')"
         @pause="$emit('pause')"
         @stop="$emit('stop')"
+        @clear="$emit('clear')"
+        @save-code="$emit('save-code')"
+        @schedule="$emit('schedule')"
       />
 
-      <div v-if="!hasCanvasNodes" class="canvas-drop-hint">Drop nodes here</div>
+      <div v-if="!hasCanvasNodes" class="canvas-drop-hint">Drag and Drop nodes here</div>
 
       <div
-        v-for="(nodeItem, index) in nodeItems"
-        :key="index"
+        v-for="(nodeItem, index) in visibleNodeItems"
+        :key="nodeItem.id || index"
         :id="nodeItem.html_id"
         class="window jtk-node absolute"
         :style="nodeItem.style_object"
@@ -47,6 +55,19 @@
 <script setup>
 import { computed } from 'vue';
 import WorkflowTransportBar from './WorkflowTransportBar.vue';
+
+const HIDDEN_CANVAS_ORIGINAL_IDS = new Set([
+  'save_code',
+  'savecode',
+  'scheduler',
+  'save_pipeline',
+  'load_pipeline',
+]);
+
+function isHiddenCanvasNodeItem(nodeItem) {
+  const originalId = String(nodeItem?.original_id || '').toLowerCase();
+  return HIDDEN_CANVAS_ORIGINAL_IDS.has(originalId);
+}
 
 const props = defineProps({
   nodeItems: {
@@ -66,6 +87,11 @@ const props = defineProps({
   showTransportPlay: { type: Boolean, default: false },
   transportPlayLabel: { type: String, default: 'Run' },
   transportPlayTooltip: { type: String, default: '' },
+  canClearCanvas: { type: Boolean, default: false },
+  canSaveCode: { type: Boolean, default: false },
+  saveCodeDisabled: { type: Boolean, default: false },
+  schedulerDisabled: { type: Boolean, default: false },
+  clearing: { type: Boolean, default: false },
   onDragOver: {
     type: Function,
     required: true,
@@ -84,16 +110,27 @@ const props = defineProps({
   },
 });
 
-defineEmits(['node-dblclick', 'node-contextmenu', 'play', 'pause', 'stop']);
+defineEmits(['node-dblclick', 'node-contextmenu', 'play', 'pause', 'stop', 'clear', 'save-code', 'schedule']);
 
-const hasCanvasNodes = computed(
-  () => Array.isArray(props.nodeItems) && props.nodeItems.length > 0,
-);
+const visibleNodeItems = computed(() => {
+  if (!Array.isArray(props.nodeItems)) return [];
+  return props.nodeItems.filter((item) => !isHiddenCanvasNodeItem(item));
+});
+
+const hasCanvasNodes = computed(() => visibleNodeItems.value.length > 0);
 </script>
 
 <style scoped>
+.canvas-column {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+}
+
 .node-editor-canvas {
-  height: calc(100vh - 100px);
+  height: calc(100vh - 68px);
   position: relative;
   overflow: hidden;
   border: 1px solid rgba(147, 197, 253, 0.25);

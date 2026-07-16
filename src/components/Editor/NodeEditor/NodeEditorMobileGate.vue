@@ -13,7 +13,7 @@
           rounded
           color="primary"
           icon="arrow_back"
-          label="Back to workflows"
+          label="Back to editor"
           @click="router.push({ name: 'workflows' })"
         />
       </q-card-actions>
