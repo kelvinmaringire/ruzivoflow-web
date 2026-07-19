@@ -1,0 +1,23 @@
+{
+  "description": "Rest API fixtures: POST the upstream table to an endpoint as a JSON body.",
+  "exampleWorkflow": "Read JSON → Rest API (POST)",
+  "source_file": "../_shared/support_tickets.json",
+  "how_to_use_source": "Upload ../_shared/support_tickets.json via Documents and load it with a Read JSON node, then connect it into Rest API.",
+  "form_files": {
+    "basic": "rest_api_test_01_post.form.json"
+  },
+  "upstream_response_data": {
+    "stats": { "rows": 20, "columns": 5, "column_names": ["ticket_id", "customer_name", "category", "priority", "response_time_hours"] }
+  },
+  "setup_steps": [
+    "Read JSON on support_tickets.json → connect into Rest API.",
+    "Open Rest API, set Method = POST, URL = https://jsonplaceholder.typicode.com/posts, Body format = array.",
+    "Click Apply request and confirm the response preview — jsonplaceholder always echoes a 201 Created with a fake id, which is enough to demonstrate the round trip without depending on a real write-capable endpoint.",
+    "Swap in a real internal endpoint if you'd rather the doc screenshot show your own API."
+  ],
+  "notes": [
+    "The real formData is effectively the whole request-builder state spread flat plus a few extra keys: method, url, auth ({type, ...}), headers (array of {key, value}), queryParams (array of {key, value}), upstream_body_format ('object'|'array'), node_item_id, input_data, execute_request.",
+    "This is the node's other headline use case beyond Get API: GET has no body and needs no upstream connection, but POST/PUT/PATCH/DELETE send the upstream table as the JSON request body — set upstream_body_format to 'array' to send every row as one JSON array, or 'object' to send a single object (only sensible for a single-row upstream table).",
+    "jsonplaceholder.typicode.com is a well-known public sandbox API that accepts writes safely (nothing is actually persisted) — same service already used for the Get API fixtures, for consistency."
+  ]
+}

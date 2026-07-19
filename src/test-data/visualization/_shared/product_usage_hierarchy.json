@@ -1,0 +1,11 @@
+[
+  { "label": "Analytics", "parent": "", "usage_hours": 0 },
+  { "label": "Dashboards", "parent": "Analytics", "usage_hours": 420 },
+  { "label": "Reports", "parent": "Analytics", "usage_hours": 310 },
+  { "label": "Collaboration", "parent": "", "usage_hours": 0 },
+  { "label": "Comments", "parent": "Collaboration", "usage_hours": 265 },
+  { "label": "Sharing", "parent": "Collaboration", "usage_hours": 198 },
+  { "label": "Automation", "parent": "", "usage_hours": 0 },
+  { "label": "Workflows", "parent": "Automation", "usage_hours": 352 },
+  { "label": "Scheduling", "parent": "Automation", "usage_hours": 174 }
+]

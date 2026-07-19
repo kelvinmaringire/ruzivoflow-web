@@ -1,0 +1,14 @@
+{
+  "description": "Target = churned, all remaining columns as features except the id.",
+  "node_item_id": 902,
+  "target_column": "churned",
+  "task_type": "classification",
+  "id_column": "customer_id",
+  "feature_columns": ["tenure_months", "monthly_spend", "support_tickets", "sessions_per_week", "plan_tier"],
+  "input_data": {
+    "stats": { "rows": 36, "columns": 7, "column_names": ["customer_id", "plan_tier", "tenure_months", "monthly_spend", "support_tickets", "sessions_per_week", "churned"] }
+  },
+  "expected": {
+    "note": "Panel summary shows Target: churned, Task: classification, 5 feature columns."
+  }
+}

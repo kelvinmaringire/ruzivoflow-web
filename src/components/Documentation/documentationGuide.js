@@ -4,6 +4,24 @@
  */
 
 import { NODE_ACTION_ROWS as ACTION_ROWS } from './docFormat.js';
+import joinTwoTablesScreenshot from '../../assets/documentation/tutorials/join_two_tables.png';
+import firstPipelineScreenshot from '../../assets/documentation/tutorials/your_first_pipeline.png';
+import buildChartScreenshot from '../../assets/documentation/tutorials/build_a_chart.png';
+import buildChartScreenshot2 from '../../assets/documentation/tutorials/build_a_chart2.png';
+import mlWorkflowScreenshot from '../../assets/documentation/tutorials/machine_learning_workflow.png';
+import sendDataToApiScreenshot from '../../assets/documentation/tutorials/send_data_to_an_api.png';
+import buildWithAiScreenshot from '../../assets/documentation/ai_assistant/build_with_ai.png';
+import buildWithAiScreenshot2 from '../../assets/documentation/ai_assistant/build_with_ai2.png';
+import buildWithAiScreenshot3 from '../../assets/documentation/ai_assistant/build_with_ai3.png';
+import pythonWithAiScreenshot from '../../assets/documentation/ai_assistant/python_code_with_ai.png';
+import pythonWithAiScreenshot2 from '../../assets/documentation/ai_assistant/python_code_with_ai2.png';
+import ruzivoflowScreenshot from '../../assets/documentation/ruzivoflow.png';
+import attachDocumentScreenshot from '../../assets/documentation/attach_document.png';
+import documentsScreenshot from '../../assets/documentation/documents.png';
+import connectionPortsScreenshot from '../../assets/documentation/connection_ports.png';
+import createWorkflowScreenshot from '../../assets/documentation/create_or_open_a_workflow.png';
+import desktopOnlyScreenshot from '../../assets/documentation/desktop_only.png';
+import nodeLibraryScreenshot from '../../assets/documentation/node_library.png';
 
 export const DEFAULT_DOC_PATH = 'getting-started/introduction';
 
@@ -104,6 +122,7 @@ export const GUIDE_PAGES = {
     id: 'introduction',
     title: 'Introduction',
     lead: 'A friendly overview of Ruzivoflow — what it is, how workflows work, and where to go next.',
+    screenshot: ruzivoflowScreenshot,
     sections: [
       {
         id: 'what-is',
@@ -181,7 +200,7 @@ In the **Python Code** node, AI can also generate code for custom logic. You alw
         body: 'Log in to a Ruzivoflow account — you can read this documentation without one, but creating workflows, uploading documents, and running nodes requires sign-in. For file-based flows, upload a CSV, Excel (`.xlsx` / `.xls`), or JSON file under **Dashboard → Documents** first; Read nodes only list files you own.',
         type: 'callout',
         calloutVariant: 'info',
-        callout: 'The canvas is desktop-first. You can read this documentation on a phone, but editing workflows works best on a laptop or desktop, using a modern browser: Chrome, Firefox, Safari, or Edge.',
+        callout: 'The workflow canvas is desktop only — it does not work on phones or tablets. You can read this documentation on any device, but to create or edit workflows, sign in from a laptop or desktop computer using a modern browser: Chrome, Firefox, Safari, or Edge.',
       },
       {
         id: 'where-you-can-work',
@@ -245,12 +264,14 @@ In the **Python Code** node, AI can also generate code for custom logic. You alw
           'Add a workflow with a name and optional description.',
           'Open it to load the canvas with any saved nodes and connections.',
         ],
+        screenshot: createWorkflowScreenshot,
       },
       {
         id: 'library',
         title: 'Node library',
         icon: 'widgets',
         body: 'The left library lists nodes by category (data, charts, machine learning, and more). Drag a node onto the canvas to add it. Right-click a node for **Open**, **Rename**, **Duplicate**, or **Delete**.',
+        screenshot: nodeLibraryScreenshot,
       },
       {
         id: 'ports',
@@ -266,6 +287,7 @@ In the **Python Code** node, AI can also generate code for custom logic. You alw
         ],
         calloutVariant: 'tip',
         callout: 'If a transform looks empty, check that you connected an upstream node and clicked **Apply** on that upstream step first.',
+        screenshot: connectionPortsScreenshot,
       },
       {
         id: 'interact',
@@ -281,11 +303,12 @@ In the **Python Code** node, AI can also generate code for custom logic. You alw
       },
       {
         id: 'desktop',
-        title: 'Desktop-first',
+        title: 'Desktop only',
         icon: 'laptop',
         type: 'callout',
         calloutVariant: 'warning',
-        callout: 'Editing large graphs on a phone is limited. Use documentation on mobile if you like; switch to a desktop browser to build workflows comfortably.',
+        callout: 'The workflow canvas does not work on phones or tablets — the node editor and workflow management are desktop only. You can read this documentation on mobile, but to build or edit a workflow, switch to a laptop or desktop browser.',
+        screenshot: desktopOnlyScreenshot,
       },
     ],
   },
@@ -300,6 +323,7 @@ In the **Python Code** node, AI can also generate code for custom logic. You alw
         title: 'Upload files',
         icon: 'upload_file',
         body: 'Open **Documents** from the dashboard. Upload CSV, Excel, or JSON files you want to use in workflows. Read nodes (Read CSV, Read Excel, Read JSON) let you pick those files when you click **Apply**.',
+        screenshots: [documentsScreenshot, attachDocumentScreenshot],
       },
       {
         id: 'export',
@@ -392,12 +416,24 @@ You do not need to know internal field names to use Ruzivoflow. Focus on the pre
     id: 'build-with-ai',
     title: 'Build with AI',
     lead: 'Describe a workflow in everyday language and let Ruzivoflow place nodes for you.',
+    screenshots: [buildWithAiScreenshot, buildWithAiScreenshot2, buildWithAiScreenshot3],
     sections: [
       {
         id: 'where',
         title: 'Where to find it',
         icon: 'smart_toy',
-        body: 'Open a workflow. In the left library, under the miscellaneous area, use the AI prompt (“Describe what you want…”). You can attach Documents so the assistant knows which files to use.',
+        body: 'Open a workflow. In the left library, under the miscellaneous area, use the AI prompt (“Describe what you want…”). You can also attach a Document (like a JSON, CSV, or Excel file) so the assistant reads a preview of it first — the same way a **Read JSON**, **Read CSV**, or **Read Excel** node would — before it plans the workflow.',
+      },
+      {
+        id: 'walkthrough',
+        title: 'A worked example',
+        icon: 'auto_awesome',
+        type: 'steps',
+        items: [
+          '**Attach a file and prompt** — attach a document (for example `support_tickets`) and describe what you want, like "What are the main causes of slow responses?"',
+          '**Review the analysis report** — the assistant explains its plan step by step (reading the file, converting types, aggregating by category and priority, visualizing results) before touching the canvas.',
+          '**Get a generated node graph** — the assistant adds the matching nodes and connections to the canvas for you, ready to open and Apply.',
+        ],
       },
       {
         id: 'how',
@@ -437,12 +473,13 @@ You do not need to know internal field names to use Ruzivoflow. Focus on the pre
     id: 'python-with-ai',
     title: 'Python Code with AI',
     lead: 'Generate pandas-friendly Python inside the Python Code node, then review and Apply.',
+    screenshots: [pythonWithAiScreenshot, pythonWithAiScreenshot2],
     sections: [
       {
         id: 'overview',
         title: 'Overview',
         icon: 'code',
-        body: 'The **Python Code** node lets you write custom logic when no built-in node fits. It reads the upstream table and writes an output table. The built-in AI assistant can draft code from a short description.',
+        body: 'The **Python Code** node lets you write custom logic when no built-in node fits. It reads the upstream table and writes an output table. The built-in AI assistant can draft code from a short description.\n\nThe screenshots below show a small example: a **Read JSON** node feeding **Python Code** on the canvas, then the node\'s **AI Code Assistant** panel — type a request using `@` references to the input columns (for example "List `@customer_name` and their `@response_time_hours`"), click **Generate code**, and it writes the pandas code for you to review before **Apply**.',
       },
       {
         id: 'steps',
@@ -479,6 +516,7 @@ You do not need to know internal field names to use Ruzivoflow. Focus on the pre
     title: 'Your First Pipeline',
     lead: 'Load a CSV, tidy columns, and export the result.',
     workflow: 'Read CSV → Cleaning → Schema Editor → Save File',
+    screenshot: firstPipelineScreenshot,
     sections: [
       {
         id: 'goal',
@@ -512,7 +550,8 @@ You do not need to know internal field names to use Ruzivoflow. Focus on the pre
     id: 'join-tables',
     title: 'Join Two Tables',
     lead: 'Combine two related files with Merge, or fuzzy-match messy keys.',
-    workflow: 'Read CSV + Read CSV → Merge → Save File',
+    workflow: 'Read JSON + Read JSON → Merge → Save File',
+    screenshot: joinTwoTablesScreenshot,
     sections: [
       {
         id: 'exact',
@@ -520,7 +559,7 @@ You do not need to know internal field names to use Ruzivoflow. Focus on the pre
         icon: 'call_merge',
         type: 'steps',
         items: [
-          'Add two **Read CSV** (or Excel) nodes and Apply each file.',
+          'Add two **Read JSON** (or CSV/Excel) nodes and Apply each file.',
           'Add **Merge**. Connect both Read nodes into Merge (two inputs).',
           'Choose join keys and join type, then **Apply join**.',
           'Optional: **Save File** to export the combined table.',
@@ -540,7 +579,7 @@ You do not need to know internal field names to use Ruzivoflow. Focus on the pre
         title: 'Nodes used',
         icon: 'widgets',
         type: 'node-links',
-        nodeNames: ['Read CSV', 'Merge', 'Fuzzy Join', 'Save File'],
+        nodeNames: ['Read JSON', 'Merge', 'Fuzzy Join', 'Save File'],
       },
     ],
   },
@@ -550,6 +589,7 @@ You do not need to know internal field names to use Ruzivoflow. Focus on the pre
     title: 'Build a Chart',
     lead: 'Turn a table into an interactive Plotly chart on the canvas.',
     workflow: 'Read CSV → Aggregation → Bar Chart',
+    screenshots: [buildChartScreenshot, buildChartScreenshot2],
     sections: [
       {
         id: 'steps',
@@ -584,8 +624,9 @@ You do not need to know internal field names to use Ruzivoflow. Focus on the pre
   'tutorials/ml-workflow': {
     id: 'ml-workflow',
     title: 'Machine Learning Workflow',
-    lead: 'Split data, preprocess, train LightGBM, evaluate, and optionally predict.',
-    workflow: 'Read CSV → Split Data → Feature Select → Preprocess → Train → Evaluation → Predict',
+    lead: 'Split data, preprocess, train LightGBM, evaluate, then predict on new data and rank features — the same shape as the reference workflow this page is built from.',
+    workflow: 'Read JSON → Split Data → Feature Select → Preprocess → Train → Evaluation → Predict / Feature Rank',
+    screenshot: mlWorkflowScreenshot,
     sections: [
       {
         id: 'supervised',
@@ -593,20 +634,37 @@ You do not need to know internal field names to use Ruzivoflow. Focus on the pre
         icon: 'model_training',
         type: 'steps',
         items: [
-          'Load a labeled table with **Read CSV** and Apply.',
+          'Load a labeled table with **Read JSON** (or CSV/Excel) and Apply.',
           '**Split Data** into train/test, then **Apply split**.',
           '**Feature Select** to choose the target and features, then Apply.',
           '**Preprocess** to encode/scale features, then Apply.',
           '**Train** a LightGBM model, then Apply.',
-          '**Evaluation** on holdout data — review metrics.',
-          'Optional: connect **Predict** with Evaluation plus a new data table (two inputs).',
+          '**Evaluation** on the held-out test set — review accuracy/precision/recall before trusting the model further.',
+          'Connect **Evaluation** into **Predict**, and a **separate Read JSON** loaded with new, unlabeled rows into Predict\'s other input, then Apply.',
+          'Also connect **Evaluation** into **Feature Rank** to see which columns the model actually relied on.',
         ],
       },
       {
+        id: 'best-practice',
+        title: 'Why branch from Evaluation, not Train',
+        icon: 'verified',
+        type: 'callout',
+        calloutVariant: 'tip',
+        callout: 'Feed both Predict and Feature Rank from Evaluation instead of Train directly. Both nodes accept either as their model source, so it costs nothing — but going through Evaluation means you\'ve actually confirmed the model is good enough to trust before you rely on it anywhere else, rather than skipping straight from a freshly-trained model to production use.',
+      },
+      {
+        id: 'new-data',
+        title: 'Predict needs genuinely new data',
+        icon: 'lightbulb',
+        type: 'callout',
+        calloutVariant: 'info',
+        callout: 'Give Predict its own upstream Read node with a fresh file, not the same Split Data output Train already used. Split Data\'s test rows already have the real answer in them (that\'s what Evaluation just scored against), so re-predicting them proves nothing — Predict is for rows where you don\'t yet know the outcome.',
+      },
+      {
         id: 'clustering',
-        title: 'Optional: Clustering',
+        title: 'Different problem: Clustering',
         icon: 'hub',
-        body: 'For unlabeled grouping, connect **Cleaning** (and optionally **Preprocess**) into **Clustering**, choose an algorithm, and **Apply clustering**.',
+        body: 'Clustering is a separate, unsupervised technique — use it instead of this whole chain when you have no target/label column and just want to group similar rows. Connect **Cleaning** (and optionally **Preprocess**) into **Clustering**, choose an algorithm, and **Apply clustering**.',
       },
       {
         id: 'nodes',
@@ -620,6 +678,7 @@ You do not need to know internal field names to use Ruzivoflow. Focus on the pre
           'Train',
           'Evaluation',
           'Predict',
+          'Feature Rank',
           'Clustering',
         ],
       },
@@ -630,7 +689,8 @@ You do not need to know internal field names to use Ruzivoflow. Focus on the pre
     id: 'rest-api',
     title: 'Send Data to an API',
     lead: 'Push rows from a workflow to an HTTP endpoint with Rest API, or pull JSON with Get API.',
-    workflow: 'Read CSV → Filter → Rest API',
+    workflow: 'Get API → Schema Editor → Filter → Rest API',
+    screenshot: sendDataToApiScreenshot,
     sections: [
       {
         id: 'push',
@@ -638,9 +698,10 @@ You do not need to know internal field names to use Ruzivoflow. Focus on the pre
         icon: 'cloud_upload',
         type: 'steps',
         items: [
-          'Prepare a table (Read + optional Filter/Cleaning).',
-          'Add **Rest API** and connect the table.',
-          'Set method (POST/PUT/PATCH/DELETE), URL, and headers as needed.',
+          'Add **Get API**, set the source URL, and click **Apply API** to pull the data in (or start from Read CSV / Read Excel / Read JSON if you already have a file).',
+          'Add **Schema Editor**, connect it to the source node, and shape the columns into what the destination expects, then **Apply schema**.',
+          'Add **Filter**, connect it to Schema Editor, and keep only the rows you actually want to send, then **Apply filter**.',
+          'Add **Rest API**, connect it to Filter, set method (POST/PUT/PATCH/DELETE), URL, and headers as needed.',
           'Click **Apply request** and check the response in the panel.',
         ],
       },
@@ -651,15 +712,70 @@ You do not need to know internal field names to use Ruzivoflow. Focus on the pre
         body: '**Get API** is a standalone GET client. Configure the URL, Apply, and use the result further in the workflow when your setup supports it.',
       },
       {
+        id: 'schedule',
+        title: 'Keep it fresh with Scheduler',
+        icon: 'schedule',
+        type: 'callout',
+        calloutVariant: 'tip',
+        callout: 'Data behind an API is always changing, so a one-time run goes stale fast. **Scheduler** is a great fit here — set it (from the toolbar) to re-run this whole workflow on an interval or cron schedule, so Get API keeps pulling fresh data and Rest API keeps pushing up-to-date rows without you clicking Run every time.',
+      },
+      {
         id: 'nodes',
         title: 'Nodes used',
         icon: 'widgets',
         type: 'node-links',
-        nodeNames: ['Rest API', 'Get API'],
+        nodeNames: ['Get API', 'Schema Editor', 'Filter', 'Rest API', 'Scheduler'],
       },
     ],
   },
 };
+
+/** Flatten one guide-page section's text (every shape used in GUIDE_PAGES above) for search. */
+function sectionSearchText(section) {
+  const parts = [section.title, section.body, section.callout, section.code];
+  if (Array.isArray(section.items)) parts.push(section.items.join(' '));
+  if (Array.isArray(section.nodeNames)) parts.push(section.nodeNames.join(' '));
+  if (Array.isArray(section.links)) parts.push(section.links.map((l) => l.title).join(' '));
+  if (Array.isArray(section.rows)) {
+    parts.push(section.rows.map((r) => `${r.action || ''} ${r.use || ''}`).join(' '));
+  }
+  return parts.filter(Boolean).join(' ');
+}
+
+/**
+ * @typedef {Object} DocSearchEntry
+ * @property {string} path
+ * @property {string} title
+ * @property {string} sectionTitle
+ * @property {string} excerpt
+ * @property {string} searchText - lowercased, includes title/section/body text
+ */
+
+/** Search entries for every Getting Started / User Guide / AI Assistant / Tutorials page. */
+export function buildGuideSearchEntries() {
+  const entries = [];
+  DOCUMENTATION_NAV.forEach((navSection) => {
+    if (navSection.id === 'node-reference') return; // nodes are indexed separately (dynamic catalog)
+    navSection.pages.forEach((page) => {
+      const path = `${navSection.id}/${page.id}`;
+      const guide = GUIDE_PAGES[path];
+      const bodyParts = [guide?.lead, guide?.workflow];
+      (guide?.sections || []).forEach((s) => bodyParts.push(sectionSearchText(s)));
+      const searchText = [page.title, navSection.title, ...bodyParts]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      entries.push({
+        path,
+        title: page.title,
+        sectionTitle: navSection.title,
+        excerpt: guide?.lead || '',
+        searchText,
+      });
+    });
+  });
+  return entries;
+}
 
 /**
  * Normalize a hash path.

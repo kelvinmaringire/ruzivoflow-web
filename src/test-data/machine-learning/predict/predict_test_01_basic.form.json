@@ -1,0 +1,12 @@
+{
+  "description": "Score 16 brand-new customers with the trained churn model at the default 0.5 threshold.",
+  "node_item_id": 906,
+  "classification_threshold": 0.5,
+  "action": "predict",
+  "input_data": {
+    "stats": { "rows": 16, "columns": 6, "column_names": ["customer_id", "plan_tier", "tenure_months", "monthly_spend", "support_tickets", "sessions_per_week"] }
+  },
+  "expected": {
+    "note": "model_node_item_id/data_node_item_id are normally auto-resolved from the two upstream connections rather than set in form_data by hand. Expect a mix of predicted_churned=0 and =1 across the 16 rows — N001/N003/N005/N007/N008/N009 look risky (short tenure, high tickets, low sessions), the rest look safe."
+  }
+}

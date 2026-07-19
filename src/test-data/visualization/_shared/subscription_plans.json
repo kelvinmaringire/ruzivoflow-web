@@ -1,0 +1,6 @@
+[
+  { "plan_tier": "Free", "subscribers": 1240 },
+  { "plan_tier": "Starter", "subscribers": 486 },
+  { "plan_tier": "Pro", "subscribers": 312 },
+  { "plan_tier": "Enterprise", "subscribers": 58 }
+]

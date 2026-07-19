@@ -1,0 +1,40 @@
+{
+  "description": "Match leads.company_name against companies.company_name at an 80% threshold.",
+  "node_item_id": 1001,
+  "sources_swapped": false,
+  "primary": { "node_item_id": 1, "source_html_id": "read_json_leads" },
+  "lookup": { "node_item_id": 2, "source_html_id": "read_json_companies" },
+  "match_keys": { "left": ["company_name"], "right": ["company_name"] },
+  "key_join": { "separator": " " },
+  "datasets": {
+    "primary": { "name": "leads", "pre_cleaned": false },
+    "lookup": { "name": "companies", "weight": 1, "pre_cleaned": false }
+  },
+  "scorer": { "method": "token_set_ratio" },
+  "matching_threshold": 80,
+  "max_matches_per_row": 1,
+  "use_rapidfuzz_processor": true,
+  "preprocessing_profile": "default",
+  "conflict_resolution": {
+    "strategy": "highest_score",
+    "min_score_gap": 5,
+    "score_gap_type": "absolute",
+    "use_dataset_weight_tiebreak": false
+  },
+  "output": {
+    "mode": "enriched",
+    "unmatched_handling": "keep",
+    "columns": {
+      "include_match_score": true,
+      "include_match_method": true,
+      "include_matched_source_df": false,
+      "match_column_prefix": "matched_"
+    }
+  },
+  "input_data": {
+    "stats": { "rows": 12, "columns": 4, "column_names": ["lead_id", "company_name", "contact_name", "deal_value"] }
+  },
+  "expected": {
+    "note": "12 leads matched (or kept unmatched) against 8 companies. 6 companies get 2 matches each (10 leads); Soylent Corp and Massive Dynamic get none. 2 leads (Initech / Umbrella typos) score lower but still clear the 80 threshold via token_set_ratio."
+  }
+}

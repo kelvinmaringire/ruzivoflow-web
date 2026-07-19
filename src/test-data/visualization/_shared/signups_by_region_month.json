@@ -1,0 +1,18 @@
+[
+  { "region": "North America", "month": "March", "signups": 190 },
+  { "region": "North America", "month": "April", "signups": 205 },
+  { "region": "North America", "month": "May", "signups": 221 },
+  { "region": "North America", "month": "June", "signups": 226 },
+  { "region": "Europe", "month": "March", "signups": 132 },
+  { "region": "Europe", "month": "April", "signups": 141 },
+  { "region": "Europe", "month": "May", "signups": 158 },
+  { "region": "Europe", "month": "June", "signups": 184 },
+  { "region": "Asia Pacific", "month": "March", "signups": 150 },
+  { "region": "Asia Pacific", "month": "April", "signups": 168 },
+  { "region": "Asia Pacific", "month": "May", "signups": 190 },
+  { "region": "Asia Pacific", "month": "June", "signups": 226 },
+  { "region": "Latin America", "month": "March", "signups": 58 },
+  { "region": "Latin America", "month": "April", "signups": 66 },
+  { "region": "Latin America", "month": "May", "signups": 79 },
+  { "region": "Latin America", "month": "June", "signups": 95 }
+]

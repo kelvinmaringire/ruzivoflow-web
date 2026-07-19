@@ -47,10 +47,6 @@ export function normalizePreviewRows(value) {
   return 5;
 }
 
-export function previewRowsPayload(value) {
-  return { preview_max_rows: normalizePreviewRows(value) };
-}
-
 /** Backend-owned row cap; do not derive from preview toggle. */
 export function readMaxRowsFromFormData(fd) {
   if (!fd || typeof fd !== 'object') return null;
@@ -65,10 +61,6 @@ export function readPreviewMaxRowsFromFormData(fd) {
   const raw = fd.preview_max_rows ?? fd.previewMaxRows;
   if (raw == null || raw === '') return null;
   return normalizePreviewRows(raw);
-}
-
-export function previewRowsLabel(value) {
-  return `${normalizePreviewRows(value)} rows`;
 }
 
 function parseJsonValue(value) {
@@ -409,11 +401,6 @@ export function extractTablePreviewStats(responseData) {
 
   if (rows == null && columns == null) return null;
   return { rows, columns };
-}
-
-export function hasTablePreviewStats(responseData) {
-  const stats = extractTablePreviewStats(responseData);
-  return stats != null && (stats.rows != null || stats.columns != null);
 }
 
 export function previewRowLabelFromResponse(responseData, activePreviewRows) {

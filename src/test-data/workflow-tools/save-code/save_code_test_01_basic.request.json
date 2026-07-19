@@ -1,0 +1,9 @@
+{
+  "description": "Export the workflow as both a .py script and a .ipynb notebook.",
+  "export_format": "both",
+  "execute_export": true,
+  "export_name": "first_pipeline_export",
+  "expected": {
+    "note": "Returns first_pipeline_export.py, first_pipeline_export.ipynb, and a requirements.txt reflecting the packages the exported code actually imports."
+  }
+}

@@ -106,25 +106,21 @@
                size="md"
              />
 
-             <div class="q-mt-sm" v-if="false">
+             <div class="q-mt-sm">
                <div class="oauth-divider q-mb-sm">
                  <span class="oauth-divider__text">or continue with</span>
                </div>
 
                <q-btn
-                 outline
-                 color="blue-9"
-                 class="full-width"
+                 unelevated
+                 class="full-width google-btn"
                  rounded
                  no-caps
                  size="md"
+                 @click="startGoogleLogin"
                >
-                 <q-icon
-                   left
-                   size="18px"
-                   name="img:https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg"
-                 />
-                 Continue with Google
+                 <GoogleIcon class="google-btn__icon" />
+                 <span class="google-btn__label">Continue with Google</span>
                </q-btn>
              </div>
 
@@ -148,6 +144,8 @@ import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useQuasar, Platform, useMeta } from 'quasar';
 import { useAuthStore } from '../../stores/auth-store';
+import { startGoogleLogin } from '../../utils/socialAuth';
+import GoogleIcon from '../../components/Auth/GoogleIcon.vue';
 
 defineOptions({
   name: 'RegisterPage',
@@ -277,5 +275,34 @@ async function onRegister() {
   color: rgba(255, 255, 255, 0.72);
   background: rgba(0, 0, 0, 0.15);
   border-radius: 999px;
+}
+
+.google-btn {
+  background: #fff;
+  color: #3c4043;
+  font-weight: 500;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  transition: background-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+}
+
+.google-btn:hover {
+  background: #f8f9fa;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+}
+
+.google-btn:active {
+  transform: scale(0.99);
+}
+
+.google-btn__icon {
+  width: 18px;
+  height: 18px;
+  margin-right: 10px;
+  flex-shrink: 0;
+}
+
+.google-btn__label {
+  font-size: 0.95rem;
+  letter-spacing: 0.01em;
 }
 </style>

@@ -1,0 +1,10 @@
+[
+  { "company_name": "Acme Corp", "industry": "Manufacturing", "region": "East" },
+  { "company_name": "Globex Inc", "industry": "Technology", "region": "West" },
+  { "company_name": "Initech LLC", "industry": "Software", "region": "South" },
+  { "company_name": "Umbrella Co", "industry": "Pharmaceuticals", "region": "North" },
+  { "company_name": "Stark Industries", "industry": "Defense", "region": "East" },
+  { "company_name": "Wayne Enterprises", "industry": "Conglomerate", "region": "West" },
+  { "company_name": "Soylent Corp", "industry": "Food", "region": "South" },
+  { "company_name": "Massive Dynamic", "industry": "Technology", "region": "North" }
+]

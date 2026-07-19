@@ -1,0 +1,22 @@
+[
+  { "ticket_id": "T001", "customer_name": "Aiko Tanaka", "category": "Billing", "priority": "high", "response_time_hours": 1.5 },
+  { "ticket_id": "T002", "customer_name": "Liam Carter", "category": "Bug", "priority": "high", "response_time_hours": 26.0 },
+  { "ticket_id": "T003", "customer_name": "Priya Nair", "category": "Feature Request", "priority": "low", "response_time_hours": 48.5 },
+  { "ticket_id": "T004", "customer_name": "Marcus Diallo", "category": "Bug", "priority": "medium", "response_time_hours": 9.0 },
+  { "ticket_id": "T005", "customer_name": "Elena Petrova", "category": "Billing", "priority": "high", "response_time_hours": 2.25 },
+  { "ticket_id": "T006", "customer_name": "Sofia Reyes", "category": "Onboarding", "priority": "medium", "response_time_hours": 6.0 },
+  { "ticket_id": "T007", "customer_name": "Noah Kim", "category": "Bug", "priority": "high", "response_time_hours": 31.0 },
+  { "ticket_id": "T008", "customer_name": "Diego Fernandez", "category": "Feature Request", "priority": "low", "response_time_hours": 60.0 },
+  { "ticket_id": "T009", "customer_name": "Aiko Tanaka", "category": "Bug", "priority": "medium", "response_time_hours": 12.0 },
+  { "ticket_id": "T010", "customer_name": "Liam Carter", "category": "Onboarding", "priority": "low", "response_time_hours": 20.0 },
+  { "ticket_id": "T011", "customer_name": "Priya Nair", "category": "Billing", "priority": "high", "response_time_hours": 3.0 },
+  { "ticket_id": "T012", "customer_name": "Marcus Diallo", "category": "Bug", "priority": "high", "response_time_hours": 28.5 },
+  { "ticket_id": "T013", "customer_name": "Elena Petrova", "category": "Feature Request", "priority": "medium", "response_time_hours": 14.0 },
+  { "ticket_id": "T014", "customer_name": "Sofia Reyes", "category": "Bug", "priority": "high", "response_time_hours": 4.5 },
+  { "ticket_id": "T015", "customer_name": "Noah Kim", "category": "Onboarding", "priority": "low", "response_time_hours": 40.0 },
+  { "ticket_id": "T016", "customer_name": "Diego Fernandez", "category": "Billing", "priority": "medium", "response_time_hours": 10.0 },
+  { "ticket_id": "T017", "customer_name": "Aiko Tanaka", "category": "Feature Request", "priority": "low", "response_time_hours": 55.0 },
+  { "ticket_id": "T018", "customer_name": "Liam Carter", "category": "Bug", "priority": "high", "response_time_hours": 33.5 },
+  { "ticket_id": "T019", "customer_name": "Priya Nair", "category": "Onboarding", "priority": "medium", "response_time_hours": 7.5 },
+  { "ticket_id": "T020", "customer_name": "Marcus Diallo", "category": "Billing", "priority": "high", "response_time_hours": 1.0 }
+]

@@ -1,0 +1,15 @@
+{
+  "description": "Basic scatter: sessions per week vs. feature adoption score.",
+  "node_item_id": 601,
+  "x_column": "sessions_per_week",
+  "y_column": "feature_adoption_score",
+  "theme": "plotly_dark",
+  "mode": "markers",
+  "marker_size": 12,
+  "input_data": {
+    "stats": { "rows": 24, "columns": 4, "column_names": ["customer_id", "plan_tier", "sessions_per_week", "feature_adoption_score"] }
+  },
+  "expected": {
+    "note": "24 points with a clear upward trend from (1, 9) to (20, 93)."
+  }
+}

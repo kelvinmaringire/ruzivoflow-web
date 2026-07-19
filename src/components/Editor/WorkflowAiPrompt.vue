@@ -93,87 +93,55 @@
       </div>
     </q-card-section>
 
-    <q-dialog v-model="showDocumentsDialog">
-      <q-card dark class="documents-picker-dialog editor-node-dialog-card">
-        <q-card-section class="row items-center q-pb-none">
-          <div class="text-h6">Attach from Documents</div>
+    <q-dialog v-model="showDocumentsDialog" maximized>
+      <q-card dark class="file-picker-dialog editor-node-dialog-card">
+        <q-card-section class="row items-center file-picker-dialog__header">
+          <div class="file-picker-dialog__title">Attach from Documents</div>
           <q-space />
           <q-btn icon="close" flat round dense v-close-popup />
         </q-card-section>
 
-        <q-card-section>
-          <q-card flat bordered class="q-mb-md">
-            <q-card-section>
-              <div class="text-subtitle2 q-mb-sm">Upload New File</div>
-              <q-uploader
-                label="Upload a document"
-                auto-upload
-                accept=".json,.csv,.xlsx,.xls,.txt,.pdf,.md"
-                field-name="file"
-                :factory="factoryFn"
-                @uploaded="handleUploadSuccess"
-                @failed="handleUploadError"
-                flat
-                bordered
-                dark
-                class="full-width"
-              />
-            </q-card-section>
-          </q-card>
+        <q-card-section class="file-picker-dialog__body">
+          <div class="file-picker-dialog__section">
+            <div class="file-picker-dialog__section-title">Upload new file</div>
+            <q-uploader
+              label="Drop a document here or browse"
+              auto-upload
+              accept=".json,.csv,.xlsx,.xls,.txt,.pdf,.md"
+              field-name="file"
+              :factory="factoryFn"
+              @uploaded="handleUploadSuccess"
+              @failed="handleUploadError"
+              flat
+              dark
+              class="full-width"
+            />
+          </div>
 
-          <q-card flat bordered>
-            <q-card-section>
-              <div class="text-subtitle2 q-mb-sm">Select from Documents</div>
-              <q-list
-                v-if="!loading && userDocuments.length > 0"
-                separator
-                dark
-              >
-                <q-item
-                  v-for="doc in userDocuments"
-                  :key="doc.id"
-                  clickable
-                  v-ripple
-                  :active="isDocSelected(doc.id)"
-                  active-class="bg-primary"
-                  @click="toggleDocumentSelection(doc)"
-                >
-                  <q-item-section avatar>
-                    <q-icon :name="getFileIcon(doc.file)" size="sm" />
-                  </q-item-section>
-                  <q-item-section>
-                    <q-item-label class="text-white">{{ doc.title }}</q-item-label>
-                    <q-item-label caption>
-                      {{ formatFileSize(doc.file_size) }} • {{ formatDate(doc.created_at) }}
-                    </q-item-label>
-                  </q-item-section>
-                  <q-item-section side>
-                    <q-icon
-                      v-if="isDocSelected(doc.id)"
-                      name="check_circle"
-                      color="positive"
-                    />
-                  </q-item-section>
-                </q-item>
-              </q-list>
-
-              <div v-else-if="loading" class="text-center q-pa-lg">
-                <q-spinner color="primary" size="2.5em" />
-                <div class="q-mt-sm text-caption">Loading documents...</div>
-              </div>
-
-              <div v-else class="text-center q-pa-lg text-grey-5">
-                <q-icon name="folder_off" size="2.5em" />
-                <div class="q-mt-sm text-caption">No documents found. Upload one to attach.</div>
-              </div>
-            </q-card-section>
-          </q-card>
+          <div class="file-picker-dialog__section">
+            <DocumentFilePickerList
+              v-model="dialogSelection"
+              multiple
+              :files="userDocuments"
+              :loading="loading"
+              :visible="showDocumentsDialog"
+              :promote-file-id="promotedFileId"
+              empty-message="No documents found. Upload one to attach."
+              :get-file-icon="getFileIcon"
+              :format-date="formatDate"
+              :format-file-size="formatFileSize"
+            />
+          </div>
         </q-card-section>
 
-        <q-card-actions align="right">
-          <q-btn flat label="Cancel" v-close-popup />
+        <q-card-actions
+          align="right"
+          class="file-picker-dialog__actions"
+        >
+          <q-btn flat no-caps label="Cancel" v-close-popup />
           <q-btn
             color="primary"
+            no-caps
             label="Attach"
             :disable="!dialogSelection.length"
             @click="confirmAttachments"
@@ -194,6 +162,7 @@ import { useContentapiStore } from 'src/stores/contentapi-store';
 import { useAuthStore } from 'src/stores/auth-store';
 import { usePricingStore } from 'src/stores/pricing-store';
 import { api } from 'src/boot/axios';
+import DocumentFilePickerList from 'src/components/Files/DocumentFilePickerList.vue';
 
 const props = defineProps({
   workflowId: {
@@ -217,6 +186,7 @@ const loading = ref(false);
 const showDocumentsDialog = ref(false);
 const attachedDocuments = ref([]);
 const dialogSelection = ref([]);
+const promotedFileId = ref(null);
 
 const storageKey = computed(() => `workflow-ai-prompt:${props.workflowId}`);
 
@@ -287,7 +257,7 @@ async function loadSavedAssistantState() {
 
   try {
     const { data } = await api.get(
-      `node_editor/${props.workflowId}/assistant/`,
+      `api/node_editor/${props.workflowId}/assistant/`,
       { headers: authHeaders },
     );
     if (data?.status !== 'saved') return;
@@ -328,7 +298,7 @@ async function handleSend() {
   sending.value = true;
   try {
     const { data } = await api.post(
-      `node_editor/${props.workflowId}/assistant/`,
+      `api/node_editor/${props.workflowId}/assistant/`,
       {
         prompt: trimmed,
         document_ids: attachedDocuments.value.map((doc) => doc.id),
@@ -365,6 +335,8 @@ watch(showDocumentsDialog, (open) => {
   if (open) {
     dialogSelection.value = attachedDocuments.value.map((doc) => ({ ...doc }));
     refreshDocuments();
+  } else {
+    promotedFileId.value = null;
   }
 });
 
@@ -397,19 +369,6 @@ function onKeydown(event) {
   if (event.key === 'Enter' && !event.shiftKey) {
     event.preventDefault();
     if (canSend.value) handleSend();
-  }
-}
-
-function isDocSelected(id) {
-  return dialogSelection.value.some((doc) => doc.id === id);
-}
-
-function toggleDocumentSelection(doc) {
-  const index = dialogSelection.value.findIndex((item) => item.id === doc.id);
-  if (index >= 0) {
-    dialogSelection.value.splice(index, 1);
-  } else {
-    dialogSelection.value.push(doc);
   }
 }
 
@@ -485,7 +444,9 @@ const handleUploadSuccess = (info) => {
     const uploadedFileId = info?.xhr?.response ? JSON.parse(info.xhr.response)?.id : null;
     if (!uploadedFileId) return;
     const newDoc = userDocuments.value.find((doc) => doc.id === uploadedFileId);
-    if (newDoc && !isDocSelected(newDoc.id)) {
+    if (!newDoc) return;
+    promotedFileId.value = newDoc.id;
+    if (!dialogSelection.value.some((doc) => doc.id === newDoc.id)) {
       dialogSelection.value.push(newDoc);
     }
   });
@@ -665,10 +626,5 @@ const handleUploadError = () => {
 
 .ai-prompt-send--active:hover {
   transform: translateY(-1px);
-}
-
-.documents-picker-dialog {
-  width: min(560px, 92vw);
-  max-width: 560px;
 }
 </style>

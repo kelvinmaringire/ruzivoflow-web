@@ -1,0 +1,11 @@
+{
+  "description": "Run the workflow every Monday at 9am UTC.",
+  "enabled": true,
+  "schedule_type": "cron",
+  "timezone_name": "UTC",
+  "interval_seconds": null,
+  "cron": "0 9 * * 1",
+  "expected": {
+    "note": "Status badge shows 'Scheduled'; next run is the upcoming Monday 09:00 UTC."
+  }
+}

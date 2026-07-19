@@ -1,0 +1,21 @@
+{
+  "description": "Bar Chart fixtures: regional signup totals as a simple categorical bar chart.",
+  "exampleWorkflow": "Read JSON → Bar Chart",
+  "source_file": "../_shared/regional_signups.json",
+  "how_to_use_source": "Upload ../_shared/regional_signups.json via Documents and load it with a Read JSON node.",
+  "form_files": {
+    "basic": "bar_chart_test_01_basic.form.json"
+  },
+  "upstream_response_data": {
+    "stats": { "rows": 6, "columns": 2, "column_names": ["region", "signups"] }
+  },
+  "setup_steps": [
+    "Read JSON on regional_signups.json → connect into Bar Chart.",
+    "Open Bar Chart, set X = region, Y = signups.",
+    "Click Apply bar chart and confirm six bars, one per region, sorted as in the source data."
+  ],
+  "notes": [
+    "The real formData keys are x_column and y_column — both required.",
+    "Data is already one row per category; no Aggregation step needed for this screenshot."
+  ]
+}

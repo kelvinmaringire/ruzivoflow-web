@@ -1,0 +1,17 @@
+{
+  "description": "Daily active users as a line chart.",
+  "node_item_id": 401,
+  "x_column": "date",
+  "y_column": "active_users",
+  "theme": "plotly_dark",
+  "mode": "lines",
+  "line_shape": "linear",
+  "line_dash": "solid",
+  "connect_gaps": false,
+  "input_data": {
+    "stats": { "rows": 14, "columns": 2, "column_names": ["date", "active_users"] }
+  },
+  "expected": {
+    "note": "14 points, 2026-06-01 through 2026-06-14, gently trending upward with day-to-day noise."
+  }
+}

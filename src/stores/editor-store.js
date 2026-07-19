@@ -79,15 +79,15 @@ export const useEditorStore = defineStore('editor', {
 
   actions: {
     async fetchNodeCategories() {
-      const response = await api.get('node_editor/node_category/');
+      const response = await api.get('api/node_editor/node_category/');
       this.node_categories = response.data;
     },
     async fetchNodes() {
-      const response = await api.get('node_editor/node/');
+      const response = await api.get('api/node_editor/node/');
       this.nodes = response.data;
     },
     async fetchWorkflows() {
-      const response = await api.get('node_editor/');
+      const response = await api.get('api/node_editor/');
       const rows = Array.isArray(response.data) ? response.data : [];
       const uid = useAuthStore().userId;
       if (uid == null || uid === '') {
@@ -101,11 +101,11 @@ export const useEditorStore = defineStore('editor', {
       });
     },
     async fetchNodeItems() {
-      const response = await api.get('node_editor/node_item/');
+      const response = await api.get('api/node_editor/node_item/');
       this.node_items = response.data;
     },
     async editNodeItemFormData(nodeItem) {
-      const response = await api.put(`node_editor/node_item/form_data/${nodeItem.id}/`, nodeItem);
+      const response = await api.put(`api/node_editor/node_item/form_data/${nodeItem.id}/`, nodeItem);
       const index = indexById(this.node_items, nodeItem.id);
       if (index >= 0) {
         this.node_items[index] = response.data;
@@ -114,7 +114,7 @@ export const useEditorStore = defineStore('editor', {
       return response.data;
     },
     async fetchNodeItem(nodeItemId) {
-      const response = await api.get(`node_editor/node_item/${nodeItemId}/`);
+      const response = await api.get(`api/node_editor/node_item/${nodeItemId}/`);
       const index = indexById(this.node_items, nodeItemId);
       if (index >= 0) {
         this.node_items[index] = response.data;
@@ -133,7 +133,7 @@ export const useEditorStore = defineStore('editor', {
     async renameNodeItem(nodeItem, newName) {
       const name = String(newName ?? '').trim().slice(0, 15);
       const response = await api.put(
-        `node_editor/node_item/${nodeItem.id}/`,
+        `api/node_editor/node_item/${nodeItem.id}/`,
         { ...nodeItem, name },
       );
       const index = indexById(this.node_items, nodeItem.id);
@@ -143,14 +143,14 @@ export const useEditorStore = defineStore('editor', {
       return response.data;
     },
     async deleteNodeItem(nodeItem) {
-      await api.delete(`node_editor/node_item/${nodeItem.id}/`);
+      await api.delete(`api/node_editor/node_item/${nodeItem.id}/`);
       const index = indexById(this.node_items, nodeItem.id);
       if (index >= 0) {
         this.node_items.splice(index, 1);
       }
     },
     async fetchConnections() {
-      const response = await api.get('node_editor/connection/');
+      const response = await api.get('api/node_editor/connection/');
       this.connections = response.data;
     },
     addConnection(conn) {
@@ -163,19 +163,19 @@ export const useEditorStore = defineStore('editor', {
       }
     },
     async createWorkflow(workflow) {
-      const response = await api.post('node_editor/', workflow);
+      const response = await api.post('api/node_editor/', workflow);
       this.workflows.unshift(response.data);
       return response.data;
     },
     async editWorkflow(workflow) {
-      const response = await api.put(`node_editor/${workflow.id}/`, workflow);
+      const response = await api.put(`api/node_editor/${workflow.id}/`, workflow);
       const index = indexById(this.workflows, workflow.id);
       if (index >= 0) {
         this.workflows[index] = response.data;
       }
     },
     async deleteWorkflow(workflow) {
-      await api.delete(`node_editor/${workflow.id}/`);
+      await api.delete(`api/node_editor/${workflow.id}/`);
       const index = indexById(this.workflows, workflow.id);
       if (index >= 0) {
         this.workflows.splice(index, 1);
@@ -185,7 +185,7 @@ export const useEditorStore = defineStore('editor', {
       const idList = (ids || []).map((id) => Number(id)).filter((id) => !Number.isNaN(id));
       if (!idList.length) return { deleted: [] };
 
-      const response = await api.post('node_editor/bulk_delete/', { ids: idList });
+      const response = await api.post('api/node_editor/bulk_delete/', { ids: idList });
       const deleted = response.data?.deleted || idList;
       const deletedSet = new Set(deleted.map((id) => Number(id)));
       this.workflows = this.workflows.filter((wf) => !deletedSet.has(Number(wf.id)));
@@ -197,7 +197,7 @@ export const useEditorStore = defineStore('editor', {
         throw new Error('You must be logged in to export workflow code.');
       }
       const response = await api.post(
-        `node_editor/${workflowId}/save_code/`,
+        `api/node_editor/${workflowId}/save_code/`,
         formData,
         { headers: { Authorization: `Bearer ${access}` } },
       );
@@ -211,7 +211,7 @@ export const useEditorStore = defineStore('editor', {
         throw new Error('You must be logged in to load workflow code.');
       }
       const response = await api.get(
-        `node_editor/${workflowId}/save_code/`,
+        `api/node_editor/${workflowId}/save_code/`,
         { headers: { Authorization: `Bearer ${access}` } },
       );
       const { data } = response;
@@ -224,7 +224,7 @@ export const useEditorStore = defineStore('editor', {
         throw new Error('You must be logged in to delete workflow code.');
       }
       const response = await api.delete(
-        `node_editor/${workflowId}/save_code/`,
+        `api/node_editor/${workflowId}/save_code/`,
         { headers: { Authorization: `Bearer ${access}` } },
       );
       const { data } = response;
@@ -250,7 +250,7 @@ export const useEditorStore = defineStore('editor', {
         throw new Error('You must be logged in to save a workflow schedule.');
       }
       const response = await api.post(
-        `node_editor/${workflowId}/scheduler/`,
+        `api/node_editor/${workflowId}/scheduler/`,
         formData,
         { headers: { Authorization: `Bearer ${access}` } },
       );
@@ -264,7 +264,7 @@ export const useEditorStore = defineStore('editor', {
         throw new Error('You must be logged in to load a workflow schedule.');
       }
       const response = await api.get(
-        `node_editor/${workflowId}/scheduler/`,
+        `api/node_editor/${workflowId}/scheduler/`,
         { headers: { Authorization: `Bearer ${access}` } },
       );
       const { data } = response;
@@ -277,7 +277,7 @@ export const useEditorStore = defineStore('editor', {
         throw new Error('You must be logged in to delete a workflow schedule.');
       }
       const response = await api.delete(
-        `node_editor/${workflowId}/scheduler/`,
+        `api/node_editor/${workflowId}/scheduler/`,
         { headers: { Authorization: `Bearer ${access}` } },
       );
       const { data } = response;

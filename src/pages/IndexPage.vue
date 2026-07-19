@@ -82,7 +82,15 @@
       </div>
     </section>
 
-    <HeroComponent v-else />
+    <template v-else>
+      <HeroComponent />
+      <AudienceSection />
+      <CapabilitiesSection />
+      <HowItWorksSection />
+      <ShowcaseSection />
+      <PopularNodesSection />
+      <CtaSection />
+    </template>
   </q-page>
 </template>
 
@@ -94,6 +102,12 @@ import { useHomePageStore } from 'src/stores/homepage-store';
 import { extractErrorMessage } from 'src/utils/editorNodeUtils';
 
 import HeroComponent from 'components/LandingPage/HeroComponent.vue';
+import AudienceSection from 'components/LandingPage/AudienceSection.vue';
+import CapabilitiesSection from 'components/LandingPage/CapabilitiesSection.vue';
+import HowItWorksSection from 'components/LandingPage/HowItWorksSection.vue';
+import ShowcaseSection from 'components/LandingPage/ShowcaseSection.vue';
+import PopularNodesSection from 'components/LandingPage/PopularNodesSection.vue';
+import CtaSection from 'components/LandingPage/CtaSection.vue';
 
 defineOptions({
   name: 'IndexPage',

@@ -1,0 +1,23 @@
+{
+  "description": "Condition Router fixtures: split support tickets into an escalation path vs. a normal path by response time.",
+  "exampleWorkflow": "Read JSON → Condition Router → (Yes: Save File \"escalated\") / (No: Save File \"normal\")",
+  "source_file": "../_shared/support_tickets.json",
+  "how_to_use_source": "Upload ../_shared/support_tickets.json via Documents and load it with a Read JSON node.",
+  "form_files": {
+    "basic": "condition_router_test_01_basic.form.json"
+  },
+  "upstream_response_data": {
+    "stats": { "rows": 20, "columns": 5, "column_names": ["ticket_id", "customer_name", "category", "priority", "response_time_hours"] }
+  },
+  "setup_steps": [
+    "Read JSON on support_tickets.json → connect into Condition Router.",
+    "Open Condition Router, set Column = response_time_hours, Aggregate = first row, Operator = >= (greater than or equal), Threshold = 24.",
+    "Connect the router's Yes output to one Save File node and the No output to another (or any two downstream nodes), then choose them as True branch / False branch.",
+    "Click Apply router and confirm the route summary — each row is evaluated individually against the threshold, not just the first row shown in the IF summary."
+  ],
+  "notes": [
+    "The real formData keys are column, aggregate, operator, threshold, true_branch, false_branch (the last two are arrays of the downstream nodes' html_id, resolved from whichever nodes are actually connected to this router's two outputs on the canvas).",
+    "aggregate='first' in the live IF summary is just for the one-line preview text (\"IF First row of response_time_hours >= 24\") — the router still evaluates and routes every row independently by the column/operator/threshold, it doesn't collapse the whole table to one value.",
+    "response_time_hours >= 24 splits this dataset roughly 8 tickets (over a day old, no response) into the escalation path and 12 into the normal path — a believable, non-trivial split for a screenshot."
+  ]
+}

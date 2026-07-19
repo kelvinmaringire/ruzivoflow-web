@@ -1,0 +1,22 @@
+{
+  "description": "Split Data fixtures: customer churn dataset, stratified train/test split on the target.",
+  "exampleWorkflow": "Read JSON → Split Data → Feature Select → Preprocess → Train",
+  "source_file": "../_shared/customer_churn.json",
+  "how_to_use_source": "Upload ../_shared/customer_churn.json via Documents and load it with a Read JSON node.",
+  "form_files": {
+    "basic": "split_data_test_01_basic.form.json"
+  },
+  "upstream_response_data": {
+    "stats": { "rows": 48, "columns": 7, "column_names": ["customer_id", "plan_tier", "tenure_months", "monthly_spend", "support_tickets", "sessions_per_week", "churned"] }
+  },
+  "setup_steps": [
+    "Read JSON on customer_churn.json → connect into Split Data.",
+    "Open Split Data, set Test size = 0.25, Stratify = column, Stratify column = churned, Task type = classification.",
+    "Click Apply split and confirm 36 rows in train, 12 rows in test, with churned proportion preserved in both (~31% churned in each)."
+  ],
+  "notes": [
+    "This is the start of the supervised-learning chain used by every other Machine Learning node's fixtures: Split Data → Feature Select → Preprocess → Train → Evaluation/Predict/Feature Rank all reuse this same customer_churn.json.",
+    "churned is 15/48 (31.25%) overall — stratifying keeps that ratio in both the train and test partitions instead of letting a random split skew it.",
+    "The real formData keys are test_size, random_state, stratify_mode (auto|none|column), stratify_column, and task_type — all optional with sensible defaults."
+  ]
+}

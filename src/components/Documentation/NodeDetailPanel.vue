@@ -55,16 +55,25 @@
       v-html="formatInline(doc.tagline)"
     />
 
-    <img
-      v-if="doc.screenshot"
-      :src="doc.screenshot"
-      :alt="`${detail.name} example`"
-      class="doc-node-detail__screenshot q-mt-md"
-      @click="zoomOpen = true"
-    />
+    <div v-if="screenshots.length" class="doc-node-detail__screenshots q-mt-md">
+      <img
+        v-for="(src, idx) in screenshots"
+        :key="src"
+        :src="src"
+        :alt="screenshotAlt(idx)"
+        class="doc-node-detail__screenshot"
+        @click="zoomedSrc = src"
+      />
+    </div>
 
-    <q-dialog v-model="zoomOpen" maximized transition-show="fade" transition-hide="fade">
-      <div class="doc-node-detail__zoom" @click="zoomOpen = false">
+    <q-dialog
+      :model-value="!!zoomedSrc"
+      maximized
+      transition-show="fade"
+      transition-hide="fade"
+      @update:model-value="(val) => { if (!val) zoomedSrc = null; }"
+    >
+      <div class="doc-node-detail__zoom" @click="zoomedSrc = null">
         <q-btn
           flat
           round
@@ -73,11 +82,11 @@
           color="white"
           class="doc-node-detail__zoom-close"
           aria-label="Close"
-          @click.stop="zoomOpen = false"
+          @click.stop="zoomedSrc = null"
         />
         <img
-          v-if="doc.screenshot"
-          :src="doc.screenshot"
+          v-if="zoomedSrc"
+          :src="zoomedSrc"
           :alt="`${detail.name} example`"
           class="doc-node-detail__zoom-image"
           @click.stop
@@ -251,10 +260,21 @@ const props = defineProps({
 defineEmits(['close']);
 
 const doc = computed(() => props.detail.doc || {});
-const zoomOpen = ref(false);
+const zoomedSrc = ref(null);
+const screenshots = computed(() => {
+  if (Array.isArray(doc.value.screenshots) && doc.value.screenshots.length) {
+    return doc.value.screenshots;
+  }
+  return doc.value.screenshot ? [doc.value.screenshot] : [];
+});
 
 function formatInline(text) {
   return formatInlineText(text);
+}
+
+function screenshotAlt(idx) {
+  if (screenshots.value.length > 1) return `${props.detail.name} example ${idx + 1}`;
+  return `${props.detail.name} example`;
 }
 </script>
 
@@ -285,6 +305,12 @@ function formatInline(text) {
 
 .min-width-0 {
   min-width: 0;
+}
+
+.doc-node-detail__screenshots {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
 .doc-node-detail__screenshot {

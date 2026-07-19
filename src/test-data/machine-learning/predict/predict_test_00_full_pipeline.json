@@ -1,0 +1,25 @@
+{
+  "description": "Predict fixtures: score brand-new, never-seen customers with the trained churn model.",
+  "exampleWorkflow": "Read JSON → Split Data → Feature Select → Preprocess → Train (on customer_churn.json), then a separate Read JSON on new_customer_churn.json → Predict (model from Train, data from the new Read JSON)",
+  "source_file": "../_shared/new_customer_churn.json",
+  "how_to_use_source": "Complete the split-data → feature-select → preprocess → train chain on customer_churn.json first (see train fixtures). Then upload new_customer_churn.json separately and load it with its own Read JSON node — this is the 'new data with an unknown outcome' input, deliberately missing the churned column since that's what Predict fills in.",
+  "form_files": {
+    "basic": "predict_test_01_basic.form.json"
+  },
+  "upstream_response_data": {
+    "stats": { "rows": 16, "columns": 6, "column_names": ["customer_id", "plan_tier", "tenure_months", "monthly_spend", "support_tickets", "sessions_per_week"] }
+  },
+  "setup_steps": [
+    "Complete the Train fixtures on customer_churn.json first, so you have a trained model node.",
+    "Add a second, independent Read JSON node loaded with new_customer_churn.json (16 rows, no churned column — genuinely new customers).",
+    "Add a Predict node. Connect Train's output into Predict's model port, and the new Read JSON node into Predict's data port.",
+    "Open Predict, leave Classification threshold = 0.5, click Apply predict.",
+    "Confirm each of the 16 new rows gets a predicted_churned column (and probability) — with no ground-truth churned column to compare against, since these customers are genuinely new."
+  ],
+  "notes": [
+    "Predict has no required formData of its own for the common case — model_node_item_id/data_node_item_id are usually auto-resolved from the two upstream connections rather than set by hand; this fixture sets them explicitly for clarity.",
+    "classification_threshold is optional (default 0.5) and only meaningful for classification models.",
+    "Predict applies the SAME preprocessing (scaling/encoding) the model was trained with internally — feed it raw feature columns like this file, not pre-scaled/pre-encoded data; don't route new_customer_churn.json through its own Preprocess node first.",
+    "new_customer_churn.json's rows deliberately span the same risk spectrum as the training data (short-tenure/high-ticket Free customers through long-tenure Enterprise customers) so the screenshot shows a real mix of predicted outcomes, not all one class."
+  ]
+}

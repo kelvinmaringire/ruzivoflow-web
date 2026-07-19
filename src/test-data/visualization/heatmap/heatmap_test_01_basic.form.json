@@ -1,0 +1,16 @@
+{
+  "description": "Signups heatmap: region (Y) by month (X).",
+  "node_item_id": 301,
+  "x_column": "month",
+  "y_column": "region",
+  "z_column": "signups",
+  "theme": "plotly_dark",
+  "colorscale": "Viridis",
+  "showscale": true,
+  "input_data": {
+    "stats": { "rows": 16, "columns": 3, "column_names": ["region", "month", "signups"] }
+  },
+  "expected": {
+    "note": "4x4 grid; North America is the brightest row throughout, Latin America the dimmest."
+  }
+}

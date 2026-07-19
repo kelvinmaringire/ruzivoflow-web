@@ -117,8 +117,12 @@ const { workflows } = storeToRefs(editorStore);
 const router = useRouter();
 const route = useRoute();
 
+// Workflow.updated/.created are plain DateFields (day precision, no time component) —
+// see node_editor/models.py. The API serializes the model fields verbatim (no _at
+// suffix), so `updated` must come first: it's the actual "last touched" timestamp,
+// while `created` never changes after the row is made.
 function workflowRecency(workflow) {
-  const timestamp = workflow.updated_at ?? workflow.modified_at ?? workflow.created_at;
+  const timestamp = workflow.updated ?? workflow.created;
   if (timestamp) {
     const parsed = Date.parse(timestamp);
     if (!Number.isNaN(parsed)) return parsed;

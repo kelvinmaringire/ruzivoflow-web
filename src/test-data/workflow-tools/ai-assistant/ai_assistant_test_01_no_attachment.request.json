@@ -1,0 +1,8 @@
+{
+  "description": "Pure text-to-workflow generation, no file attached.",
+  "prompt": "Build a workflow that reads a CSV file of orders, removes duplicate rows, aggregates total revenue by region, and shows the result as a bar chart.",
+  "document_ids": [],
+  "expected": {
+    "note": "A plausible generated chain: Read CSV → Cleaning → Aggregation → Bar Chart, with the assistant's message explaining what it built and flagging any node still needing a real file_id."
+  }
+}

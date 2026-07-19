@@ -2,6 +2,12 @@
   <nav class="doc-nav" aria-label="Documentation">
     <div class="doc-nav__brand">Documentation</div>
 
+    <DocumentationSearch
+      :index="searchIndex"
+      class="doc-nav__search"
+      @navigate="(path) => emit('navigate', path)"
+    />
+
     <div v-for="section in DOCUMENTATION_NAV" :key="section.id" class="doc-nav__section">
       <div class="doc-nav__section-title">{{ section.title }}</div>
       <a
@@ -48,12 +54,15 @@
 </template>
 
 <script setup>
+import { computed } from 'vue';
 import {
   DOCUMENTATION_NAV,
   isNodeReferencePath,
   nodeNameFromPath,
   nodeReferencePath,
+  buildGuideSearchEntries,
 } from './documentationGuide.js';
+import DocumentationSearch from './DocumentationSearch.vue';
 
 const props = defineProps({
   activePath: { type: String, required: true },
@@ -69,6 +78,24 @@ function isPageActive(sectionId, pageId) {
 function isNodeActive(name) {
   return isNodeReferencePath(props.activePath) && nodeNameFromPath(props.activePath) === name;
 }
+
+// Static guide/tutorial content never changes at runtime — build it once.
+const guideSearchEntries = buildGuideSearchEntries();
+
+const nodeSearchEntries = computed(() => props.nodeGroups.flatMap((group) => group.nodes.map(
+  (node) => ({
+    path: nodeReferencePath(node.name),
+    title: node.name,
+    sectionTitle: 'Node Reference',
+    excerpt: node.doc?.tagline || '',
+    searchText: [node.name, group.label, node.doc?.tagline, node.doc?.whenToUse]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase(),
+  }),
+)));
+
+const searchIndex = computed(() => [...guideSearchEntries, ...nodeSearchEntries.value]);
 </script>
 
 <style scoped>
@@ -76,6 +103,10 @@ function isNodeActive(name) {
   padding: 8px 12px 24px;
   height: 100%;
   box-sizing: border-box;
+}
+
+.doc-nav__search {
+  padding: 0 10px 16px;
 }
 
 .doc-nav__brand {

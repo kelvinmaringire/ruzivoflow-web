@@ -1,0 +1,16 @@
+{
+  "description": "Stratified 75/25 split on the churned target.",
+  "node_item_id": 901,
+  "test_size": 0.25,
+  "random_state": 42,
+  "shuffle": true,
+  "stratify_mode": "column",
+  "stratify_column": "churned",
+  "task_type": "classification",
+  "input_data": {
+    "stats": { "rows": 48, "columns": 7, "column_names": ["customer_id", "plan_tier", "tenure_months", "monthly_spend", "support_tickets", "sessions_per_week", "churned"] }
+  },
+  "expected": {
+    "note": "36 rows in the train partition, 12 in test; both partitions keep roughly 31% churned=1."
+  }
+}

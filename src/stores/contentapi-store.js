@@ -15,11 +15,11 @@ export const useContentapiStore = defineStore('contentapi', {
 
   actions: {
     async fetchCollections() {
-      const response = await api.get('content_api/collections/');
+      const response = await api.get('api/content_api/collections/');
       this.collections = response.data;
     },
     async fetchDocuments() {
-      const response = await api.get('content_api/documents/');
+      const response = await api.get('api/content_api/documents/');
       this.documents = response.data;
     },
     /** Put a document at the front of the list (e.g. right after upload). */
@@ -38,7 +38,7 @@ export const useContentapiStore = defineStore('contentapi', {
         formData.append('file', file);
       });
 
-      const response = await api.post('content_api/documents/', formData, {
+      const response = await api.post('api/content_api/documents/', formData, {
         headers: {
           Authorization: `Bearer ${authStore.token.access}`,
           Accept: 'application/json',
@@ -55,7 +55,7 @@ export const useContentapiStore = defineStore('contentapi', {
       return { created: [data], errors: [] };
     },
     async deleteDocument(id) {
-      await api.delete(`content_api/documents/${id}/`);
+      await api.delete(`api/content_api/documents/${id}/`);
       const index = this.documents.findIndex((doc) => doc.id === id);
       if (index !== -1) {
         this.documents.splice(index, 1);
@@ -67,7 +67,7 @@ export const useContentapiStore = defineStore('contentapi', {
       });
     },
     async fetchImages() {
-      const response = await api.get('content_api/images/');
+      const response = await api.get('api/content_api/images/');
       this.images = response.data;
     },
 

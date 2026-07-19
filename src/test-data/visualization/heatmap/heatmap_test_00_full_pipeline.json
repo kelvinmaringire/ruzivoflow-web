@@ -1,0 +1,21 @@
+{
+  "description": "Heatmap fixtures: signups by region (rows) across four months (columns).",
+  "exampleWorkflow": "Read JSON → Heatmap",
+  "source_file": "../_shared/signups_by_region_month.json",
+  "how_to_use_source": "Upload ../_shared/signups_by_region_month.json via Documents and load it with a Read JSON node.",
+  "form_files": {
+    "basic": "heatmap_test_01_basic.form.json"
+  },
+  "upstream_response_data": {
+    "stats": { "rows": 16, "columns": 3, "column_names": ["region", "month", "signups"] }
+  },
+  "setup_steps": [
+    "Read JSON on signups_by_region_month.json → connect into Heatmap.",
+    "Open Heatmap, set X = month, Y = region, Z = signups.",
+    "Click Apply heatmap and confirm a 4×4 grid, darkest/brightest cell on North America × June (226)."
+  ],
+  "notes": [
+    "The real formData keys are x_column, y_column, and z_column (the panel also mirrors z_column onto values_column — only set z_column yourself).",
+    "Source is already long-format (one row per region/month pair); Heatmap pivots it internally, no Aggregation step needed."
+  ]
+}

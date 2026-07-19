@@ -1,0 +1,21 @@
+{
+  "description": "Pie Chart fixtures: subscriber share by plan tier.",
+  "exampleWorkflow": "Read JSON → Pie Chart",
+  "source_file": "../_shared/subscription_plans.json",
+  "how_to_use_source": "Upload ../_shared/subscription_plans.json via Documents and load it with a Read JSON node.",
+  "form_files": {
+    "basic": "pie_chart_test_01_basic.form.json"
+  },
+  "upstream_response_data": {
+    "stats": { "rows": 4, "columns": 2, "column_names": ["plan_tier", "subscribers"] }
+  },
+  "setup_steps": [
+    "Read JSON on subscription_plans.json → connect into Pie Chart.",
+    "Open Pie Chart, set Labels = plan_tier, Values = subscribers.",
+    "Click Apply pie chart and confirm four slices sized by subscriber count."
+  ],
+  "notes": [
+    "The real formData keys are labels_column and values_column (the panel also mirrors these onto x_column/y_column internally — only set labels_column/values_column yourself).",
+    "Four categories keeps the slices readable for a documentation screenshot; more than ~6 gets cluttered."
+  ]
+}

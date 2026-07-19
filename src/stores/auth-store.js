@@ -37,21 +37,26 @@ export const useAuthStore = defineStore('auth', {
 
   actions: {
     async fetchUsers() {
-      const response = await api.get('accounts/');
+      const response = await api.get('api/accounts/');
       this.users = response.data;
     },
     async doLogin(credentials) {
       const response = await api.post('api/token/', credentials);
+      this.applyTokenPair(response.data);
+    },
 
-      this.token = response.data;
+    // Shared by doLogin and the Google OAuth bridge (SocialAuthCallback.vue) -
+    // both end up with the same { access, refresh } shape to store.
+    applyTokenPair(tokenPair) {
+      this.token = tokenPair;
       this.isAuthenticated = true;
-      window.localStorage.setItem('token', JSON.stringify(response.data));
-      api.defaults.headers.common.Authorization = `JWT ${response.data.access}`;
-      this.getMe(response.data);
+      window.localStorage.setItem('token', JSON.stringify(tokenPair));
+      api.defaults.headers.common.Authorization = `JWT ${tokenPair.access}`;
+      this.getMe(tokenPair);
     },
 
     async doRegister(userData) {
-      await api.post('accounts/', userData);
+      await api.post('api/accounts/', userData);
     },
 
     async doContact(formData) {

@@ -1,0 +1,23 @@
+{
+  "description": "Clustering fixtures: unsupervised K-Means grouping of customers by engagement and spend into three visually distinct segments.",
+  "exampleWorkflow": "Read JSON → Clustering → Scatter Plot (color by the new cluster column)",
+  "source_file": "../_shared/customer_segments.json",
+  "how_to_use_source": "Upload ../_shared/customer_segments.json via Documents and load it with a Read JSON node. This is a separate dataset from customer_churn.json — unsupervised nodes need no target column, just clean numeric features that actually form groups.",
+  "form_files": {
+    "basic": "clustering_test_01_basic.form.json"
+  },
+  "upstream_response_data": {
+    "stats": { "rows": 36, "columns": 3, "column_names": ["customer_id", "sessions_per_week", "monthly_spend"] }
+  },
+  "setup_steps": [
+    "Read JSON on customer_segments.json → connect into Clustering.",
+    "Open Clustering, set Algorithm = kmeans, n_clusters = 3, Feature columns = [sessions_per_week, monthly_spend], Scale features = on, Cluster label column = segment.",
+    "Click Apply clustering and confirm 3 groups of 12 rows each.",
+    "For the scatter plot screenshot: add a Scatter Plot node after Clustering, X = sessions_per_week, Y = monthly_spend, Color = segment. The three groups render as three visually separated, distinctly colored blobs — low/low, mid/mid, high/high."
+  ],
+  "notes": [
+    "The real formData keys are algorithm, n_clusters, feature_columns, scale_features, cluster_label_column (all optional except that some usable feature set must exist — either feature_columns explicitly, an ancestor Feature Select, or auto-detected numeric columns).",
+    "This dataset is deliberately unsupervised (no target/label column) and built from three tight, well-separated groups (sessions_per_week/monthly_spend roughly 1-4/5-20, 6-10/30-60, 14-22/100-250) specifically so K-Means recovers exactly 3 clean clusters — good for a clear before/after documentation screenshot.",
+    "Pairs with the Scatter Plot node's own test-data fixtures (src/test-data/visualization/scatter-plot) for the follow-up colored-scatter screenshot — same idea (color_column), different source data."
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "description": "Same idea, with a real file attached so the assistant can read its columns.",
+  "prompt": "Read this file, clean it up, and show me total revenue by region as a bar chart.",
+  "document_ids": [1],
+  "expected": {
+    "note": "document_ids[0] must be the real Document id returned after uploading orders.json — replace 1 with that id. With the file's columns visible (region, category, product, quantity, unit_price, ...), expect the assistant to pick a real reader node, a real x_column/y_column pair, and possibly an Aggregation step to sum unit_price/quantity by region before charting."
+  }
+}

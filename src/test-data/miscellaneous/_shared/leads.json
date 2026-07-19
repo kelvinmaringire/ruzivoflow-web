@@ -1,0 +1,14 @@
+[
+  { "lead_id": "L01", "company_name": "Acme Corp", "contact_name": "J. Smith", "deal_value": 42000 },
+  { "lead_id": "L02", "company_name": "Acme Corporation", "contact_name": "R. Diaz", "deal_value": 18500 },
+  { "lead_id": "L03", "company_name": "Globex Inc", "contact_name": "M. Chen", "deal_value": 27000 },
+  { "lead_id": "L04", "company_name": "Globex Incorporated", "contact_name": "T. Novak", "deal_value": 9800 },
+  { "lead_id": "L05", "company_name": "Initech LLC", "contact_name": "P. Gibbons", "deal_value": 15200 },
+  { "lead_id": "L06", "company_name": "Initech", "contact_name": "S. Lundberg", "deal_value": 6400 },
+  { "lead_id": "L07", "company_name": "Umbrella Co", "contact_name": "A. Wesker", "deal_value": 51000 },
+  { "lead_id": "L08", "company_name": "Umbrela Co", "contact_name": "C. Redfield", "deal_value": 22300 },
+  { "lead_id": "L09", "company_name": "Stark Industries", "contact_name": "P. Potts", "deal_value": 88000 },
+  { "lead_id": "L10", "company_name": "Stark Indutries", "contact_name": "H. Hogan", "deal_value": 34500 },
+  { "lead_id": "L11", "company_name": "Wayne Enterprises", "contact_name": "L. Fox", "deal_value": 61000 },
+  { "lead_id": "L12", "company_name": "Wayne Entreprises", "contact_name": "A. Pennyworth", "deal_value": 12800 }
+]

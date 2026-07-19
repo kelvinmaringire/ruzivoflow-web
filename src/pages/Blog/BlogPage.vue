@@ -2,51 +2,64 @@
   <q-page class="blog-page">
     <div class="blog-wrap">
       <section class="blog-hero" aria-labelledby="blog-title">
-        <div class="blog-hero__copy">
-          <div class="text-overline text-grey-5">Insights</div>
-          <h1 id="blog-title" class="blog-hero__title">Blog</h1>
-          <p class="blog-hero__subtitle">
-            Articles and updates on visual data workflows, the node editor, and building
-            with Ruzivoflow.
-          </p>
-
-          <div v-if="featuredPost" class="blog-hero__ctaRow">
-            <q-btn
-              rounded
-              outline
-              glossy
-              color="primary"
-              class="blog-hero__cta"
-              icon-right="arrow_forward"
-              :label="featuredCtaLabel"
+        <div class="blog-hero__card">
+          <div class="blog-hero__media">
+            <router-link
+              v-if="featuredPost"
+              class="blog-hero__mediaLink"
               :to="{ name: 'blog-post', params: { slug: featuredPost.slug } }"
-            />
+              :aria-label="`Read ${featuredPost.title}`"
+            >
+              <PostImageFrame
+                :src="featuredPost.featured_image_url"
+                :alt="featuredPost.title"
+                aspect-ratio="16/12"
+                loading="eager"
+              />
+            </router-link>
+            <div v-else class="blog-hero__placeholder">
+              <img
+                src="~assets/instant-analysis.svg"
+                alt=""
+                class="blog-hero__img blog-hero__img--bounce"
+                width="320"
+                height="240"
+              />
+            </div>
           </div>
-        </div>
 
-        <div class="blog-hero__visual">
-          <router-link
-            v-if="featuredPost?.featured_image_url"
-            class="blog-hero__mediaLink"
-            :to="{ name: 'blog-post', params: { slug: featuredPost.slug } }"
-            :aria-label="`Read ${featuredPost.title}`"
-          >
-            <img
-              :src="featuredPost.featured_image_url"
-              :alt="featuredPost.title"
-              class="blog-hero__featuredImg"
-              loading="eager"
-              decoding="async"
-            />
-          </router-link>
-          <img
-            v-else
-            src="~assets/instant-analysis.svg"
-            alt=""
-            class="blog-hero__img blog-hero__img--bounce"
-            width="480"
-            height="360"
-          />
+          <div class="blog-hero__body">
+            <div class="text-overline blog-hero__eyebrow">Insights</div>
+            <h1 id="blog-title" class="blog-hero__title">Blog</h1>
+            <p class="blog-hero__subtitle">
+              Articles and updates on visual data workflows, the node editor, and building
+              with Ruzivoflow.
+            </p>
+
+            <div v-if="featuredPost" class="blog-hero__featured">
+              <div class="blog-hero__featuredLabel">
+                <q-icon name="auto_awesome" size="14px" />
+                Featured article
+              </div>
+              <router-link
+                class="blog-hero__featuredTitle"
+                :to="{ name: 'blog-post', params: { slug: featuredPost.slug } }"
+              >
+                {{ featuredPost.title }}
+              </router-link>
+
+              <q-btn
+                rounded
+                outline
+                glossy
+                color="primary"
+                class="blog-hero__cta"
+                icon-right="arrow_forward"
+                label="Read the article"
+                :to="{ name: 'blog-post', params: { slug: featuredPost.slug } }"
+              />
+            </div>
+          </div>
         </div>
       </section>
 
@@ -119,7 +132,7 @@
       </div>
 
       <div v-if="visibleCategories.length > 0" class="blog-categories">
-        <h2 class="blog-categories__title">Categories</h2>
+        <h2 class="blog-categories__title">Browse by category</h2>
         <div class="blog-categories__list">
           <router-link
             v-for="category in visibleCategories"
@@ -146,6 +159,7 @@ import {
 import { useMeta } from 'quasar';
 import { useBlogStore } from '../../stores/blog-store';
 import PostCard from '../../components/Blog/PostCard.vue';
+import PostImageFrame from '../../components/Blog/PostImageFrame.vue';
 
 const blogStore = useBlogStore();
 
@@ -182,13 +196,6 @@ const postsRangeLabel = computed(() => {
   const start = (currentPage.value - 1) * POSTS_PER_PAGE + 1;
   const end = Math.min(currentPage.value * POSTS_PER_PAGE, total);
   return `Showing ${start}–${end} of ${total}`;
-});
-
-const featuredCtaLabel = computed(() => {
-  const title = featuredPost.value?.title;
-  if (!title) return 'Read featured article';
-  const short = title.length > 45 ? `${title.slice(0, 46).trim()}…` : title;
-  return `Read: ${short}`;
 });
 
 const HIDDEN_CATEGORY_SLUGS = new Set(['our-products']);
@@ -258,11 +265,58 @@ onMounted(() => {
 }
 
 .blog-hero {
+  margin-bottom: 36px;
+}
+
+.blog-hero__card {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 28px;
+  gap: 0;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.03);
+  backdrop-filter: blur(12px);
+  overflow: hidden;
+}
+
+.blog-hero__media {
+  position: relative;
+}
+
+.blog-hero__mediaLink {
+  display: block;
+}
+
+.blog-hero__placeholder {
+  aspect-ratio: 16/12;
+  display: flex;
   align-items: center;
-  margin-bottom: 36px;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.blog-hero__img {
+  width: min(320px, 70vw);
+  height: auto;
+}
+
+.blog-hero__img--bounce {
+  animation: up-down 2.2s ease-in-out infinite alternate-reverse both;
+  will-change: transform;
+}
+
+@keyframes up-down {
+  0% { transform: translateY(8px); }
+  100% { transform: translateY(-8px); }
+}
+
+.blog-hero__body {
+  position: relative;
+  padding: 24px 20px 28px;
+}
+
+.blog-hero__eyebrow {
+  color: rgba(255, 255, 255, 0.55);
 }
 
 .blog-hero__title {
@@ -270,7 +324,7 @@ onMounted(() => {
   font-weight: 950;
   letter-spacing: 0.2px;
   line-height: 1.05;
-  font-size: clamp(2rem, 5vw, 3.2rem);
+  font-size: clamp(2rem, 5vw, 3rem);
   background-image: linear-gradient(to bottom, #ff9800, rgba(255, 255, 255, 0.88));
   color: transparent;
   background-clip: text;
@@ -287,79 +341,49 @@ onMounted(() => {
   border-top: 1px solid rgba(255, 255, 255, 0.1);
 }
 
-.blog-hero__ctaRow {
-  margin-top: 20px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
+.blog-hero__featured {
+  margin-top: 22px;
+  padding-top: 20px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.blog-hero__featuredLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #ffb74d;
+  font-size: 0.78rem;
+  font-weight: 750;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.blog-hero__featuredTitle {
+  display: block;
+  margin-top: 8px;
+  color: rgba(255, 255, 255, 0.92);
+  font-weight: 750;
+  font-size: 1.1rem;
+  line-height: 1.4;
+  text-decoration: none;
+}
+
+.blog-hero__featuredTitle:hover {
+  color: #ffb74d;
+}
+
+.blog-hero__featuredTitle:focus-visible {
+  outline: 2px solid rgba(255, 152, 0, 0.9);
+  outline-offset: 4px;
+  border-radius: 8px;
 }
 
 .blog-hero__cta {
+  margin-top: 18px;
   text-transform: none;
-  font-weight: 850;
+  font-weight: 800;
   letter-spacing: 0.2px;
   padding: 10px 18px;
-  min-width: min(100%, 420px);
-  max-width: 100%;
-  justify-content: space-between;
-  box-shadow: 0 12px 28px rgba(255, 152, 0, 0.18);
-}
-
-.blog-hero__cta :deep(.q-btn__content) {
-  width: 100%;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.blog-hero__cta :deep(.block) {
-  flex: 1;
-  min-width: 0;
-  text-align: left;
-  white-space: normal;
-  line-height: 1.35;
-}
-
-.blog-hero__visual {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.blog-hero__mediaLink {
-  display: block;
-  width: min(480px, 92vw);
-  text-decoration: none;
-  border-radius: 4px;
-  overflow: hidden;
-}
-
-.blog-hero__mediaLink:focus-visible {
-  outline: 2px solid rgba(255, 152, 0, 0.9);
-  outline-offset: 4px;
-}
-
-.blog-hero__featuredImg {
-  display: block;
-  width: 100%;
-  max-width: 100%;
-  height: auto;
-  object-fit: contain;
-  vertical-align: top;
-}
-
-.blog-hero__img {
-  width: min(480px, 92vw);
-  height: auto;
-}
-
-.blog-hero__img--bounce {
-  animation: up-down 2.2s ease-in-out infinite alternate-reverse both;
-  will-change: transform;
-}
-
-@keyframes up-down {
-  0% { transform: translateY(8px); }
-  100% { transform: translateY(-8px); }
 }
 
 .blog-posts__header {
@@ -426,9 +450,9 @@ onMounted(() => {
   gap: 8px;
   padding: 8px 14px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  color: rgba(255, 255, 255, 0.78);
-  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(38, 166, 154, 0.3);
+  color: rgba(178, 235, 227, 0.85);
+  background: rgba(38, 166, 154, 0.06);
   text-decoration: none;
   font-size: 0.92rem;
   font-weight: 600;
@@ -436,8 +460,9 @@ onMounted(() => {
 }
 
 .blog-catChip:hover {
-  border-color: rgba(255, 152, 0, 0.35);
-  color: rgba(255, 255, 255, 0.92);
+  border-color: rgba(38, 166, 154, 0.7);
+  color: rgba(255, 255, 255, 0.95);
+  background: rgba(38, 166, 154, 0.18);
 }
 
 .blog-catChip:focus-visible {
@@ -449,8 +474,8 @@ onMounted(() => {
   min-width: 1.4em;
   padding: 1px 7px;
   border-radius: 999px;
-  background: rgba(255, 152, 0, 0.95);
-  color: #0b0f17;
+  background: rgba(38, 166, 154, 0.9);
+  color: #06231f;
   font-size: 0.75rem;
   font-weight: 750;
   line-height: 1.4;
@@ -462,9 +487,29 @@ onMounted(() => {
     padding: 40px 18px 64px;
   }
 
+  .blog-hero__card {
+    grid-template-columns: 0.85fr 1.15fr;
+    align-items: stretch;
+  }
+
+  .blog-hero__media {
+    height: 100%;
+  }
+
+  .blog-hero__media :deep(.img-frame),
+  .blog-hero__placeholder {
+    height: 100%;
+    aspect-ratio: auto;
+  }
+
+  .blog-hero__body {
+    padding: 32px 36px 32px 8px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
   .blog-hero {
-    grid-template-columns: 1.1fr 0.9fr;
-    gap: 36px;
     margin-bottom: 48px;
   }
 }

@@ -1,0 +1,23 @@
+{
+  "description": "Feature Select fixtures: pick the target and predictive columns for churn classification.",
+  "exampleWorkflow": "Read JSON → Split Data → Feature Select → Preprocess → Train",
+  "source_file": "../_shared/customer_churn.json",
+  "how_to_use_source": "Upload ../_shared/customer_churn.json via Documents and load it with a Read JSON node, then connect through a Split Data node (see split-data fixtures) before Feature Select.",
+  "form_files": {
+    "basic": "feature_select_test_01_basic.form.json"
+  },
+  "upstream_response_data": {
+    "stats": { "rows": 36, "columns": 7, "column_names": ["customer_id", "plan_tier", "tenure_months", "monthly_spend", "support_tickets", "sessions_per_week", "churned"] }
+  },
+  "setup_steps": [
+    "Read JSON → Split Data (see split-data fixtures) → connect the train output into Feature Select.",
+    "Open Feature Select, set Target = churned, Task type = classification, ID column = customer_id.",
+    "Leave Feature columns empty to auto-select every remaining column (tenure_months, monthly_spend, support_tickets, sessions_per_week, plan_tier), or set them explicitly.",
+    "Click Apply feature select and confirm the target/task summary shown in the panel."
+  ],
+  "notes": [
+    "The real formData keys are target_column and task_type (both effectively required — task_type defaults to auto), plus optional id_column, exclude_columns, feature_columns.",
+    "plan_tier is intentionally left in as a categorical feature — Preprocess (next node) demonstrates one-hot encoding it, and Feature Rank later shows it mattering to the model.",
+    "customer_id is excluded via id_column so it passes through without being treated as a feature."
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "description": "Treemap fixtures: product usage hours by feature, grouped under three top-level categories.",
+  "exampleWorkflow": "Read JSON → Treemap",
+  "source_file": "../_shared/product_usage_hierarchy.json",
+  "how_to_use_source": "Upload ../_shared/product_usage_hierarchy.json via Documents and load it with a Read JSON node.",
+  "form_files": {
+    "basic": "treemap_test_01_basic.form.json"
+  },
+  "upstream_response_data": {
+    "stats": { "rows": 9, "columns": 3, "column_names": ["label", "parent", "usage_hours"] }
+  },
+  "setup_steps": [
+    "Read JSON on product_usage_hierarchy.json → connect into Treemap.",
+    "Open Treemap, set Labels = label, Parents = parent, Values = usage_hours.",
+    "Click Apply treemap and confirm three top-level boxes (Analytics, Collaboration, Automation), each split into two feature sub-boxes."
+  ],
+  "notes": [
+    "The real formData keys are labels_column and parents_column (required), values_column (optional but used here).",
+    "Every label referenced in the parent column must also have its own row — that's why Analytics/Collaboration/Automation each have a row with parent=\"\" (root) and usage_hours=0, even though their own time is really just the sum of their children."
+  ]
+}

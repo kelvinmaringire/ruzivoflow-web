@@ -1,0 +1,19 @@
+{
+  "description": "Single series: weekly signups only.",
+  "node_item_id": 501,
+  "date_column": "week",
+  "x_column": "week",
+  "y_columns": ["signups"],
+  "y_column": "signups",
+  "theme": "plotly_dark",
+  "mode": "lines",
+  "rangeslider": true,
+  "rangeselector": true,
+  "connect_gaps": false,
+  "input_data": {
+    "stats": { "rows": 12, "columns": 4, "column_names": ["week", "signups", "churned", "revenue"] }
+  },
+  "expected": {
+    "note": "12 weekly points, 2026-01-05 through 2026-03-23, trending from 210 to 325 signups."
+  }
+}

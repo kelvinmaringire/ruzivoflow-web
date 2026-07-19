@@ -33,19 +33,6 @@ export const PANDAS_DTYPE_MAP = {
   list: 'object',
 };
 
-/** UI target_type labels for display. */
-export const DTYPE_UI_LABELS = {
-  string: 'String / text',
-  int: 'Integer',
-  float: 'Float / decimal',
-  bool: 'Boolean',
-  datetime: 'Datetime',
-  date: 'Date',
-  categorical: 'Categorical',
-  json: 'JSON / object',
-  list: 'List / array',
-};
-
 const UNSAFE_STRING = /[;'"\\]|--|\/\*|\*\/|\b(import|exec|eval|drop|delete)\b|__/i;
 
 // ---------------------------------------------------------------------------

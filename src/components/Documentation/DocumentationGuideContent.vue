@@ -6,7 +6,45 @@
         <span class="doc-guide__workflow-label">Example workflow</span>
         <code class="doc-code-block">{{ page.workflow }}</code>
       </div>
+      <div v-if="screenshots.length" class="doc-guide__screenshots q-mt-md">
+        <img
+          v-for="(src, idx) in screenshots"
+          :key="src"
+          :src="src"
+          :alt="screenshotAlt(idx)"
+          class="doc-guide__screenshot"
+          @click="zoomedSrc = src"
+        />
+      </div>
     </header>
+
+    <q-dialog
+      :model-value="!!zoomedSrc"
+      maximized
+      transition-show="fade"
+      transition-hide="fade"
+      @update:model-value="(val) => { if (!val) zoomedSrc = null; }"
+    >
+      <div class="doc-guide__zoom" @click="zoomedSrc = null">
+        <q-btn
+          flat
+          round
+          dense
+          icon="close"
+          color="white"
+          class="doc-guide__zoom-close"
+          aria-label="Close"
+          @click.stop="zoomedSrc = null"
+        />
+        <img
+          v-if="zoomedSrc"
+          :src="zoomedSrc"
+          :alt="`${page.title} example`"
+          class="doc-guide__zoom-image"
+          @click.stop
+        />
+      </div>
+    </q-dialog>
 
     <section
       v-for="section in page.sections"
@@ -157,6 +195,17 @@
           </a>
         </li>
       </ul>
+
+      <div v-if="sectionScreenshots(section).length" class="doc-guide__screenshots q-mt-sm">
+        <img
+          v-for="src in sectionScreenshots(section)"
+          :key="src"
+          :src="src"
+          :alt="`${section.title} example`"
+          class="doc-guide__screenshot"
+          @click="zoomedSrc = src"
+        />
+      </div>
     </section>
 
     <DocPager :prev="adjacent.prev" :next="adjacent.next" @navigate="emit('navigate', $event)" />
@@ -164,7 +213,7 @@
 </template>
 
 <script setup>
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { ANCHOR_LEGEND } from './nodeDocs.js';
 import { NODE_ACTION_ROWS, nodeReferencePath, getAdjacentDocPages } from './documentationGuide.js';
 import {
@@ -182,12 +231,31 @@ const props = defineProps({
 const emit = defineEmits(['navigate']);
 
 const adjacent = computed(() => getAdjacentDocPages(props.path));
+const zoomedSrc = ref(null);
+const screenshots = computed(() => {
+  if (Array.isArray(props.page.screenshots) && props.page.screenshots.length) {
+    return props.page.screenshots;
+  }
+  return props.page.screenshot ? [props.page.screenshot] : [];
+});
 
 const anchorLegend = ANCHOR_LEGEND;
 const nodeActionRows = NODE_ACTION_ROWS;
 
 function sectionAnchor(id) {
   return `section-${id}`;
+}
+
+function screenshotAlt(idx) {
+  if (screenshots.value.length > 1) return `${props.page.title} example ${idx + 1}`;
+  return `${props.page.title} example`;
+}
+
+function sectionScreenshots(section) {
+  if (Array.isArray(section.screenshots) && section.screenshots.length) {
+    return section.screenshots;
+  }
+  return section.screenshot ? [section.screenshot] : [];
 }
 
 /** Body prose for paragraphs — skip when body is only used as the callout message. */
@@ -227,6 +295,46 @@ function calloutMeta(section) {
   letter-spacing: 0.06em;
   color: rgba(255, 255, 255, 0.45);
   margin-bottom: 6px;
+}
+
+.doc-guide__screenshots {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.doc-guide__screenshot {
+  display: block;
+  width: 100%;
+  max-width: 640px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  cursor: zoom-in;
+}
+
+.doc-guide__zoom {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(2, 6, 23, 0.92);
+  cursor: zoom-out;
+}
+
+.doc-guide__zoom-image {
+  max-width: 92vw;
+  max-height: 92vh;
+  object-fit: contain;
+  border-radius: 8px;
+  cursor: default;
+}
+
+.doc-guide__zoom-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .doc-section {

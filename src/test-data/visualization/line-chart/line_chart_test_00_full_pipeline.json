@@ -1,0 +1,21 @@
+{
+  "description": "Line Chart fixtures: daily active users over two weeks, a single trending series.",
+  "exampleWorkflow": "Read JSON → Line Chart",
+  "source_file": "../_shared/daily_active_users.json",
+  "how_to_use_source": "Upload ../_shared/daily_active_users.json via Documents and load it with a Read JSON node.",
+  "form_files": {
+    "basic": "line_chart_test_01_basic.form.json"
+  },
+  "upstream_response_data": {
+    "stats": { "rows": 14, "columns": 2, "column_names": ["date", "active_users"] }
+  },
+  "setup_steps": [
+    "Read JSON on daily_active_users.json → connect into Line Chart.",
+    "Open Line Chart, set X = date, Y = active_users.",
+    "Click Apply line chart and confirm a 14-point line trending upward from 1180 to 1452."
+  ],
+  "notes": [
+    "The real formData keys are x_column and y_column — both required, single series only.",
+    "For a multi-series line over time, use the Time Series node instead (accepts y_columns, plural)."
+  ]
+}

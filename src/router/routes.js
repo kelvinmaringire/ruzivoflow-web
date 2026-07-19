@@ -4,6 +4,7 @@ const authChildren = [
   { path: 'login', name: 'login', component: () => import('pages/Auth/LoginPage.vue') },
   { path: 'register', name: 'register', component: () => import('pages/Auth/RegisterPage.vue') },
   { path: 'password-reset', name: 'password_reset', component: () => import('pages/Auth/ForgotPasswordPage.vue') },
+  { path: 'social/callback', name: 'social_callback', component: () => import('pages/Auth/SocialAuthCallback.vue') },
 ];
 
 const publicSiteChildren = [

@@ -1,0 +1,22 @@
+{
+  "description": "Response time distribution per plan tier.",
+  "node_item_id": 701,
+  "y_columns": ["response_time_ms"],
+  "y_column": "response_time_ms",
+  "values_columns": ["response_time_ms"],
+  "values_column": "response_time_ms",
+  "x_column": "plan_tier",
+  "category_column": "plan_tier",
+  "theme": "plotly_dark",
+  "orientation": "v",
+  "boxpoints": "outliers",
+  "boxmean": false,
+  "jitter": 0.3,
+  "pointpos": -1.8,
+  "input_data": {
+    "stats": { "rows": 36, "columns": 2, "column_names": ["plan_tier", "response_time_ms"] }
+  },
+  "expected": {
+    "note": "Four boxes: Free (~190-520ms, widest spread), Starter (~150-380ms), Pro (~95-260ms), Enterprise (~45-130ms, tightest)."
+  }
+}

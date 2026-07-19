@@ -1,0 +1,11 @@
+{
+  "description": "Flag SLA breaches and rank rows by a numeric priority score.",
+  "node_item_id": 1003,
+  "code": "output_df = input_df.copy()\noutput_df['sla_breached'] = output_df['response_time_hours'] >= 24\noutput_df['priority_score'] = output_df['priority'].map({'high': 3, 'medium': 2, 'low': 1})\noutput_df = output_df.sort_values('priority_score', ascending=False).reset_index(drop=True)\n",
+  "input_data": {
+    "stats": { "rows": 20, "columns": 5, "column_names": ["ticket_id", "customer_name", "category", "priority", "response_time_hours"] }
+  },
+  "expected": {
+    "note": "Same 20 rows, now 7 columns (sla_breached, priority_score added), reordered so all 'high' priority tickets come first."
+  }
+}

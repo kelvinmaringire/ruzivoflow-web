@@ -19,8 +19,9 @@ function normalizePlan(plan) {
 }
 
 /**
- * Demo pricing structure for /pricing.
- * Replace with API fetch when the backend is ready (same shape).
+ * Pricing structure for /pricing. These are fallback defaults rendered
+ * immediately on load and while offline; fetchPricing() overwrites them
+ * with the live Wagtail PricingPage content (same shape).
  */
 export const usePricingStore = defineStore('pricing', {
   state: () => ({
@@ -29,10 +30,16 @@ export const usePricingStore = defineStore('pricing', {
     pageSubtitle:
       'Build visual data workflows with the same node editor across Starter, Pro, and Enterprise. '
       + 'Pick a plan that matches how you load, transform, chart, and ship data.',
+    heroImage: null,
     currency: 'ZAR',
     currencySymbol: 'R',
     billingInterval: 'monthly',
     yearlyDiscountPercent: 33,
+    faqsTitle: 'Frequently asked questions',
+    bottomCtaTitle: 'Ready to build a workflow?',
+    bottomCtaText:
+      'Open the node editor, connect Read → Transform → Chart → Export, '
+      + 'and ship results without writing boilerplate.',
     plans: [
       {
         id: 'starter',
@@ -249,23 +256,23 @@ export const usePricingStore = defineStore('pricing', {
     },
 
     /**
-     * GET /pricing/plans/ — assignable plans + entitlement fields.
+     * GET /api/pricing/plans/ — assignable plans + entitlement fields.
      */
     async fetchPlans() {
-      const response = await api.get('pricing/plans/');
+      const response = await api.get('api/pricing/plans/');
       const rows = Array.isArray(response.data) ? response.data : [];
       this.planCatalog = rows;
       return rows;
     },
 
     /**
-     * GET /pricing/me/ — current user's plan gates for the editor.
+     * GET /api/pricing/me/ — current user's plan gates for the editor.
      * Must use Bearer auth (this endpoint rejects the JWT prefix used elsewhere).
      */
     async fetchMyEntitlements() {
       this.entitlementsError = null;
       try {
-        const response = await api.get('pricing/me/', {
+        const response = await api.get('api/pricing/me/', {
           headers: bearerAuthHeaders(),
         });
         const data = response.data || {};
@@ -303,11 +310,41 @@ export const usePricingStore = defineStore('pricing', {
     },
 
     /**
-     * Placeholder for future CMS/API: GET marketing pricing payload into this state.
+     * GET the marketing pricing payload from the Wagtail PricingPage
+     * (/admin/pages/4/edit/ — slug "pricing"). Falls back to the bundled
+     * defaults above on failure so the page stays usable offline.
      */
     async fetchPricing() {
-      this.loaded = true;
       this.loadError = null;
+      try {
+        const response = await api.get('api/v2/pages/', {
+          params: { type: 'pricing.PricingPage', slug: 'pricing', fields: '*' },
+        });
+        const page = response.data?.items?.[0];
+        if (page) {
+          this.pageTitle = page.pageTitle ?? this.pageTitle;
+          this.pageTagline = page.pageTagline ?? this.pageTagline;
+          this.pageSubtitle = page.pageSubtitle ?? this.pageSubtitle;
+          this.heroImage = page.heroImage ?? null;
+          this.currency = page.currency ?? this.currency;
+          this.currencySymbol = page.currencySymbol ?? this.currencySymbol;
+          this.yearlyDiscountPercent = page.yearlyDiscountPercent ?? this.yearlyDiscountPercent;
+          this.comparisonNote = page.comparisonNote ?? this.comparisonNote;
+          this.faqsTitle = page.faqsTitle ?? this.faqsTitle;
+          this.bottomCtaTitle = page.bottomCtaTitle ?? this.bottomCtaTitle;
+          this.bottomCtaText = page.bottomCtaText ?? this.bottomCtaText;
+          if (Array.isArray(page.plans) && page.plans.length) {
+            this.plans = page.plans;
+          }
+          if (Array.isArray(page.faqs) && page.faqs.length) {
+            this.faqs = page.faqs;
+          }
+        }
+      } catch (err) {
+        this.loadError = err;
+      } finally {
+        this.loaded = true;
+      }
       return this.$state;
     },
   },

@@ -1,0 +1,11 @@
+{
+  "description": "Run the workflow every hour.",
+  "enabled": true,
+  "schedule_type": "interval",
+  "timezone_name": "UTC",
+  "interval_seconds": 3600,
+  "cron": "",
+  "expected": {
+    "note": "Status badge shows 'Scheduled'; next run is within the hour."
+  }
+}

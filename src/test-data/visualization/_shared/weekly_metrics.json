@@ -1,0 +1,14 @@
+[
+  { "week": "2026-01-05", "signups": 210, "churned": 18, "revenue": 12.4 },
+  { "week": "2026-01-12", "signups": 225, "churned": 22, "revenue": 13.1 },
+  { "week": "2026-01-19", "signups": 198, "churned": 15, "revenue": 11.8 },
+  { "week": "2026-01-26", "signups": 240, "churned": 19, "revenue": 14.2 },
+  { "week": "2026-02-02", "signups": 255, "churned": 25, "revenue": 14.9 },
+  { "week": "2026-02-09", "signups": 238, "churned": 21, "revenue": 13.7 },
+  { "week": "2026-02-16", "signups": 270, "churned": 17, "revenue": 15.6 },
+  { "week": "2026-02-23", "signups": 290, "churned": 24, "revenue": 16.8 },
+  { "week": "2026-03-02", "signups": 265, "churned": 20, "revenue": 15.2 },
+  { "week": "2026-03-09", "signups": 310, "churned": 28, "revenue": 17.9 },
+  { "week": "2026-03-16", "signups": 298, "churned": 23, "revenue": 17.1 },
+  { "week": "2026-03-23", "signups": 325, "churned": 19, "revenue": 18.6 }
+]

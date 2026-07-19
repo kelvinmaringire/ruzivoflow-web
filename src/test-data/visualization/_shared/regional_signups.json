@@ -1,0 +1,8 @@
+[
+  { "region": "North America", "signups": 842 },
+  { "region": "Europe", "signups": 615 },
+  { "region": "Asia Pacific", "signups": 734 },
+  { "region": "Latin America", "signups": 298 },
+  { "region": "Middle East", "signups": 176 },
+  { "region": "Africa", "signups": 143 }
+]

@@ -23,30 +23,34 @@
 
       <!-- Post Content -->
       <article v-else-if="post">
-        <div class="row items-center justify-between q-mb-md">
-          <q-btn
-            outline
-            color="primary"
-            icon="arrow_back"
-            label="Back to Blog"
-            no-caps
-            :to="{ name: 'blog-index' }"
-          />
-        </div>
+        <nav class="blog-breadcrumb" aria-label="Breadcrumb">
+          <router-link class="blog-breadcrumb__link" :to="{ name: 'blog-index' }">
+            <q-icon name="arrow_back" size="16px" />
+            Blog
+          </router-link>
+          <template v-if="post.category">
+            <q-icon name="chevron_right" size="16px" class="blog-breadcrumb__sep" />
+            <router-link
+              class="blog-breadcrumb__link"
+              :to="{ name: 'blog-category', params: { slug: post.category.slug } }"
+            >
+              {{ post.category.name }}
+            </router-link>
+          </template>
+        </nav>
 
         <header class="post-hero q-mb-lg">
           <div class="post-hero__media" v-if="post.featured_image_url">
-            <img
+            <PostImageFrame
               :src="post.featured_image_url"
               :alt="post.title"
-              class="post-hero__img"
-              loading="lazy"
-              decoding="async"
+              aspect-ratio="21/9"
+              loading="eager"
             />
           </div>
 
           <div class="post-hero__body">
-            <h1 class="post-title q-mb-sm">{{ post.title }}</h1>
+            <h1 class="post-title q-mb-md">{{ post.title }}</h1>
 
             <PostMeta
               :author="post.author"
@@ -57,7 +61,7 @@
               class="q-mb-sm"
             />
 
-            <div v-if="post.tags && post.tags.length > 0" class="q-mt-sm">
+            <div v-if="post.tags && post.tags.length > 0" class="q-mt-md">
               <TagList :tags="post.tags" />
             </div>
 
@@ -69,18 +73,16 @@
           </div>
         </header>
 
-        <q-card flat bordered class="post-card q-mb-xl">
-          <q-card-section>
-            <div
-              v-if="post.content"
-              class="post-content"
-              v-html="post.content"
-            />
-          </q-card-section>
-        </q-card>
+        <div class="post-content-card q-mb-xl">
+          <div
+            v-if="post.content"
+            class="post-content"
+            v-html="post.content"
+          />
+        </div>
 
         <!-- Back Button -->
-        <div class="q-mt-md">
+        <div class="q-mt-md text-center">
           <q-btn
             outline
             color="primary"
@@ -88,6 +90,7 @@
             label="Back to Blog"
             :to="{ name: 'blog-index' }"
             no-caps
+            rounded
           />
         </div>
       </article>
@@ -113,6 +116,7 @@ import { onMounted, computed, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { useMeta } from 'quasar';
 import { useBlogStore } from '../../stores/blog-store';
+import PostImageFrame from '../../components/Blog/PostImageFrame.vue';
 import PostMeta from '../../components/Blog/PostMeta.vue';
 import TagList from '../../components/Blog/TagList.vue';
 
@@ -168,12 +172,46 @@ onMounted(() => {
 }
 
 .blog-shell {
-  max-width: 1050px;
+  max-width: 900px;
+}
+
+.blog-breadcrumb {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 16px;
+}
+
+.blog-breadcrumb__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: rgba(255, 255, 255, 0.6);
+  text-decoration: none;
+  font-size: 0.88rem;
+  font-weight: 650;
+  padding: 6px 4px;
+  transition: color 160ms ease;
+}
+
+.blog-breadcrumb__link:hover {
+  color: #ffb74d;
+}
+
+.blog-breadcrumb__link:focus-visible {
+  outline: 2px solid rgba(255, 152, 0, 0.9);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+.blog-breadcrumb__sep {
+  color: rgba(255, 255, 255, 0.3);
 }
 
 .post-hero {
   position: relative;
-  border-radius: 18px;
+  border-radius: 20px;
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.1);
   background: rgba(255, 255, 255, 0.03);
@@ -185,23 +223,14 @@ onMounted(() => {
   width: 100%;
 }
 
-.post-hero__img {
-  display: block;
-  width: 100%;
-  max-width: 100%;
-  height: auto;
-  object-fit: contain;
-  vertical-align: top;
-}
-
 .post-hero__body {
   position: relative;
-  padding: 18px 18px 20px;
+  padding: 20px 18px 24px;
 }
 
 @media (min-width: 600px) {
   .post-hero__body {
-    padding: 22px 24px 24px;
+    padding: 28px 32px 32px;
   }
 }
 
@@ -209,8 +238,8 @@ onMounted(() => {
   margin: 0;
   font-weight: 950;
   letter-spacing: 0.2px;
-  line-height: 1.08;
-  font-size: clamp(1.85rem, 2.8vw, 3rem);
+  line-height: 1.1;
+  font-size: clamp(1.7rem, 2.6vw, 2.6rem);
   background-image: linear-gradient(to bottom, #ff9800, rgba(255, 255, 255, 0.9));
   color: transparent;
   background-clip: text;
@@ -221,18 +250,27 @@ onMounted(() => {
   color: rgba(255, 255, 255, 0.74);
   font-size: 1.05rem;
   line-height: 1.7;
+  padding-top: 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-.post-card {
-  border-radius: 18px;
-  border-color: rgba(255, 255, 255, 0.1);
+.post-content-card {
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
   background: rgba(255, 255, 255, 0.03);
   backdrop-filter: blur(12px);
+  padding: 22px 18px;
+}
+
+@media (min-width: 600px) {
+  .post-content-card {
+    padding: 32px 40px;
+  }
 }
 
 .post-content {
   line-height: 1.8;
-  font-size: 1.02rem;
+  font-size: 1.05rem;
   color: rgba(255, 255, 255, 0.84);
 }
 
@@ -265,10 +303,11 @@ onMounted(() => {
 }
 
 .post-content :deep(img) {
+  display: block;
   max-width: 100%;
   height: auto;
   border-radius: 12px;
-  margin: 1em 0;
+  margin: 1em auto;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
 }
 

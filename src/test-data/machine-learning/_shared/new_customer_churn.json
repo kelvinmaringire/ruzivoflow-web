@@ -1,0 +1,18 @@
+[
+  { "customer_id": "N001", "plan_tier": "Free", "tenure_months": 2, "monthly_spend": 10, "support_tickets": 3, "sessions_per_week": 2 },
+  { "customer_id": "N002", "plan_tier": "Free", "tenure_months": 19, "monthly_spend": 13, "support_tickets": 0, "sessions_per_week": 7 },
+  { "customer_id": "N003", "plan_tier": "Free", "tenure_months": 5, "monthly_spend": 9, "support_tickets": 2, "sessions_per_week": 3 },
+  { "customer_id": "N004", "plan_tier": "Free", "tenure_months": 25, "monthly_spend": 16, "support_tickets": 1, "sessions_per_week": 8 },
+  { "customer_id": "N005", "plan_tier": "Starter", "tenure_months": 4, "monthly_spend": 19, "support_tickets": 3, "sessions_per_week": 4 },
+  { "customer_id": "N006", "plan_tier": "Starter", "tenure_months": 29, "monthly_spend": 32, "support_tickets": 0, "sessions_per_week": 10 },
+  { "customer_id": "N007", "plan_tier": "Starter", "tenure_months": 9, "monthly_spend": 21, "support_tickets": 2, "sessions_per_week": 5 },
+  { "customer_id": "N008", "plan_tier": "Starter", "tenure_months": 6, "monthly_spend": 22, "support_tickets": 4, "sessions_per_week": 3 },
+  { "customer_id": "N009", "plan_tier": "Pro", "tenure_months": 7, "monthly_spend": 49, "support_tickets": 3, "sessions_per_week": 6 },
+  { "customer_id": "N010", "plan_tier": "Pro", "tenure_months": 38, "monthly_spend": 100, "support_tickets": 0, "sessions_per_week": 16 },
+  { "customer_id": "N011", "plan_tier": "Pro", "tenure_months": 16, "monthly_spend": 62, "support_tickets": 1, "sessions_per_week": 9 },
+  { "customer_id": "N012", "plan_tier": "Pro", "tenure_months": 11, "monthly_spend": 55, "support_tickets": 2, "sessions_per_week": 8 },
+  { "customer_id": "N013", "plan_tier": "Enterprise", "tenure_months": 18, "monthly_spend": 210, "support_tickets": 1, "sessions_per_week": 13 },
+  { "customer_id": "N014", "plan_tier": "Enterprise", "tenure_months": 42, "monthly_spend": 370, "support_tickets": 0, "sessions_per_week": 22 },
+  { "customer_id": "N015", "plan_tier": "Enterprise", "tenure_months": 13, "monthly_spend": 185, "support_tickets": 2, "sessions_per_week": 11 },
+  { "customer_id": "N016", "plan_tier": "Enterprise", "tenure_months": 30, "monthly_spend": 280, "support_tickets": 1, "sessions_per_week": 17 }
+]

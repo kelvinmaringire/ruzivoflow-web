@@ -51,7 +51,7 @@ export const useBlogStore = defineStore('blog', {
       this.error = null;
       this.posts = [];
       try {
-        const response = await api.get('blog/posts/', { params });
+        const response = await api.get('api/blog/posts/', { params });
         this.posts = response.data.results || response.data;
         return response.data;
       } catch (error) {
@@ -66,7 +66,7 @@ export const useBlogStore = defineStore('blog', {
       this.loading = true;
       this.error = null;
       try {
-        const response = await api.get(`blog/posts/${slug}/`);
+        const response = await api.get(`api/blog/posts/${slug}/`);
         this.post = response.data;
         return response.data;
       } catch (error) {
@@ -78,13 +78,13 @@ export const useBlogStore = defineStore('blog', {
     },
 
     async fetchCategories() {
-      const response = await api.get('blog/categories/');
+      const response = await api.get('api/blog/categories/');
       this.categories = response.data.results || response.data;
       return response.data;
     },
 
     async fetchTags() {
-      const response = await api.get('blog/tags/');
+      const response = await api.get('api/blog/tags/');
       this.tags = response.data.results || response.data;
       return response.data;
     },
@@ -94,7 +94,7 @@ export const useBlogStore = defineStore('blog', {
       this.error = null;
       this.posts = [];
       try {
-        const response = await api.get(`blog/posts/category/${categorySlug}/`);
+        const response = await api.get(`api/blog/posts/category/${categorySlug}/`);
         this.posts = response.data.results || response.data;
         return response.data;
       } catch (error) {
@@ -109,7 +109,7 @@ export const useBlogStore = defineStore('blog', {
       this.loading = true;
       this.error = null;
       try {
-        const response = await api.get(`blog/posts/tag/${tagSlug}/`);
+        const response = await api.get(`api/blog/posts/tag/${tagSlug}/`);
         this.posts = response.data.results || response.data;
         return response.data;
       } catch (error) {

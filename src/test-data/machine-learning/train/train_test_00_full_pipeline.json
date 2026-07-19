@@ -1,0 +1,21 @@
+{
+  "description": "Train fixtures: fit a LightGBM classifier on the preprocessed churn data.",
+  "exampleWorkflow": "Read JSON → Split Data → Feature Select → Preprocess → Train",
+  "source_file": "../_shared/customer_churn.json",
+  "how_to_use_source": "Follow the split-data → feature-select → preprocess fixtures first — Train needs a completed upstream pipeline to have real data to fit on.",
+  "form_files": {
+    "basic": "train_test_01_basic.form.json"
+  },
+  "upstream_response_data": {
+    "stats": { "rows": 36, "columns": 7, "column_names": ["customer_id", "plan_tier", "tenure_months", "monthly_spend", "support_tickets", "sessions_per_week", "churned"] }
+  },
+  "setup_steps": [
+    "Build Read JSON → Split Data → Feature Select → Preprocess as in their own fixtures, then connect into Train.",
+    "Open Train, leave hyperparameters at their defaults (n_estimators=100, learning_rate=0.1), and enable Use early stopping (a Split Data test set is available upstream).",
+    "Click Apply train and confirm a completed model with a training curve / feature list in the panel."
+  ],
+  "notes": [
+    "The real formData keys are target_column and task_type — both are effectively required, but usually inherited from the ancestor Feature Select rather than set directly here (this fixture sets them explicitly too, which is also valid).",
+    "Every hyperparameter (n_estimators, learning_rate, max_depth, num_leaves, min_child_samples, subsample, colsample_bytree, random_state, use_early_stopping, early_stopping_rounds) has a working default — none are required for a first screenshot."
+  ]
+}

@@ -32,7 +32,7 @@ export async function generatePythonCode({ nodeItemId, userPrompt, context = {} 
 
   try {
     const { data } = await api.post(
-      `node_editor/node_item/${nodeItemId}/generate_python/`,
+      `api/node_editor/node_item/${nodeItemId}/generate_python/`,
       { prompt, context },
       { headers: authHeaders },
     );

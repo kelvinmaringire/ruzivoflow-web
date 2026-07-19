@@ -1,0 +1,15 @@
+{
+  "description": "Subscribers by plan tier as a pie chart.",
+  "node_item_id": 201,
+  "labels_column": "plan_tier",
+  "values_column": "subscribers",
+  "theme": "plotly_dark",
+  "hole": 0,
+  "textinfo": "label+percent",
+  "input_data": {
+    "stats": { "rows": 4, "columns": 2, "column_names": ["plan_tier", "subscribers"] }
+  },
+  "expected": {
+    "note": "Free is the largest slice (1240 of 2096 total, ~59%); Enterprise is the smallest (58, ~3%)."
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "description": "Preprocess fixtures: scale numeric columns and one-hot encode plan_tier.",
+  "exampleWorkflow": "Read JSON → Split Data → Feature Select → Preprocess → Train",
+  "source_file": "../_shared/customer_churn.json",
+  "how_to_use_source": "Follow the feature-select fixtures first — Preprocess reads its target_column/task_type/feature list from that ancestor Feature Select node, not from its own form_data.",
+  "form_files": {
+    "basic": "preprocess_test_01_basic.form.json"
+  },
+  "upstream_response_data": {
+    "stats": { "rows": 36, "columns": 7, "column_names": ["customer_id", "plan_tier", "tenure_months", "monthly_spend", "support_tickets", "sessions_per_week", "churned"] }
+  },
+  "setup_steps": [
+    "Read JSON → Split Data → Feature Select (target=churned, see feature-select fixtures) → connect into Preprocess.",
+    "Open Preprocess, set Numeric scaler = standard, Categorical encoder = onehot.",
+    "Click Apply preprocess and confirm plan_tier expands into one-hot columns (plan_tier_Free, plan_tier_Starter, plan_tier_Pro, plan_tier_Enterprise minus one reference category) and the numeric columns are standardized."
+  ],
+  "notes": [
+    "Preprocess has no required form_data of its own — target_column, task_type, and selected_features are all inherited from the nearest ancestor Feature Select. Its own fields (numeric_scaler, categorical_encoder, etc.) are all optional with 'none' defaults.",
+    "This is the node that actually needs plan_tier to be categorical text data — it's the one screenshot in this set that demonstrates the categorical_encoder setting doing something visible."
+  ]
+}

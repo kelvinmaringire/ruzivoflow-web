@@ -106,7 +106,7 @@ export function useWorkflowRun(options = {}) {
 
   async function pollRunStatus(runId) {
     try {
-      const { data } = await api.get(`node_editor/runs/${runId}/`);
+      const { data } = await api.get(`api/node_editor/runs/${runId}/`);
       applyRunSnapshot(data);
       if (TERMINAL_STATUSES.has(data.status)) {
         finishRun(data.status, data.error_message);
@@ -234,7 +234,7 @@ export function useWorkflowRun(options = {}) {
     const epoch = runEpoch;
 
     try {
-      const { data } = await api.post(`node_editor/${workflowId}/run/`, {
+      const { data } = await api.post(`api/node_editor/${workflowId}/run/`, {
         on_failure: 'stop',
         ...body,
       });
@@ -252,7 +252,7 @@ export function useWorkflowRun(options = {}) {
   async function pauseRun() {
     if (!currentRunId.value) return;
     try {
-      const { data } = await api.post(`node_editor/runs/${currentRunId.value}/pause/`);
+      const { data } = await api.post(`api/node_editor/runs/${currentRunId.value}/pause/`);
       pauseRequested.value = !!data.pause_requested;
       if (socket?.readyState === WebSocket.OPEN) {
         socket.send(JSON.stringify({ action: 'pause' }));
@@ -271,7 +271,7 @@ export function useWorkflowRun(options = {}) {
     if (!currentRunId.value) return null;
     const epoch = runEpoch;
     try {
-      const { data } = await api.post(`node_editor/runs/${currentRunId.value}/resume/`, {
+      const { data } = await api.post(`api/node_editor/runs/${currentRunId.value}/resume/`, {
         on_failure: 'stop',
       });
       workflowRunStatus.value = data.status || 'pending';

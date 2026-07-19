@@ -1,0 +1,23 @@
+{
+  "description": "Time Series fixtures: 12 weeks of signup/churn metrics, single-series and multi-series screenshots.",
+  "exampleWorkflow": "Read JSON → Time Series",
+  "source_file": "../_shared/weekly_metrics.json",
+  "how_to_use_source": "Upload ../_shared/weekly_metrics.json via Documents and load it with a Read JSON node.",
+  "form_files": {
+    "single_series": "time_series_test_01_single_series.form.json",
+    "multi_series": "time_series_test_02_multi_series.form.json"
+  },
+  "upstream_response_data": {
+    "stats": { "rows": 12, "columns": 4, "column_names": ["week", "signups", "churned", "revenue"] }
+  },
+  "setup_steps": [
+    "Read JSON on weekly_metrics.json → connect into Time Series.",
+    "Single-series screenshot: Date column = week, Y columns = [signups] only.",
+    "Multi-series screenshot: same date column, Y columns = [signups, churned] (two lines on one chart).",
+    "Click Apply time series for each and confirm the range slider beneath the chart."
+  ],
+  "notes": [
+    "The real formData keys are date_column and y_columns (array, up to 12 series) — the panel also mirrors the first series onto x_column/y_column internally.",
+    "Time Series is the multi-series sibling of Line Chart — use this node specifically to demonstrate the y_columns array in documentation."
+  ]
+}

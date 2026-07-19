@@ -6,7 +6,42 @@
  *   Getting Started · User Guide · AI Assistant · Tutorials · Node Reference (this file)
  */
 
-import readJsonScreenshot from '../../assets/documentation/read_json.png';
+import readJsonScreenshot from '../../assets/documentation/data/read_json.png';
+import readCsvScreenshot from '../../assets/documentation/data/read_csv.png';
+import readExcelScreenshot from '../../assets/documentation/data/read_excel.png';
+import getApiScreenshot from '../../assets/documentation/data/get_api.png';
+import inspectScreenshot from '../../assets/documentation/data/inspect.png';
+import flattenScreenshot from '../../assets/documentation/data/flatten.png';
+import flattenScreenshot2 from '../../assets/documentation/data/flatten2.png';
+import cleaningScreenshot from '../../assets/documentation/data/cleaning.png';
+import schemaEditorScreenshot from '../../assets/documentation/data/schema_editor.png';
+import filterScreenshot from '../../assets/documentation/data/filter.png';
+import aggregationScreenshot from '../../assets/documentation/data/aggregation.png';
+import mergeScreenshot from '../../assets/documentation/data/merge.png';
+import saveFileScreenshot from '../../assets/documentation/data/save_file.png';
+import barChartScreenshot from '../../assets/documentation/visualization/bar_chart.png';
+import lineChartScreenshot from '../../assets/documentation/visualization/line_chart.png';
+import scatterPlotScreenshot from '../../assets/documentation/visualization/scatter_plot.png';
+import pieChartScreenshot from '../../assets/documentation/visualization/pie_chart.png';
+import heatmapScreenshot from '../../assets/documentation/visualization/heatmap.png';
+import timeSeriesScreenshot from '../../assets/documentation/visualization/time_series.png';
+import boxPlotScreenshot from '../../assets/documentation/visualization/box_plot.png';
+import treemapScreenshot from '../../assets/documentation/visualization/treemap.png';
+import splitDataScreenshot from '../../assets/documentation/machine_learning/split_data.png';
+import featureSelectScreenshot from '../../assets/documentation/machine_learning/feature_select.png';
+import preprocessScreenshot from '../../assets/documentation/machine_learning/preprocess.png';
+import trainScreenshot from '../../assets/documentation/machine_learning/train.png';
+import evaluationScreenshot from '../../assets/documentation/machine_learning/evaluation.png';
+import predictScreenshot from '../../assets/documentation/machine_learning/predict.png';
+import featureRankScreenshot from '../../assets/documentation/machine_learning/feature_rank.png';
+import clusteringScreenshot from '../../assets/documentation/machine_learning/clustering.png';
+import pythonCodeScreenshot from '../../assets/documentation/miscellaneous/python_code.png';
+import restApiScreenshot from '../../assets/documentation/miscellaneous/rest_api.png';
+import conditionRouterScreenshot from '../../assets/documentation/miscellaneous/condition_router.png';
+import fuzzyJoinScreenshot from '../../assets/documentation/miscellaneous/fuzzy_join.png';
+import saveCodeScreenshot from '../../assets/documentation/miscellaneous/save_code.png';
+import schedulerScreenshot from '../../assets/documentation/miscellaneous/scheduler.png';
+import aiAssistantNodeScreenshot from '../../assets/documentation/miscellaneous/ai_assistant.png';
 
 export const ANCHOR_LEGEND = [
   {
@@ -31,6 +66,7 @@ export const ANCHOR_LEGEND = [
 
 const docs = {
   'Read CSV': {
+    screenshot: readCsvScreenshot,
     tagline: 'Load a CSV file from Documents into your workflow as a table you can preview.',
     whenToUse: 'Your data is in a `.csv` file. This is often the first step in a pipeline.',
     inputs: 'None — this is usually a starting node.',
@@ -58,6 +94,7 @@ const docs = {
   },
 
   'Read Excel': {
+    screenshot: readExcelScreenshot,
     tagline: 'Load an Excel workbook (`.xlsx` / `.xls`) from Documents as a table.',
     whenToUse: 'Your source data lives in a spreadsheet. Same idea as Read CSV.',
     inputs: 'None — usually a starting node.',
@@ -120,6 +157,7 @@ const docs = {
   },
 
   Flatten: {
+    screenshots: [flattenScreenshot, flattenScreenshot2],
     tagline: 'Turn nested list columns into one row per list item.',
     whenToUse: 'A column holds a list of objects and you need a flat table for filters, joins, or charts.',
     inputs: 'One upstream table that already has a preview.',
@@ -147,6 +185,7 @@ const docs = {
   },
 
   Filter: {
+    screenshot: filterScreenshot,
     tagline: 'Keep only the rows that match your conditions.',
     whenToUse: 'You want to narrow a table—for example region = East, or amount greater than 100.',
     inputs: 'One upstream table with column names available.',
@@ -213,6 +252,7 @@ const docs = {
   },
 
   Aggregation: {
+    screenshot: aggregationScreenshot,
     tagline: 'Group rows and summarize them (totals, counts, averages) with optional pivot.',
     whenToUse: 'You need summaries such as sales by region or counts by category before a chart or export.',
     inputs: 'One upstream table.',
@@ -343,6 +383,7 @@ const docs = {
   },
 
   Merge: {
+    screenshot: mergeScreenshot,
     tagline: 'Join two tables on matching keys (like a spreadsheet VLOOKUP or SQL join).',
     whenToUse: 'You have two related tables—for example orders and customers—and need one combined table.',
     inputs: '**Two** upstream tables (connect both left inputs).',
@@ -426,6 +467,7 @@ const docs = {
   },
 
   'Fuzzy Join': {
+    screenshot: fuzzyJoinScreenshot,
     tagline: 'Link rows across two tables when text keys are similar but not identical.',
     whenToUse: 'Names almost match—typos, abbreviations, or extra words—so exact Merge keys fail.',
     inputs: '**Two** upstream tables.',
@@ -556,6 +598,7 @@ const docs = {
   },
 
   Inspect: {
+    screenshot: inspectScreenshot,
     tagline: 'Read-only profile of your table: shape, types, missing values, and quality hints.',
     whenToUse: 'Before cleaning or modeling, understand what the data looks like without changing it.',
     inputs: 'One upstream table.',
@@ -573,6 +616,7 @@ const docs = {
   },
 
   'Schema Editor': {
+    screenshot: schemaEditorScreenshot,
     tagline: 'Rename, drop, reorder, cast, sort, or calculate columns.',
     whenToUse: 'You need structural column changes—separate from Cleaning, which focuses on messy values.',
     inputs: 'One upstream table.',
@@ -644,6 +688,7 @@ const docs = {
   },
 
   Cleaning: {
+    screenshot: cleaningScreenshot,
     tagline: 'Fix common data-quality issues: duplicates, missing values, text cleanup, outliers, and more.',
     whenToUse: 'The table is messy and you want a guided cleaning pass before analysis or ML.',
     inputs: 'One upstream table.',
@@ -710,6 +755,7 @@ const docs = {
   },
 
   'Save File': {
+    screenshot: saveFileScreenshot,
     tagline: 'Export the current table as CSV, Excel, or JSON.',
     whenToUse: 'End of a pipeline—download results or store them back in Documents.',
     inputs: 'One upstream table.',
@@ -744,6 +790,7 @@ const docs = {
   },
 
   'Save Code': {
+    screenshot: saveCodeScreenshot,
     tagline: 'Export the current workflow graph as a downloadable Python script or Jupyter notebook.',
     whenToUse: 'You want runnable code for this workflow instead of (or alongside) exported data.',
     inputs: 'None on the canvas — reads the whole connected graph, not a single upstream table.',
@@ -788,6 +835,7 @@ const docs = {
   },
 
   Scheduler: {
+    screenshot: schedulerScreenshot,
     tagline: 'Run this workflow automatically on a recurring schedule.',
     whenToUse: 'You want a workflow to re-run on its own (e.g. hourly or daily) instead of clicking Run each time.',
     inputs: 'None on the canvas — configured from the toolbar, applies to the whole workflow.',
@@ -846,6 +894,7 @@ const docs = {
   },
 
   'Get API': {
+    screenshot: getApiScreenshot,
     tagline: 'Send a GET request like a simple API client and bring the response into the workflow.',
     whenToUse: 'You need to pull JSON or data from a URL without writing code.',
     inputs: 'None required on the canvas (source-style node).',
@@ -896,6 +945,7 @@ const docs = {
   },
 
   'Rest API': {
+    screenshot: restApiScreenshot,
     tagline: 'Send upstream table rows to an HTTP endpoint (POST, PUT, PATCH, or DELETE).',
     whenToUse: 'Push cleaned or transformed data to another system, webhook, or backend.',
     inputs: 'One upstream table.',
@@ -961,6 +1011,7 @@ const docs = {
   },
 
   'Python Code': {
+    screenshot: pythonCodeScreenshot,
     tagline: 'Run custom Python on the upstream table when built-in nodes are not enough.',
     whenToUse: 'You need special logic, feature engineering, or a quick analysis script.',
     inputs: 'One upstream table (as an input data frame in code).',
@@ -996,6 +1047,7 @@ const docs = {
   },
 
   'Condition Router': {
+    screenshot: conditionRouterScreenshot,
     tagline: 'Branch the workflow Yes / No based on a column rule.',
     whenToUse: 'Send data one path when a condition passes (for example average score above a cut-off), otherwise another path.',
     inputs: 'One upstream table.',
@@ -1061,6 +1113,7 @@ const docs = {
   },
 
   'Bar Chart': {
+    screenshot: barChartScreenshot,
     tagline: 'Interactive bar chart from table columns.',
     whenToUse: 'Compare categories—for example product vs total sales.',
     inputs: 'One upstream table.',
@@ -1102,6 +1155,7 @@ const docs = {
   },
 
   'Line Chart': {
+    screenshot: lineChartScreenshot,
     tagline: 'Interactive line chart for trends over a continuous axis.',
     whenToUse: 'Show change over time or sequence with one or more series.',
     inputs: 'One upstream table.',
@@ -1175,6 +1229,7 @@ const docs = {
   },
 
   'Pie Chart': {
+    screenshot: pieChartScreenshot,
     tagline: 'Pie or donut chart for part-to-whole breakdowns.',
     whenToUse: 'Show share of a few categories (avoid dozens of slices).',
     inputs: 'One upstream table.',
@@ -1264,6 +1319,7 @@ const docs = {
   },
 
   'Scatter Plot': {
+    screenshot: scatterPlotScreenshot,
     tagline: 'Scatter chart for relationships between two numeric columns.',
     whenToUse: 'Explore how two measures move together, optionally colored by category.',
     inputs: 'One upstream table.',
@@ -1361,6 +1417,7 @@ const docs = {
   },
 
   'Box Plot': {
+    screenshot: boxPlotScreenshot,
     tagline: 'Box-and-whisker view of spread and outliers.',
     whenToUse: 'Compare distributions across categories or measures.',
     inputs: 'One upstream table.',
@@ -1459,6 +1516,7 @@ const docs = {
   },
 
   Heatmap: {
+    screenshot: heatmapScreenshot,
     tagline: 'Color grid for intensity across two dimensions.',
     whenToUse: 'Show patterns like hour × day or feature × feature strength.',
     inputs: 'One upstream table.',
@@ -1539,6 +1597,7 @@ const docs = {
   },
 
   'Time Series': {
+    screenshot: timeSeriesScreenshot,
     tagline: 'Multi-series time chart with range controls.',
     whenToUse: 'One date/time column and one or more metrics over time.',
     inputs: 'One upstream table.',
@@ -1628,6 +1687,7 @@ const docs = {
   },
 
   Treemap: {
+    screenshot: treemapScreenshot,
     tagline: 'Hierarchical rectangles sized by value.',
     whenToUse: 'Nested categories with sizes—budgets, product trees, org breakdowns.',
     inputs: 'One upstream table.',
@@ -1725,6 +1785,7 @@ const docs = {
   },
 
   'Split Data': {
+    screenshot: splitDataScreenshot,
     tagline: 'Split a table into train and test sets for modeling.',
     whenToUse: 'Before training so you can evaluate on held-out rows.',
     inputs: 'One upstream labeled table.',
@@ -1800,6 +1861,7 @@ const docs = {
   },
 
   'Feature Select': {
+    screenshot: featureSelectScreenshot,
     tagline: 'Choose the target and feature columns for modeling.',
     whenToUse: 'Tell the pipeline which column to predict and which columns to use as inputs.',
     inputs: 'Usually after Split Data (or a prepared table).',
@@ -1858,6 +1920,7 @@ const docs = {
   },
 
   Preprocess: {
+    screenshot: preprocessScreenshot,
     tagline: 'Encode and scale features so models can train cleanly.',
     whenToUse: 'After Feature Select, prepare numeric/categorical columns for LightGBM training.',
     inputs: 'Feature-selected / split data.',
@@ -1965,6 +2028,7 @@ const docs = {
   },
 
   Train: {
+    screenshot: trainScreenshot,
     tagline: 'Train a LightGBM classifier or regressor.',
     whenToUse: 'Core modeling step after split and preprocess.',
     inputs: 'Preprocessed training data.',
@@ -2087,6 +2151,7 @@ const docs = {
   },
 
   Evaluation: {
+    screenshot: evaluationScreenshot,
     tagline: 'Score the trained model on holdout data.',
     whenToUse: 'After Train—check accuracy, F1, RMSE, or related metrics on unseen rows.',
     inputs: 'Trained model path / evaluation inputs from the ML chain.',
@@ -2130,6 +2195,7 @@ const docs = {
   },
 
   Predict: {
+    screenshot: predictScreenshot,
     tagline: 'Apply a trained/evaluated model to a new table of rows.',
     whenToUse: 'Score fresh data after Evaluation.',
     inputs: '**Two** inputs: Evaluation (model side) and a data table to score.',
@@ -2156,6 +2222,7 @@ const docs = {
   },
 
   'Feature Rank': {
+    screenshot: featureRankScreenshot,
     tagline: 'Show which features mattered most to the trained model.',
     whenToUse: 'After training/evaluation, explain importance visually.',
     inputs: 'Connect from Train or Evaluation as required by the panel.',
@@ -2206,6 +2273,7 @@ const docs = {
   },
 
   Clustering: {
+    screenshot: clusteringScreenshot,
     tagline: 'Group similar rows without labels (K-Means, DBSCAN, hierarchical, or BIRCH).',
     whenToUse: 'You want segments or clusters—customers, products, behaviors—without a target column.',
     inputs: 'Preferably after **Cleaning** (and optionally **Preprocess**) so numeric features are ready.',
@@ -2367,6 +2435,75 @@ const docs = {
       'Try a few cluster counts and compare the chart.',
     ],
   },
+
+  'AI Assistant': {
+    screenshot: aiAssistantNodeScreenshot,
+    tagline: 'Describe the workflow you want in plain English — or attach a file and ask — and let it build or extend the graph for you.',
+    whenToUse: 'You want to bootstrap a new workflow quickly, aren\'t sure which nodes to chain together, or want help extending or fixing an existing canvas without wiring every node by hand.',
+    inputs: 'Not a canvas node — this is a prompt panel in the node library. Its "input" is the text you type (20–2000 characters) plus, optionally, one or more Documents you attach for it to read.',
+    outputs: 'New nodes and connections added directly to your canvas, plus a short explanation of what it built or changed. If it flags a node as still needing configuration, finish that setting yourself before running the workflow.',
+    beginnerSummary: 'Building a workflow node-by-node means picking each node, wiring it to the right input, and filling in its settings yourself. The AI Assistant skips most of that: describe what you want ("read this CSV, clean it, and chart signups by region") and it plans a matching chain of nodes, wires them together, and fills in what it can figure out from your data — for example picking real column names from a preview of your file.\n\nIt only ever uses node types that actually exist in this app, the same catalog you see in the node library. If it can\'t tell what a setting should be, it leaves that node flagged rather than guessing, so you know to open it and finish it yourself before running the workflow.',
+    formData: [
+      {
+        key: 'prompt',
+        label: 'Prompt',
+        type: 'string (20–2000 characters)',
+        required: true,
+        description: 'Plain-English description of what you want built, changed, or explained. Be specific — mention real column names, the chart type, or the model target column if you know them.',
+      },
+      {
+        key: 'document_ids',
+        label: 'Attached documents',
+        type: 'array of document IDs',
+        required: false,
+        default: 'none',
+        description: 'Files from Documents for the assistant to read. A preview (columns, sample rows) is shown to it so it can pick sensible defaults, like which reader node to use and which columns to reference.',
+      },
+    ],
+    pipelineStepsLabel: 'How a request is handled',
+    pipelineStepsIntro: 'One request goes through a fixed pipeline before anything lands on your canvas.',
+    pipelineSteps: [
+      {
+        key: 'validate',
+        label: 'Validate',
+        description: 'Checks your prompt length and that you own (or have access to) any attached documents.',
+      },
+      {
+        key: 'context',
+        label: 'Build context',
+        description: 'Gathers the node catalog available on your plan, a preview of any attached document, and a snapshot of your current canvas if you\'re extending an existing workflow.',
+      },
+      {
+        key: 'generate',
+        label: 'Generate',
+        description: 'Sends that context off and gets back a proposed set of nodes and connections as structured data — a plan, not a script that runs on its own.',
+      },
+      {
+        key: 'self-correct',
+        label: 'Self-correct',
+        description: 'The plan is checked against the same connection rules the canvas enforces — for example, most nodes accept only one incoming wire. A connection that breaks a rule is sent back for a fix, up to two attempts, before anything is saved.',
+      },
+      {
+        key: 'materialize',
+        label: 'Add to canvas',
+        description: 'Once the plan is clean, the nodes and connections are actually created. Any node still missing a setting it needs to run is flagged in the response.',
+      },
+    ],
+    configureSteps: [
+      'Open the node library and expand the AI Assistant panel at the top.',
+      'Optionally attach one or more files from Documents.',
+      'Describe what you want, e.g. "Read this file, remove duplicate rows, then chart monthly totals as a bar chart."',
+      'Send the prompt and review the nodes it adds to the canvas.',
+      'Open any node it flagged as incomplete and fill in the missing setting before running the workflow.',
+    ],
+    exampleWorkflow: 'Attach signups.csv → "Clean this data and show me signups per region as a bar chart" → AI Assistant creates Read CSV → Cleaning → Aggregation → Bar Chart',
+    tips: [
+      'The more specific your prompt — real column names, the chart type, the model\'s target column — the less likely a node is left incomplete.',
+      'Asking it to improve or extend an existing workflow keeps your current nodes; it only adds to the canvas unless replacing something is unavoidable, and it explains that in its response.',
+      'This is a Pro-plan feature — the prompt panel is disabled on other plans.',
+      'It can only use node types available on your current plan, the same catalog shown in the node library.',
+    ],
+  },
 };
 
 /** Map backend/catalog ids to curated doc keys (aligned with NodeInfoDialog PANEL_ALIASES). */
@@ -2427,6 +2564,8 @@ const DOC_NAME_ALIASES = {
   Clustering: 'Clustering',
   condition_router: 'Condition Router',
   ConditionRouter: 'Condition Router',
+  ai_assistant: 'AI Assistant',
+  aiAssistant: 'AI Assistant',
 };
 
 Object.keys(DOC_NAME_ALIASES).forEach((alias) => {

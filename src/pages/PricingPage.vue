@@ -18,7 +18,7 @@
 
         <div class="pricing-hero__visual">
           <img
-            src="~assets/pricing.svg"
+            :src="heroImageSrc"
             alt=""
             class="pricing-hero__img pricing-hero__img--bounce"
             width="520"
@@ -135,7 +135,7 @@
       <!-- FAQ -->
       <section class="pricing-faq" aria-labelledby="pricing-faq-title">
         <h2 id="pricing-faq-title" class="pricing-faq__title">
-          Frequently asked questions
+          {{ faqsTitle }}
         </h2>
         <q-list bordered class="pricing-faq__list">
           <q-expansion-item
@@ -159,11 +159,10 @@
       <section class="pricing-bottom-cta">
         <div class="pricing-bottom-cta__inner">
           <h2 class="pricing-bottom-cta__title">
-            Ready to build a workflow?
+            {{ bottomCtaTitle }}
           </h2>
           <p class="pricing-bottom-cta__text">
-            Open the node editor, connect Read → Transform → Chart → Export,
-            and ship results without writing boilerplate.
+            {{ bottomCtaText }}
           </p>
           <div class="pricing-bottom-cta__actions">
             <q-btn
@@ -206,12 +205,15 @@
 </template>
 
 <script setup>
+import { computed, onMounted } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useMeta } from 'quasar';
 import { usePricingStore } from 'src/stores/pricing-store';
 import { useFooterStore } from 'src/stores/footer-store';
 import { useAuthStore } from 'src/stores/auth-store';
 import { openTawkChat } from 'src/utils/openTawkChat';
+import { getImageUrl } from 'src/utils/imageUtils';
+import pricingFallbackImg from 'assets/pricing.svg';
 
 defineOptions({ name: 'PricingPage' });
 
@@ -223,15 +225,25 @@ const {
   pageTitle,
   pageTagline,
   pageSubtitle,
+  heroImage,
   currencySymbol,
   billingInterval,
   yearlyDiscountPercent,
   plans,
   faqs,
+  faqsTitle,
+  bottomCtaTitle,
+  bottomCtaText,
   comparisonNote,
 } = storeToRefs(pricingStore);
 
-const { setBillingInterval } = pricingStore;
+const { setBillingInterval, fetchPricing } = pricingStore;
+
+const heroImageSrc = computed(() => getImageUrl(heroImage.value) || pricingFallbackImg);
+
+onMounted(() => {
+  fetchPricing();
+});
 
 useMeta({
   title: 'Pricing',

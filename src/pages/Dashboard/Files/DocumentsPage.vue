@@ -169,6 +169,7 @@
           v-model:pagination="pagination"
           :selected-rows-label="getSelectedString"
           :filter="filter"
+          :filter-method="tableFilterMethod"
           :grid="$q.screen.lt.md"
           :rows-per-page-options="[5, 10, 20, 50]"
           no-data-label="No documents match your search."
@@ -376,10 +377,19 @@ const userId = computed(() => authStore.userId);
 const documents = computed(() => contentapiStore.documents);
 const currentUserId = computed(() => Number(userId.value));
 
-const filteredDocuments = computed(() => documents.value.filter(
-  (doc) => doc.uploaded_by_user === currentUserId.value
-      && doc.collection === 4,
-));
+// The table binds :rows directly to this list (see template) rather than to the
+// sortBy/descending-driven `searchedDocuments` below — q-table's own sort can only
+// resolve a `sortBy` name that matches a defined column, and there is no `created_at`
+// column (headers are hidden here), so that pagination default silently no-ops.
+// Sort here instead, so newest uploads always render first regardless of that.
+const filteredDocuments = computed(() => documents.value
+  .filter((doc) => doc.uploaded_by_user === currentUserId.value && doc.collection === 4)
+  .sort((a, b) => {
+    const at = a.created_at ? new Date(a.created_at).getTime() : 0;
+    const bt = b.created_at ? new Date(b.created_at).getTime() : 0;
+    if (bt !== at) return bt - at;
+    return (b.id || 0) - (a.id || 0);
+  }));
 
 const hasDocuments = computed(() => filteredDocuments.value.length > 0);
 
@@ -406,32 +416,26 @@ function closeUpload() {
   showUpload.value = false;
 }
 
-const searchedDocuments = computed(() => {
-  let list = [...filteredDocuments.value];
-  const query = filter.value?.trim().toLowerCase();
-  if (query) {
-    list = list.filter((doc) => {
-      const title = String(doc.title || '').toLowerCase();
-      const file = String(doc.file || '').toLowerCase();
-      return title.includes(query) || file.includes(query);
-    });
-  }
+// Single source of truth for "does this document match the search box" — used both
+// as q-table's real filter-method (so what's actually rendered matches this) and by
+// pageDocuments below (so the "select all on this page" checkbox agrees with what's
+// visible instead of maintaining a second, independent filter implementation that can
+// drift out of sync with it).
+function matchesDocumentSearch(doc, query) {
+  const q = String(query || '').trim().toLowerCase();
+  if (!q) return true;
+  const title = String(doc.title || '').toLowerCase();
+  const file = String(doc.file || '').toLowerCase();
+  return title.includes(q) || file.includes(q);
+}
 
-  const { sortBy, descending } = pagination.value;
-  if (sortBy) {
-    list.sort((a, b) => {
-      const av = a[sortBy];
-      const bv = b[sortBy];
-      if (av === bv) return 0;
-      if (av == null) return 1;
-      if (bv == null) return -1;
-      const cmp = av > bv ? 1 : -1;
-      return descending ? -cmp : cmp;
-    });
-  }
+function tableFilterMethod(rows, terms) {
+  return rows.filter((doc) => matchesDocumentSearch(doc, terms));
+}
 
-  return list;
-});
+const searchedDocuments = computed(() => filteredDocuments.value.filter(
+  (doc) => matchesDocumentSearch(doc, filter.value),
+));
 
 const pageDocuments = computed(() => {
   const rows = searchedDocuments.value;

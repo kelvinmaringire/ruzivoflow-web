@@ -29,8 +29,8 @@
         v-ripple
         clickable
         class="doc-file-picker__item"
-        :class="{ 'doc-file-picker__item--active': modelValue?.id === file.id }"
-        @click="emit('update:modelValue', file)"
+        :class="{ 'doc-file-picker__item--active': isSelected(file) }"
+        @click="onItemClick(file)"
       >
         <q-item-section avatar>
           <div class="doc-file-picker__icon-wrap">
@@ -51,11 +51,15 @@
             {{ formatFileSize(file.file_size) }} · {{ formatDate(file.created_at) }}
           </q-item-label>
         </q-item-section>
-        <q-item-section
-          v-if="modelValue?.id === file.id"
-          side
-        >
+        <q-item-section side>
+          <q-icon
+            v-if="multiple"
+            :name="isSelected(file) ? 'check_circle' : 'radio_button_unchecked'"
+            :color="isSelected(file) ? 'positive' : 'grey-6'"
+            size="22px"
+          />
           <q-btn
+            v-else-if="isSelected(file)"
             dense
             unelevated
             no-caps
@@ -106,9 +110,15 @@
 import { computed, ref, watch } from 'vue';
 
 const props = defineProps({
+  /** A single file object, or (when `multiple`) an array of file objects. */
   modelValue: {
-    type: Object,
+    type: [Object, Array],
     default: null,
+  },
+  /** When true, clicking a row toggles it in/out of the `modelValue` array (multi-select). */
+  multiple: {
+    type: Boolean,
+    default: false,
   },
   files: {
     type: Array,
@@ -167,6 +177,27 @@ function fileId(file) {
 function sameFileId(a, b) {
   if (a == null || b == null) return false;
   return a === b || String(a) === String(b);
+}
+
+function isSelected(file) {
+  if (props.multiple) {
+    return Array.isArray(props.modelValue)
+      && props.modelValue.some((f) => sameFileId(f?.id, file.id));
+  }
+  return sameFileId(props.modelValue?.id, file.id);
+}
+
+function onItemClick(file) {
+  if (!props.multiple) {
+    emit('update:modelValue', file);
+    return;
+  }
+  const current = Array.isArray(props.modelValue) ? props.modelValue : [];
+  const exists = current.some((f) => sameFileId(f?.id, file.id));
+  const next = exists
+    ? current.filter((f) => !sameFileId(f?.id, file.id))
+    : [...current, file];
+  emit('update:modelValue', next);
 }
 
 const sortedFiles = computed(() => {

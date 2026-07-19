@@ -103,10 +103,6 @@ export function maxIncomingConnections(nodeItem) {
   return rule ? (rule.inputs || []).length : 1;
 }
 
-export function isDualInputNode(nodeItem) {
-  return maxIncomingConnections(nodeItem) >= 2;
-}
-
 /**
  * Evaluate whether a new connection sourceNodeItem -> targetNodeItem is allowed.
  * existingSourceNodeItems are the node items already connected INTO targetNodeItem

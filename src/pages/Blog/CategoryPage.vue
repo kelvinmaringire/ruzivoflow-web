@@ -1,24 +1,23 @@
 <template>
   <q-page class="blog-page">
     <div class="blog-wrap">
+      <nav class="blog-breadcrumb" aria-label="Breadcrumb">
+        <router-link class="blog-breadcrumb__link" :to="{ name: 'blog-index' }">
+          <q-icon name="arrow_back" size="16px" />
+          All articles
+        </router-link>
+      </nav>
+
       <section class="blog-catHero" aria-labelledby="category-title">
-        <q-btn
-          flat
-          dense
-          no-caps
-          color="grey-5"
-          icon="arrow_back"
-          label="All articles"
-          class="blog-catHero__back"
-          :to="{ name: 'blog-index' }"
-        />
-        <div class="text-overline text-grey-5">Category</div>
-        <h1 id="category-title" class="blog-catHero__title">
-          {{ category?.name || categorySlugLabel }}
-        </h1>
-        <p class="blog-catHero__subtitle">
-          {{ category?.description || 'Posts in this category' }}
-        </p>
+        <div class="blog-catHero__card">
+          <div class="text-overline blog-catHero__eyebrow">Category</div>
+          <h1 id="category-title" class="blog-catHero__title">
+            {{ category?.name || categorySlugLabel }}
+          </h1>
+          <p class="blog-catHero__subtitle">
+            {{ category?.description || 'Posts in this category' }}
+          </p>
+        </div>
       </section>
 
       <div v-if="blogStore.loading && !blogStore.posts.length" class="flex flex-center q-pa-xl">
@@ -96,7 +95,7 @@
       </div>
 
       <div v-if="visibleCategories.length > 0" class="blog-categories">
-        <h2 class="blog-categories__title">Categories</h2>
+        <h2 class="blog-categories__title">Other categories</h2>
         <div class="blog-categories__list">
           <router-link
             v-for="cat in visibleCategories"
@@ -248,12 +247,46 @@ onMounted(() => {
   padding: 28px 16px 56px;
 }
 
+.blog-breadcrumb {
+  margin-bottom: 16px;
+}
+
+.blog-breadcrumb__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: rgba(255, 255, 255, 0.6);
+  text-decoration: none;
+  font-size: 0.88rem;
+  font-weight: 650;
+  padding: 6px 4px;
+  transition: color 160ms ease;
+}
+
+.blog-breadcrumb__link:hover {
+  color: #ffb74d;
+}
+
+.blog-breadcrumb__link:focus-visible {
+  outline: 2px solid rgba(255, 152, 0, 0.9);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
 .blog-catHero {
   margin-bottom: 36px;
 }
 
-.blog-catHero__back {
-  margin: 0 0 12px -8px;
+.blog-catHero__card {
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.03);
+  backdrop-filter: blur(12px);
+  padding: 24px 20px 28px;
+}
+
+.blog-catHero__eyebrow {
+  color: rgba(255, 255, 255, 0.55);
 }
 
 .blog-catHero__title {
@@ -342,9 +375,9 @@ onMounted(() => {
   gap: 8px;
   padding: 8px 14px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  color: rgba(255, 255, 255, 0.78);
-  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(38, 166, 154, 0.3);
+  color: rgba(178, 235, 227, 0.85);
+  background: rgba(38, 166, 154, 0.06);
   text-decoration: none;
   font-size: 0.92rem;
   font-weight: 600;
@@ -352,8 +385,9 @@ onMounted(() => {
 }
 
 .blog-catChip:hover {
-  border-color: rgba(255, 152, 0, 0.35);
-  color: rgba(255, 255, 255, 0.92);
+  border-color: rgba(38, 166, 154, 0.7);
+  color: rgba(255, 255, 255, 0.95);
+  background: rgba(38, 166, 154, 0.18);
 }
 
 .blog-catChip:focus-visible {
@@ -362,17 +396,17 @@ onMounted(() => {
 }
 
 .blog-catChip--active {
-  border-color: rgba(255, 152, 0, 0.75);
-  color: rgba(255, 255, 255, 0.95);
-  background: rgba(255, 152, 0, 0.12);
+  border-color: rgba(38, 166, 154, 0.85);
+  color: rgba(255, 255, 255, 0.97);
+  background: rgba(38, 166, 154, 0.28);
 }
 
 .blog-catChip__count {
   min-width: 1.4em;
   padding: 1px 7px;
   border-radius: 999px;
-  background: rgba(255, 152, 0, 0.95);
-  color: #0b0f17;
+  background: rgba(38, 166, 154, 0.9);
+  color: #06231f;
   font-size: 0.75rem;
   font-weight: 750;
   line-height: 1.4;

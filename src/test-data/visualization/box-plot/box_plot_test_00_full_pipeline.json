@@ -1,0 +1,21 @@
+{
+  "description": "Box Plot fixtures: API response time distribution per plan tier (four boxes, real spread within each).",
+  "exampleWorkflow": "Read JSON → Box Plot",
+  "source_file": "../_shared/response_times_by_plan.json",
+  "how_to_use_source": "Upload ../_shared/response_times_by_plan.json via Documents and load it with a Read JSON node.",
+  "form_files": {
+    "basic": "box_plot_test_01_basic.form.json"
+  },
+  "upstream_response_data": {
+    "stats": { "rows": 36, "columns": 2, "column_names": ["plan_tier", "response_time_ms"] }
+  },
+  "setup_steps": [
+    "Read JSON on response_times_by_plan.json → connect into Box Plot.",
+    "Open Box Plot, set Values = response_time_ms, Category = plan_tier.",
+    "Click Apply box plot and confirm four boxes, Enterprise fastest and tightest, Free slowest and most spread out."
+  ],
+  "notes": [
+    "The real formData keys are y_columns (array, the panel also mirrors onto y_column/values_columns/values_column) plus optional category_column (mirrored onto x_column) and group_column.",
+    "Nine rows per plan tier is deliberate — a box plot with only one value per category is a meaningless flat line, not a real distribution."
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "description": "Standard-scale numeric columns, one-hot encode plan_tier.",
+  "node_item_id": 903,
+  "numeric_scaler": "standard",
+  "categorical_encoder": "onehot",
+  "encode_target": true,
+  "drop_constant": true,
+  "variance_threshold": 0,
+  "input_data": {
+    "stats": { "rows": 36, "columns": 7, "column_names": ["customer_id", "plan_tier", "tenure_months", "monthly_spend", "support_tickets", "sessions_per_week", "churned"] }
+  },
+  "expected": {
+    "note": "tenure_months/monthly_spend/support_tickets/sessions_per_week become zero-mean/unit-variance; plan_tier becomes several 0/1 columns."
+  }
+}

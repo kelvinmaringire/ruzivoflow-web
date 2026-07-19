@@ -1,0 +1,19 @@
+{
+  "description": "AI Assistant fixtures: build a workflow from a plain-English prompt, with and without an attached file.",
+  "exampleWorkflow": "(none required) → AI Assistant generates the nodes for you",
+  "note_on_shape": "AI Assistant is not a canvas node — it's a workflow-level toolbar feature. There's no node_item_id/input_data; the request body is POSTed straight to node_editor/{workflowId}/assistant/ and the response adds nodes/connections directly to the canvas.",
+  "form_files": {
+    "no_attachment": "ai_assistant_test_01_no_attachment.request.json",
+    "with_attachment": "ai_assistant_test_02_with_attachment.request.json"
+  },
+  "setup_steps": [
+    "No-attachment screenshot: open a blank workflow, expand the AI Assistant panel in the node library, paste the prompt from ai_assistant_test_01_no_attachment.request.json, send it.",
+    "With-attachment screenshot: upload ../../data-manipulation/_shared/orders.json (as orders.csv or orders.json) via Documents first, then attach it in the AI Assistant panel and send the prompt from ai_assistant_test_02_with_attachment.request.json.",
+    "Screenshot the result: the generated nodes appearing on the canvas, plus the assistant's markdown explanation in its response panel."
+  ],
+  "notes": [
+    "The real request body is just {prompt, document_ids} — prompt must be 20-2000 characters (PROMPT_MIN/PROMPT_MAX server-side).",
+    "Attaching a document isn't required — the no-attachment scenario is a good screenshot of pure text-to-workflow generation, while the with-attachment one shows the assistant reading a real file's columns to pick sensible defaults (e.g. which reader node, which column names).",
+    "This reuses the existing orders.json from the data-manipulation fixtures rather than duplicating it — same file, different purpose."
+  ]
+}

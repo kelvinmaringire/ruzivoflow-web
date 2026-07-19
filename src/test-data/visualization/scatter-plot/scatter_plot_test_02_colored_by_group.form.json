@@ -1,0 +1,16 @@
+{
+  "description": "Same scatter, colored by plan tier to show four clustered groups.",
+  "node_item_id": 602,
+  "x_column": "sessions_per_week",
+  "y_column": "feature_adoption_score",
+  "color_column": "plan_tier",
+  "theme": "plotly_dark",
+  "mode": "markers",
+  "marker_size": 12,
+  "input_data": {
+    "stats": { "rows": 24, "columns": 4, "column_names": ["customer_id", "plan_tier", "sessions_per_week", "feature_adoption_score"] }
+  },
+  "expected": {
+    "note": "Four color clusters in order along the trend line: Free (bottom-left), Starter, Pro, Enterprise (top-right)."
+  }
+}

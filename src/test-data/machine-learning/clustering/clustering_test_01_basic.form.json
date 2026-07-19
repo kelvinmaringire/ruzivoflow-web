@@ -1,0 +1,18 @@
+{
+  "description": "K-Means with 3 clusters on sessions_per_week and monthly_spend.",
+  "node_item_id": 908,
+  "algorithm": "kmeans",
+  "n_clusters": 3,
+  "feature_columns": ["sessions_per_week", "monthly_spend"],
+  "scale_features": true,
+  "cluster_label_column": "segment",
+  "kmeans_algorithm": "lloyd",
+  "max_iter": 300,
+  "random_state": 42,
+  "input_data": {
+    "stats": { "rows": 36, "columns": 3, "column_names": ["customer_id", "sessions_per_week", "monthly_spend"] }
+  },
+  "expected": {
+    "note": "3 clusters of 12 rows each, matching the Budget/Regular/Power groupings the source data was built from."
+  }
+}

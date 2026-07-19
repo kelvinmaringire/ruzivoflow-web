@@ -1,0 +1,17 @@
+{
+  "description": "Product usage hours as a treemap, grouped by category.",
+  "node_item_id": 801,
+  "labels_column": "label",
+  "parents_column": "parent",
+  "values_column": "usage_hours",
+  "theme": "plotly_dark",
+  "textinfo": "label+value",
+  "branchvalues": "remainder",
+  "pathbar": true,
+  "input_data": {
+    "stats": { "rows": 9, "columns": 3, "column_names": ["label", "parent", "usage_hours"] }
+  },
+  "expected": {
+    "note": "Analytics is the largest branch (730h total: Dashboards 420 + Reports 310), Automation next (526h), Collaboration smallest (463h)."
+  }
+}

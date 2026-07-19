@@ -1,0 +1,22 @@
+{
+  "description": "Python Code fixtures: derive an SLA-breach flag and a numeric priority score, then sort by it.",
+  "exampleWorkflow": "Read JSON → Python Code → Save File",
+  "source_file": "../_shared/support_tickets.json",
+  "how_to_use_source": "Upload ../_shared/support_tickets.json via Documents and load it with a Read JSON node.",
+  "form_files": {
+    "basic": "python_code_test_01_basic.form.json"
+  },
+  "upstream_response_data": {
+    "stats": { "rows": 20, "columns": 5, "column_names": ["ticket_id", "customer_name", "category", "priority", "response_time_hours"] }
+  },
+  "setup_steps": [
+    "Read JSON on support_tickets.json → connect into Python Code.",
+    "Open Python Code, paste in the code from python_code_test_01_basic.form.json.",
+    "Click Apply and confirm two new columns (sla_breached, priority_score) and rows sorted by priority_score descending."
+  ],
+  "notes": [
+    "The real formData keys are code (required) and input_data — the code contract is fixed: read from the pre-supplied input_df DataFrame, assign your result to output_df.",
+    "The sandbox blocks file I/O (read_csv, to_parquet, open, eval, exec, __import__, etc.) but allows normal pandas operations — column assignment, .map, boolean comparisons, sort_values are all fine, as used here.",
+    "This is a good node to show doing something no single built-in node does in one step: a computed boolean column plus a categorical-to-numeric mapping plus a sort, all in a few lines."
+  ]
+}

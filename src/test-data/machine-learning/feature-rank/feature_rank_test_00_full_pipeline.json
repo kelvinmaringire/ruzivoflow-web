@@ -1,0 +1,21 @@
+{
+  "description": "Feature Rank fixtures: which columns the trained churn model actually relies on.",
+  "exampleWorkflow": "Read JSON → Split Data → Feature Select → Preprocess → Train → Feature Rank",
+  "source_file": "../_shared/customer_churn.json",
+  "how_to_use_source": "Follow the split-data → feature-select → preprocess → train chain first — Feature Rank is purely structural, it just needs a connection to a completed Train (or Evaluation) node.",
+  "form_files": {
+    "basic": "feature_rank_test_01_basic.form.json"
+  },
+  "upstream_response_data": {
+    "stats": { "rows": 36, "columns": 7, "column_names": ["customer_id", "plan_tier", "tenure_months", "monthly_spend", "support_tickets", "sessions_per_week", "churned"] }
+  },
+  "setup_steps": [
+    "Complete the Train fixtures, then connect Train's output into Feature Rank.",
+    "Open Feature Rank, leave Importance type = gain, Top N = 10.",
+    "Click Apply feature rank and confirm a horizontal bar chart, tenure_months and sessions_per_week expected near the top since they most directly separate churned from retained customers in this dataset."
+  ],
+  "notes": [
+    "Feature Rank has no required formData of its own — model_node_item_id/model_source_html_id are optional overrides (normally auto-resolved from the upstream connection), and importance_type/top_n/ignore_zero/precision all have working defaults.",
+    "This node reads importance straight off the trained LightGBM model — the fixture data doesn't need any special shape beyond what Train already used."
+  ]
+}

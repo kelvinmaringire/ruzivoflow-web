@@ -9,6 +9,8 @@
     "lint": "eslint --ext .js,.vue ./",
     "test": "echo \"No test specified\" && exit 0",
     "dev": "cross-env NODE_OPTIONS=--max-old-space-size=8192 quasar dev",
+    "generate:sitemap": "node scripts/generate-sitemap.js",
+    "prebuild": "npm run generate:sitemap",
     "build": "cross-env NODE_OPTIONS=--max-old-space-size=8192 quasar build",
     "dev:electron": "cross-env NODE_OPTIONS=--max-old-space-size=8192 quasar dev -m electron",
     "build:electron": "cross-env NODE_OPTIONS=--max-old-space-size=8192 quasar build -m electron",

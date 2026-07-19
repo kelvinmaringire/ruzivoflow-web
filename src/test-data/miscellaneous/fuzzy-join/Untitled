@@ -1,0 +1,1 @@
+auth-store.js:58 posts to contact_form/, which isn't in your 5-app list and — I checked — isn't registered in urls.py at all currently (only found in an old build artifact under ruzivoflow-api/www/assets/). That looks like pre-existing dead/broken code unrelated to this change; flagging it rather than touching it since I don't know the intended real endpoint.

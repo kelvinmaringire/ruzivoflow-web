@@ -1,0 +1,21 @@
+{
+  "description": "Fuzzy Join fixtures: match messy sales-lead company names against a clean company lookup.",
+  "exampleWorkflow": "Read JSON (leads) + Read JSON (companies) → Fuzzy Join → Save File",
+  "source_files": {
+    "primary": "../_shared/leads.json",
+    "lookup": "../_shared/companies.json"
+  },
+  "form_files": {
+    "basic": "fuzzy_join_test_01_basic.form.json"
+  },
+  "setup_steps": [
+    "Read JSON on leads.json and Read JSON on companies.json, both connected into Fuzzy Join's two ports (primary and lookup).",
+    "Open Fuzzy Join, set match keys to company_name on both sides, similarity algorithm = token_set_ratio, matching threshold = 80.",
+    "Click Apply fuzzy join and confirm 12 leads matched (10 exact-ish, 2 typo'd) against 6 of the 8 companies — Soylent Corp and Massive Dynamic stay unmatched since no lead resembles them."
+  ],
+  "notes": [
+    "The real formData is a large nested contract, not flat keys — see fuzzy_join_test_01_basic.form.json for the exact shape: primary/lookup ({node_item_id, source_html_id}), match_keys ({left, right}), scorer ({method}), conflict_resolution ({strategy, ...}), output ({mode, unmatched_handling, columns: {...}}).",
+    "leads.json deliberately has near-duplicate rows per company (e.g. 'Acme Corp' / 'Acme Corporation', 'Stark Industries' / 'Stark Indutries' — a real typo) — this is what makes it worth using Fuzzy Join instead of Merge, which needs an exact key match.",
+    "companies.json has two rows with no equivalent in leads.json (Soylent Corp, Massive Dynamic) specifically to demonstrate unmatched_handling in the output — set it to 'keep' to show them passing through with empty matched columns, or 'drop' to exclude them."
+  ]
+}

@@ -21,13 +21,7 @@ export const DEFAULT_POINT_POS = -1.8;
 export const MAX_Y_COLUMNS = 12;
 
 /** @type {ReadonlySet<string>} */
-export const VALID_ORIENTATIONS = new Set(['v', 'h']);
-
-/** @type {ReadonlySet<string>} */
 export const VALID_BOX_POINTS = new Set(['false', 'all', 'outliers', 'suspectedoutliers']);
-
-/** @type {ReadonlySet<string>} */
-export const VALID_BOX_MEAN = new Set(['false', 'true', 'sd']);
 
 /** @type {ReadonlySet<string>} */
 export const VALID_BOX_MODES = new Set(['group', 'overlay']);

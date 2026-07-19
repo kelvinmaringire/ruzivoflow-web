@@ -1,0 +1,13 @@
+{
+  "description": "Signups per region as a bar chart.",
+  "node_item_id": 101,
+  "x_column": "region",
+  "y_column": "signups",
+  "theme": "plotly_dark",
+  "input_data": {
+    "stats": { "rows": 6, "columns": 2, "column_names": ["region", "signups"] }
+  },
+  "expected": {
+    "note": "Six bars ordered North America, Europe, Asia Pacific, Latin America, Middle East, Africa; tallest bar is North America (842)."
+  }
+}

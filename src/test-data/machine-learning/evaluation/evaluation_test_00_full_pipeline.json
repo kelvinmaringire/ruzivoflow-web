@@ -1,0 +1,21 @@
+{
+  "description": "Evaluation fixtures: score the trained churn classifier against the held-out test partition.",
+  "exampleWorkflow": "Read JSON → Split Data → Feature Select → Preprocess → Train → Evaluation",
+  "source_file": "../_shared/customer_churn.json",
+  "how_to_use_source": "Follow the full split-data → feature-select → preprocess → train chain first — Evaluation is purely structural (no meaningful form fields of its own) and requires a completed Train ancestor plus a Split Data test partition.",
+  "form_files": {
+    "basic": "evaluation_test_01_basic.form.json"
+  },
+  "upstream_response_data": {
+    "stats": { "rows": 36, "columns": 7, "column_names": ["customer_id", "plan_tier", "tenure_months", "monthly_spend", "support_tickets", "sessions_per_week", "churned"] }
+  },
+  "setup_steps": [
+    "Complete the Train fixtures first (Read JSON → Split Data → Feature Select → Preprocess → Train), then connect Train's output into Evaluation.",
+    "Open Evaluation, leave Average = weighted and Classification threshold = 0.5 (both fine as defaults for a binary target).",
+    "Click Apply evaluation and confirm accuracy/precision/recall/F1 plus a confusion matrix against the 12-row test partition."
+  ],
+  "notes": [
+    "Evaluation has no truly required formData of its own — average and classification_threshold are optional and only apply to classification. The real requirement is structural: its parent must be a completed Train node with an ancestor Split Data that has a test partition.",
+    "Because Enterprise customers never churn in this dataset (0/12) and Free customers churn most (7/12), expect the confusion matrix to show a real but imperfect model — good for an illustrative, non-trivial screenshot."
+  ]
+}

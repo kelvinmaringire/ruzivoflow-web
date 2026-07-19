@@ -406,7 +406,7 @@ function hydrateFromStores() {
 async function loadExtendedProfile() {
   const uid = Number(userId.value);
   if (!uid) return;
-  const res = await api.get('accounts/extended/');
+  const res = await api.get('api/accounts/extended/');
   const list = Array.isArray(res.data) ? res.data : [];
   const record = list.find((r) => Number(r.user) === uid) || null;
   extRecordId.value = record?.id ?? null;
@@ -425,8 +425,8 @@ async function loadAll() {
     // Ensure token is in memory and axios headers are set.
     await authStore.initAuth();
 
-    // Load user identity from /accounts/ (source of truth).
-    const usersRes = await api.get('accounts/');
+    // Load user identity from /api/accounts/ (source of truth).
+    const usersRes = await api.get('api/accounts/');
     const usersList = Array.isArray(usersRes.data) ? usersRes.data : [];
     authStore.users = usersList;
 
@@ -455,7 +455,7 @@ async function saveUser() {
   if (!uid) return;
 
   // Backend likely supports PATCH on a standard ModelViewSet.
-  await api.patch(`accounts/${uid}/`, {
+  await api.patch(`api/accounts/${uid}/`, {
     first_name: formUser.value.first_name,
     last_name: formUser.value.last_name,
     email: formUser.value.email,
@@ -476,9 +476,9 @@ async function saveExtended() {
   };
 
   if (extRecordId.value) {
-    await api.patch(`accounts/extended/${extRecordId.value}/`, payload);
+    await api.patch(`api/accounts/extended/${extRecordId.value}/`, payload);
   } else {
-    const res = await api.post('accounts/extended/', payload);
+    const res = await api.post('api/accounts/extended/', payload);
     extRecordId.value = res.data?.id ?? null;
   }
 }
@@ -540,7 +540,7 @@ async function changePassword() {
     };
 
     await api.post(
-      'accounts/change_password/',
+      'api/accounts/change_password/',
       payload,
       {
         headers: {

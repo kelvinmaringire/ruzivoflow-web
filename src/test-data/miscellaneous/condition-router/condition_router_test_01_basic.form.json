@@ -1,0 +1,16 @@
+{
+  "description": "Route tickets with response_time_hours >= 24 to escalation, the rest to normal.",
+  "node_item_id": 1002,
+  "column": "response_time_hours",
+  "aggregate": "first",
+  "operator": "gte",
+  "threshold": "24",
+  "true_branch": ["save_file_escalated"],
+  "false_branch": ["save_file_normal"],
+  "input_data": {
+    "stats": { "rows": 20, "columns": 5, "column_names": ["ticket_id", "customer_name", "category", "priority", "response_time_hours"] }
+  },
+  "expected": {
+    "note": "8 of 20 tickets (T002, T003, T007, T008, T012, T015, T017, T018) route Yes/escalated; the remaining 12 route No/normal."
+  }
+}

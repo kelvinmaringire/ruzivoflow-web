@@ -1,5 +1,43 @@
 // app global css in SCSS form
 
+// Scroll-in reveal animation, paired with the `v-reveal` directive.
+.v-reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  transition: opacity 700ms cubic-bezier(0.22, 0.61, 0.36, 1),
+    transform 700ms cubic-bezier(0.22, 0.61, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.v-reveal--visible {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .v-reveal {
+    transition: none;
+    opacity: 1;
+    transform: none;
+  }
+}
+
+// Shared landing-page section rhythm.
+.lp-section {
+  padding: 64px 16px;
+}
+
+.lp-wrap {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+@media (min-width: 900px) {
+  .lp-section {
+    padding: 92px 18px;
+  }
+}
+
 /**
  * Chrome/Safari autofill uses its own background, which clashes with dark mode.
  * Match Quasar-ish dark surfaces and keep readable text/caret (see LoginPage q-input).

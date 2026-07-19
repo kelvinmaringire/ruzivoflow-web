@@ -1,0 +1,20 @@
+{
+  "description": "Scheduler fixtures: run a workflow automatically on a fixed interval or a cron timetable.",
+  "exampleWorkflow": "(any working workflow) → Scheduler runs it automatically",
+  "note_on_shape": "Scheduler is not a canvas node — it's a workflow-level toolbar feature. There's no node_item_id/input_data; the request body is POSTed straight to node_editor/{workflowId}/scheduler/ and the response includes recent scheduled-run history.",
+  "form_files": {
+    "interval": "scheduler_test_01_interval.request.json",
+    "cron": "scheduler_test_02_cron.request.json"
+  },
+  "setup_steps": [
+    "Build any small working workflow first (e.g. the 'Your First Pipeline' chain) so there's something real to schedule.",
+    "Interval screenshot: open the Scheduler dialog, enable it, choose Interval, pick 'Every hour' (or a custom interval), save.",
+    "Cron screenshot: same dialog, choose Cron instead, enter an expression like '0 9 * * 1' (every Monday at 9am), save.",
+    "Screenshot the 'Recent scheduled runs' list after at least one run has fired, to show real history rather than an empty state."
+  ],
+  "notes": [
+    "The real request body is {enabled, schedule_type, timezone_name, interval_seconds, cron} — schedule_type is 'interval' or 'cron', and only the matching field is meaningful: interval_seconds is null when schedule_type='cron', cron is '' when schedule_type='interval'.",
+    "Interval presets in the UI (5 min / 15 min / hourly / every 6h / daily / custom) all just resolve to a plain interval_seconds integer — 3600 for 'Every hour', for example.",
+    "timezone_name defaults to 'UTC' — worth setting explicitly if the workflow owner is in a different timezone, since cron expressions are evaluated against it."
+  ]
+}

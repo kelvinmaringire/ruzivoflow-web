@@ -1,0 +1,23 @@
+{
+  "description": "Scatter Plot fixtures: session frequency vs. feature adoption per customer, with an optional color grouping by plan tier.",
+  "exampleWorkflow": "Read JSON → Scatter Plot",
+  "source_file": "../_shared/customer_engagement.json",
+  "how_to_use_source": "Upload ../_shared/customer_engagement.json via Documents and load it with a Read JSON node.",
+  "form_files": {
+    "basic": "scatter_plot_test_01_basic.form.json",
+    "colored_by_group": "scatter_plot_test_02_colored_by_group.form.json"
+  },
+  "upstream_response_data": {
+    "stats": { "rows": 24, "columns": 4, "column_names": ["customer_id", "plan_tier", "sessions_per_week", "feature_adoption_score"] }
+  },
+  "setup_steps": [
+    "Read JSON on customer_engagement.json → connect into Scatter Plot.",
+    "Basic screenshot: X = sessions_per_week, Y = feature_adoption_score, no color/group set.",
+    "Colored screenshot: same X/Y, Color = plan_tier — points cluster into four visibly distinct colors.",
+    "Click Apply scatter plot for each and confirm the upward trend (more sessions correlates with higher adoption)."
+  ],
+  "notes": [
+    "The real formData keys are x_column and y_column (required), plus optional color_column, group_column, text_column.",
+    "24 points (6 per plan tier) gives each color group enough points to read as a cluster, not just scattered dots."
+  ]
+}

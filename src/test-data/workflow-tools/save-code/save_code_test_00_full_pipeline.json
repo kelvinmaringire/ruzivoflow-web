@@ -1,0 +1,19 @@
+{
+  "description": "Save Code fixtures: export a whole workflow as runnable Python and/or a Jupyter notebook.",
+  "exampleWorkflow": "(any working workflow) → Save Code exports it",
+  "note_on_shape": "Save Code is not a canvas node — it's a workflow-level toolbar feature. There's no node_item_id/input_data; the request body is POSTed straight to node_editor/{workflowId}/save_code/ and the response lists the generated file(s) to download.",
+  "form_files": {
+    "basic": "save_code_test_01_basic.request.json"
+  },
+  "setup_steps": [
+    "Build any small working workflow first — the 'Your First Pipeline' tutorial's Read CSV → Cleaning → Schema Editor → Save File chain is a good, simple one to export for a screenshot.",
+    "Open the Save Code dialog from the workflow toolbar.",
+    "Set Export name, Export format = Python + Notebook, Execute export = on.",
+    "Click Export and screenshot the resulting file list (a .py, a .ipynb, or both, depending on export_format)."
+  ],
+  "notes": [
+    "The real request body is just {export_format, execute_export, export_name} — export_format is one of 'both' | 'py' | 'ipynb' (labels: Python + Notebook / Python (.py) / Notebook (.ipynb)).",
+    "execute_export=true actually runs the exported code server-side to confirm it works (and to produce a requirements.txt) before handing back the files; set it false to skip that and just generate the code.",
+    "export_name defaults to a slug of the workflow's own name, so leaving it alone is a fine screenshot too — this fixture sets it explicitly for clarity."
+  ]
+}

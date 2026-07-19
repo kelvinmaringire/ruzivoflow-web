@@ -1,70 +1,56 @@
 <template>
-  <q-card
-    v-if="post"
-    class="post-card"
-    flat
-    bordered
-  >
+  <article v-if="post" class="post-card">
     <router-link
       :to="{ name: 'blog-post', params: { slug: post.slug } }"
       class="post-card__mediaLink"
+      tabindex="-1"
+      aria-hidden="true"
     >
-      <img
-        v-if="post.featured_image_url"
+      <PostImageFrame
         :src="post.featured_image_url"
         :alt="post.title"
-        class="post-card__img"
-        loading="lazy"
-        decoding="async"
+        aspect-ratio="16/10"
       />
-      <div v-else class="post-card__imgFallback">
-        <q-icon name="article" size="36px" color="grey-6" />
-      </div>
     </router-link>
 
-    <q-card-section class="q-pb-none">
-      <router-link
-        :to="{ name: 'blog-post', params: { slug: post.slug } }"
-        class="post-card__titleLink"
-      >
-        <div class="post-card__title">
-          {{ post.title }}
-        </div>
-      </router-link>
-    </q-card-section>
-
-    <q-card-section v-if="post.excerpt" class="q-pt-sm q-pb-none">
-      <div class="post-card__excerpt" v-html="post.excerpt"></div>
-    </q-card-section>
-
-    <q-card-section>
+    <div class="post-card__body">
       <PostMeta
         :author="post.author"
         :created-at="post.created_at"
         :published-at="post.published_at"
-        :updated-at="post.updated_at"
         :category="post.category"
-        :views="post.views"
+        class="post-card__meta"
       />
-    </q-card-section>
 
-    <q-card-section v-if="post.tags && post.tags.length > 0">
-      <TagList :tags="post.tags" />
-    </q-card-section>
-
-    <q-card-actions>
-      <q-btn
-        flat
-        color="primary"
+      <router-link
         :to="{ name: 'blog-post', params: { slug: post.slug } }"
-        label="Read More"
-        icon-right="arrow_forward"
+        class="post-card__titleLink"
+      >
+        <h3 class="post-card__title">{{ post.title }}</h3>
+      </router-link>
+
+      <div v-if="post.excerpt" class="post-card__excerpt" v-html="post.excerpt"></div>
+
+      <TagList
+        v-if="post.tags && post.tags.length > 0"
+        :tags="post.tags"
+        :max="3"
+        class="post-card__tags"
       />
-    </q-card-actions>
-  </q-card>
+
+      <router-link
+        :to="{ name: 'blog-post', params: { slug: post.slug } }"
+        class="post-card__cta"
+      >
+        Read article
+        <q-icon name="arrow_forward" size="16px" />
+      </router-link>
+    </div>
+  </article>
 </template>
 
 <script setup>
+import PostImageFrame from './PostImageFrame.vue';
 import PostMeta from './PostMeta.vue';
 import TagList from './TagList.vue';
 
@@ -78,47 +64,33 @@ defineProps({
 
 <style scoped>
 .post-card {
-  border-radius: 18px;
-  background: rgba(255, 255, 255, 0.02);
-  height: 100%;
   display: flex;
   flex-direction: column;
+  height: 100%;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.03);
+  backdrop-filter: blur(10px);
+  overflow: hidden;
   transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
-  will-change: transform;
 }
 
 .post-card:hover {
   transform: translateY(-3px);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: 0 18px 40px rgba(2, 6, 23, 0.35);
 }
 
 .post-card__mediaLink {
   display: block;
-  text-decoration: none;
-  color: inherit;
 }
 
-.post-card__img {
-  display: block;
-  width: 100%;
-  max-width: 100%;
-  height: auto;
-  object-fit: contain;
-  vertical-align: top;
-  border-top-left-radius: 18px;
-  border-top-right-radius: 18px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-}
-
-.post-card__imgFallback {
-  min-height: 140px;
+.post-card__body {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(255, 255, 255, 0.04);
-  border-top-left-radius: 18px;
-  border-top-right-radius: 18px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 18px 16px;
+  flex: 1;
 }
 
 .post-card__titleLink {
@@ -128,32 +100,66 @@ defineProps({
 }
 
 .post-card__title {
-  font-weight: 850;
+  margin: 0;
+  font-weight: 800;
   letter-spacing: 0.1px;
-  line-height: 1.25;
-  font-size: 1.05rem;
+  line-height: 1.3;
+  font-size: 1.06rem;
+  color: rgba(255, 255, 255, 0.94);
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
 }
 
-.post-card__excerpt {
-  color: rgba(255, 255, 255, 0.68);
-  line-height: 1.6;
-  font-size: 0.95rem;
-  word-break: break-word;
+.post-card__titleLink:hover .post-card__title {
+  color: #ffb74d;
 }
 
 .post-card__titleLink:focus-visible {
   outline: 2px solid rgba(255, 152, 0, 0.9);
   outline-offset: 4px;
-  border-radius: 12px;
+  border-radius: 8px;
 }
 
-.post-card :deep(.q-card__actions) {
+.post-card__excerpt {
+  color: rgba(255, 255, 255, 0.6);
+  line-height: 1.6;
+  font-size: 0.9rem;
+  word-break: break-word;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.post-card__tags {
+  margin-top: 2px;
+}
+
+.post-card__cta {
   margin-top: auto;
-  padding-top: 6px;
+  padding-top: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  text-decoration: none;
+  color: rgba(255, 183, 77, 0.95);
+  font-size: 0.86rem;
+  font-weight: 700;
+  transition: gap 160ms ease, color 160ms ease;
+}
+
+.post-card__cta:hover {
+  gap: 10px;
+  color: #ffb74d;
+}
+
+.post-card__cta:focus-visible {
+  outline: 2px solid rgba(255, 152, 0, 0.9);
+  outline-offset: 3px;
+  border-radius: 6px;
 }
 
 @media (hover: none) {

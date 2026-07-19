@@ -1,0 +1,17 @@
+{
+  "description": "POST the 20-row ticket table to a public sandbox endpoint as a JSON array body.",
+  "node_item_id": 1004,
+  "method": "POST",
+  "url": "https://jsonplaceholder.typicode.com/posts",
+  "auth": { "type": "none" },
+  "headers": [],
+  "queryParams": [],
+  "upstream_body_format": "array",
+  "execute_request": true,
+  "input_data": {
+    "stats": { "rows": 20, "columns": 5, "column_names": ["ticket_id", "customer_name", "category", "priority", "response_time_hours"] }
+  },
+  "expected": {
+    "note": "jsonplaceholder returns 201 Created with an echoed id — the response preview shows the round trip succeeded, not real persistence."
+  }
+}

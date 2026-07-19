@@ -1,0 +1,19 @@
+{
+  "description": "Multi series: weekly signups and churned side by side on one chart.",
+  "node_item_id": 502,
+  "date_column": "week",
+  "x_column": "week",
+  "y_columns": ["signups", "churned"],
+  "y_column": "signups",
+  "theme": "plotly_dark",
+  "mode": "lines",
+  "rangeslider": true,
+  "rangeselector": true,
+  "connect_gaps": false,
+  "input_data": {
+    "stats": { "rows": 12, "columns": 4, "column_names": ["week", "signups", "churned", "revenue"] }
+  },
+  "expected": {
+    "note": "Two lines: signups (210-325, upward) and churned (15-28, roughly flat) — illustrates the y_columns array."
+  }
+}

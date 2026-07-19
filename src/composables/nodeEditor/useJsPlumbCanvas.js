@@ -218,7 +218,7 @@ export function useJsPlumbCanvas({ workflowId, getWorkflow }) {
 
         const posNodeItem = getWorkflow()?.node_items?.find((item) => item.html_id === id);
         if (posNodeItem) {
-          api.patch(`node_editor/node_item/${posNodeItem.id}/`, {
+          api.patch(`api/node_editor/node_item/${posNodeItem.id}/`, {
             style_object: {
               top: `${top}px`,
               left: `${left}px`,
@@ -253,7 +253,7 @@ export function useJsPlumbCanvas({ workflowId, getWorkflow }) {
         return;
       }
 
-      api.post('node_editor/connection/', {
+      api.post('api/node_editor/connection/', {
         workflow: workflowId.value,
         sourceId: payload.sourceId,
         targetId: payload.targetId,
@@ -269,7 +269,7 @@ export function useJsPlumbCanvas({ workflowId, getWorkflow }) {
       );
 
       if (conn) {
-        api.delete(`node_editor/connection/${conn.id}/`)
+        api.delete(`api/node_editor/connection/${conn.id}/`)
           .then(() => {
             editorStore.deleteConnection(conn);
           });
@@ -335,7 +335,7 @@ export function useJsPlumbCanvas({ workflowId, getWorkflow }) {
     };
 
     try {
-      const response = await api.post('node_editor/node_item/', newNodeItem);
+      const response = await api.post('api/node_editor/node_item/', newNodeItem);
       const nodeItem = response.data;
       editorStore.addNodeItem(nodeItem);
       await nextTick();
@@ -385,10 +385,10 @@ export function useJsPlumbCanvas({ workflowId, getWorkflow }) {
     jsPlumbInstance.value.setSuspendDrawing(true);
     try {
       await Promise.all(
-        connections.map((conn) => api.delete(`node_editor/connection/${conn.id}/`)),
+        connections.map((conn) => api.delete(`api/node_editor/connection/${conn.id}/`)),
       );
       await Promise.all(
-        items.map((item) => api.delete(`node_editor/node_item/${item.id}/`)),
+        items.map((item) => api.delete(`api/node_editor/node_item/${item.id}/`)),
       );
       window.location.reload();
       return true;
@@ -412,7 +412,7 @@ export function useJsPlumbCanvas({ workflowId, getWorkflow }) {
 
     try {
       const { data } = await api.post(
-        `node_editor/node_item/${item.id}/duplicate/`,
+        `api/node_editor/node_item/${item.id}/duplicate/`,
         {},
         { headers },
       );
