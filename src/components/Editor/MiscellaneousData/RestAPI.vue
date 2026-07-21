@@ -749,6 +749,34 @@ const commonHeaders = [
   'Accept-Language',
 ];
 
+const sending = ref(false);
+const obtainingAuth = ref(false);
+const showBasicPassword = ref(false);
+const response = ref(null);
+const responseView = ref('body');
+const prettyPrint = ref(true);
+const upstreamPreviewMaxRows = ref(5);
+const upstreamPreviewRefreshing = ref(false);
+let skipUpstreamPreviewRefresh = false;
+const upstreamBodyFormat = ref(UPSTREAM_BODY_FORMAT_OBJECT);
+
+const upstreamBodyFormatOptions = [
+  {
+    label: 'Object — { … } (default)',
+    value: UPSTREAM_BODY_FORMAT_OBJECT,
+  },
+  {
+    label: 'Array — [ { … } ]',
+    value: UPSTREAM_BODY_FORMAT_ARRAY,
+  },
+];
+
+const expandedSections = ref({
+  auth: false,
+  headers: false,
+  queryParams: false,
+});
+
 function defaultAuth() {
   return {
     type: 'none',
@@ -779,34 +807,6 @@ function createDefaultRequestConfig() {
     queryParams: [],
   };
 }
-
-const sending = ref(false);
-const obtainingAuth = ref(false);
-const showBasicPassword = ref(false);
-const response = ref(null);
-const responseView = ref('body');
-const prettyPrint = ref(true);
-const upstreamPreviewMaxRows = ref(5);
-const upstreamPreviewRefreshing = ref(false);
-let skipUpstreamPreviewRefresh = false;
-const upstreamBodyFormat = ref(UPSTREAM_BODY_FORMAT_OBJECT);
-
-const upstreamBodyFormatOptions = [
-  {
-    label: 'Object — { … } (default)',
-    value: UPSTREAM_BODY_FORMAT_OBJECT,
-  },
-  {
-    label: 'Array — [ { … } ]',
-    value: UPSTREAM_BODY_FORMAT_ARRAY,
-  },
-];
-
-const expandedSections = ref({
-  auth: false,
-  headers: false,
-  queryParams: false,
-});
 
 const requestConfig = ref(createDefaultRequestConfig());
 

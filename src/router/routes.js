@@ -43,6 +43,8 @@ const dashboardChildren = [
   { path: 'knowledgebase', redirect: { name: 'documentation' } },
   { path: 'documentation', name: 'documentation', component: () => import('pages/Dashboard/Documentation/DocumentationPage.vue') },
   { path: 'profile', name: 'profile', component: () => import('pages/Dashboard/Profile/ProfilePage.vue') },
+  { path: 'billing', name: 'billing', component: () => import('pages/Dashboard/Billing/BillingPage.vue') },
+  { path: 'usage', name: 'usage', component: () => import('pages/Dashboard/Usage/UsagePage.vue') },
 ];
 
 const dashboardRoutesWeb = {

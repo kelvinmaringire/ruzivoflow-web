@@ -421,7 +421,7 @@ const getFileIcon = (fileUrl) => {
 const factoryFn = () => {
   const authHeaders = getBearerAuthHeaders();
   return {
-    url: `${api.defaults.baseURL}content_api/documents/`,
+    url: `${api.defaults.baseURL}api/content_api/documents/`,
     method: 'POST',
     fieldName: 'file',
     formFields: [

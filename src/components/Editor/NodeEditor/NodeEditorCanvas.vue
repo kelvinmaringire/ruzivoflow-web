@@ -26,12 +26,14 @@
         :save-code-disabled="saveCodeDisabled"
         :scheduler-disabled="schedulerDisabled"
         :clearing="clearing"
+        :show-upgrade-to-pro="showUpgradeToPro"
         @play="$emit('play')"
         @pause="$emit('pause')"
         @stop="$emit('stop')"
         @clear="$emit('clear')"
         @save-code="$emit('save-code')"
         @schedule="$emit('schedule')"
+        @upgrade-to-pro="$emit('upgrade-to-pro')"
       />
 
       <div v-if="!hasCanvasNodes" class="canvas-drop-hint">Drag and Drop nodes here</div>
@@ -92,6 +94,7 @@ const props = defineProps({
   saveCodeDisabled: { type: Boolean, default: false },
   schedulerDisabled: { type: Boolean, default: false },
   clearing: { type: Boolean, default: false },
+  showUpgradeToPro: { type: Boolean, default: false },
   onDragOver: {
     type: Function,
     required: true,
@@ -110,7 +113,7 @@ const props = defineProps({
   },
 });
 
-defineEmits(['node-dblclick', 'node-contextmenu', 'play', 'pause', 'stop', 'clear', 'save-code', 'schedule']);
+defineEmits(['node-dblclick', 'node-contextmenu', 'play', 'pause', 'stop', 'clear', 'save-code', 'schedule', 'upgrade-to-pro']);
 
 const visibleNodeItems = computed(() => {
   if (!Array.isArray(props.nodeItems)) return [];

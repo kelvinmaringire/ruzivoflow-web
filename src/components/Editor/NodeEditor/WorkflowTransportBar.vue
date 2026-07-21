@@ -146,6 +146,26 @@
         </q-btn>
 
         <q-btn
+          v-if="showUpgradeToPro"
+          unelevated
+          dense
+          no-caps
+          icon="workspace_premium"
+          label="Upgrade to Pro"
+          aria-label="Upgrade to Pro"
+          class="workflow-transport__upgrade"
+          @click="$emit('upgrade-to-pro')"
+        >
+          <q-tooltip
+            class="workflow-transport__tooltip"
+            anchor="bottom middle"
+            self="top middle"
+          >
+            Unlock unlimited workflows, every node, and the AI assistant
+          </q-tooltip>
+        </q-btn>
+
+        <q-btn
           v-if="showTransportPlay && canClearCanvas"
           unelevated
           dense
@@ -189,9 +209,10 @@ const props = defineProps({
   saveCodeDisabled: { type: Boolean, default: false },
   schedulerDisabled: { type: Boolean, default: false },
   clearing: { type: Boolean, default: false },
+  showUpgradeToPro: { type: Boolean, default: false },
 });
 
-defineEmits(['play', 'pause', 'stop', 'clear', 'save-code', 'schedule']);
+defineEmits(['play', 'pause', 'stop', 'clear', 'save-code', 'schedule', 'upgrade-to-pro']);
 
 const codeButtonTooltip = computed(() => {
   if (props.saveCodeDisabled) {
@@ -432,6 +453,35 @@ const scheduleButtonTooltip = computed(() => {
 }
 
 .workflow-transport__action:active:not(.disabled) {
+  transform: translateY(1px);
+}
+
+.workflow-transport__upgrade {
+  min-height: 32px;
+  margin-right: 2px;
+  padding: 0 12px;
+  border-radius: 10px;
+  color: #2b1600;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  background: linear-gradient(135deg, #ffd54f 0%, #ff9800 55%, #f57c00 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    0 4px 14px rgba(245, 124, 0, 0.35);
+  transition: filter 0.16s ease, transform 0.12s ease;
+}
+
+.workflow-transport__upgrade :deep(.q-icon) {
+  font-size: 16px;
+  color: #2b1600;
+}
+
+.workflow-transport__upgrade:hover {
+  filter: brightness(1.06);
+}
+
+.workflow-transport__upgrade:active {
   transform: translateY(1px);
 }
 

@@ -394,7 +394,7 @@ function confirmFileSelection(file) {
 }
 
 const factoryFn = () => ({
-  url: `${api.defaults.baseURL}content_api/documents/`,
+  url: `${api.defaults.baseURL}api/content_api/documents/`,
   method: 'POST',
   fieldName: 'file',
   formFields: [

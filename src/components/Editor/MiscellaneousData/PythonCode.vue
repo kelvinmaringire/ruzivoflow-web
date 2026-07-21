@@ -460,7 +460,8 @@ function insertPromptReference(token) {
 }
 
 function getCode() {
-  return monacoEditor ? monacoEditor.getValue() : (nodeItem.value?.formData?.code || DEFAULT_CODE);
+  if (monacoEditor) return monacoEditor.getValue();
+  return nodeItem.value?.formData?.code || DEFAULT_CODE;
 }
 
 function setCode(code) {

@@ -15,6 +15,10 @@ useMeta({
       name: 'description',
       content: 'Documentation for Ruzivoflow: getting started, user guide, AI assistant, tutorials, and node reference.',
     },
+    keywords: {
+      name: 'keywords',
+      content: 'Ruzivoflow documentation, getting started guide, node reference, tutorials, AI assistant docs',
+    },
   },
 });
 </script>

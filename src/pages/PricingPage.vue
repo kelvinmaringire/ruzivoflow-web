@@ -254,6 +254,10 @@ useMeta({
         'Ruzivoflow pricing: Starter free, Pro for the full node library, '
         + 'Enterprise for teams. Monthly and yearly billing.',
     },
+    keywords: {
+      name: 'keywords',
+      content: 'Ruzivoflow pricing, data workflow plans, node editor pricing, starter plan, pro plan, enterprise plan',
+    },
   },
 });
 

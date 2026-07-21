@@ -919,6 +919,10 @@ const CARDINALITY_SIDES = [
 
 const EXPLOSION_HIGH_THRESHOLD = 10;
 
+function emptyKeyPair() {
+  return { left: null, right: null };
+}
+
 const props = defineProps({
   nodeItemId: Number,
 });
@@ -927,7 +931,7 @@ const $q = useQuasar();
 const editorStore = useEditorStore();
 
 const joinType = ref('inner');
-const keyPairs = ref([{ left: null, right: null }]);
+const keyPairs = ref([emptyKeyPair()]);
 const conflictResolution = ref('suffix');
 const leftSuffix = ref('_left');
 const rightSuffix = ref('_right');
@@ -1534,10 +1538,6 @@ function confirmRiskyJoin(card) {
       cancel: { label: 'Cancel', color: 'primary', flat: true },
     }).onOk(() => resolve(true)).onCancel(() => resolve(false));
   });
-}
-
-function emptyKeyPair() {
-  return { left: null, right: null };
 }
 
 function addKeyPair() {

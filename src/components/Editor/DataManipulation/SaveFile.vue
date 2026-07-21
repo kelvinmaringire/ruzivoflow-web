@@ -390,7 +390,7 @@ const downloadUrl = computed(() => {
   }
 
   if (id) {
-    return resolveApiUrl(`/content_api/documents/${id}/`);
+    return resolveApiUrl(`/api/content_api/documents/${id}/`);
   }
 
   return null;

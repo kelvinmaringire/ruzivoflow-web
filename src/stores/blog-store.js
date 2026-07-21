@@ -36,7 +36,6 @@ export const useBlogStore = defineStore('blog', {
         const searchLower = state.filters.search.toLowerCase();
         filtered = filtered.filter(
           (post) => post.title?.toLowerCase().includes(searchLower)
-            || post.excerpt?.toLowerCase().includes(searchLower)
             || post.content?.toLowerCase().includes(searchLower),
         );
       }

@@ -29,7 +29,7 @@
         <h3 class="post-card__title">{{ post.title }}</h3>
       </router-link>
 
-      <div v-if="post.excerpt" class="post-card__excerpt" v-html="post.excerpt"></div>
+      <div v-if="excerpt" class="post-card__excerpt">{{ excerpt }}</div>
 
       <TagList
         v-if="post.tags && post.tags.length > 0"
@@ -50,16 +50,20 @@
 </template>
 
 <script setup>
+import { computed } from 'vue';
+import { htmlToExcerpt } from 'src/utils/textUtils';
 import PostImageFrame from './PostImageFrame.vue';
 import PostMeta from './PostMeta.vue';
 import TagList from './TagList.vue';
 
-defineProps({
+const props = defineProps({
   post: {
     type: Object,
     required: true,
   },
 });
+
+const excerpt = computed(() => htmlToExcerpt(props.post?.content, 140));
 </script>
 
 <style scoped>

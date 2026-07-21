@@ -64,12 +64,6 @@
             <div v-if="post.tags && post.tags.length > 0" class="q-mt-md">
               <TagList :tags="post.tags" />
             </div>
-
-            <div
-              v-if="post.excerpt"
-              class="post-excerpt q-mt-md"
-              v-html="post.excerpt"
-            />
           </div>
         </header>
 
@@ -119,20 +113,40 @@ import { useBlogStore } from '../../stores/blog-store';
 import PostImageFrame from '../../components/Blog/PostImageFrame.vue';
 import PostMeta from '../../components/Blog/PostMeta.vue';
 import TagList from '../../components/Blog/TagList.vue';
+import { htmlToExcerpt } from '../../utils/textUtils';
 
 const route = useRoute();
 const blogStore = useBlogStore();
 
 const post = computed(() => blogStore.post);
+const excerpt = computed(() => htmlToExcerpt(post.value?.content, 200));
+
+const autoKeywords = computed(() => {
+  if (!post.value) return 'Ruzivoflow blog';
+  const terms = [
+    'Ruzivoflow blog',
+    post.value.category?.name,
+    ...(post.value.tags || []).map((tag) => tag.name),
+  ].filter(Boolean);
+  return terms.join(', ');
+});
+
+const metaDescription = computed(() => (
+  post.value?.meta_description || excerpt.value || 'Read this blog post on Ruzivoflow'
+));
+
+const metaKeywords = computed(() => post.value?.meta_keywords || autoKeywords.value);
 
 useMeta(() => ({
   title: post.value ? `${post.value.title} · Blog` : 'Blog post',
   meta: {
     description: {
       name: 'description',
-      content: post.value?.excerpt
-        ? post.value.excerpt.replace(/<[^>]*>/g, '').substring(0, 160)
-        : 'Read this blog post on Ruzivoflow',
+      content: metaDescription.value,
+    },
+    keywords: {
+      name: 'keywords',
+      content: metaKeywords.value,
     },
   },
 }));
@@ -244,14 +258,6 @@ onMounted(() => {
   color: transparent;
   background-clip: text;
   -webkit-background-clip: text;
-}
-
-.post-excerpt {
-  color: rgba(255, 255, 255, 0.74);
-  font-size: 1.05rem;
-  line-height: 1.7;
-  padding-top: 16px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .post-content-card {

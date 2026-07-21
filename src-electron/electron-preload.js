@@ -19,4 +19,9 @@ contextBridge.exposeInMainWorld('ruzivoElectron', {
       ipcRenderer.removeListener('ruzivo:menu', listener);
     };
   },
+  // Payment checkout (Paystack) opens in the OS default browser rather than
+  // inside the app's own BrowserWindow — see useCheckout.js.
+  openExternal(url) {
+    return ipcRenderer.invoke('ruzivo:open-external', url);
+  },
 });

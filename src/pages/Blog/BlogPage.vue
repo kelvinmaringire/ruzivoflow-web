@@ -174,7 +174,11 @@ useMeta({
   meta: {
     description: {
       name: 'description',
-      content: 'Latest articles and insights from Ruzivoflow',
+      content: 'Latest articles and insights from Ruzivoflow on data workflows, automation, and the node editor.',
+    },
+    keywords: {
+      name: 'keywords',
+      content: 'Ruzivoflow blog, data workflow articles, node editor insights, data automation news',
     },
   },
 });

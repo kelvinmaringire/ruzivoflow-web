@@ -88,6 +88,30 @@
                   v-close-popup
                   clickable
                   class="dash-account-menu__item"
+                  :to="{ name: 'billing' }"
+                >
+                  <q-item-section avatar>
+                    <q-icon name="credit_card" />
+                  </q-item-section>
+                  <q-item-section>Billing</q-item-section>
+                </q-item>
+
+                <q-item
+                  v-close-popup
+                  clickable
+                  class="dash-account-menu__item"
+                  :to="{ name: 'usage' }"
+                >
+                  <q-item-section avatar>
+                    <q-icon name="insights" />
+                  </q-item-section>
+                  <q-item-section>Usage</q-item-section>
+                </q-item>
+
+                <q-item
+                  v-close-popup
+                  clickable
+                  class="dash-account-menu__item"
                   :to="publicHomeRoute"
                 >
                   <q-item-section avatar>
@@ -173,7 +197,7 @@ const routerViewKey = computed(() => {
   return String(route.fullPath || route.name || '');
 });
 
-const accountRouteNames = new Set(['profile']);
+const accountRouteNames = new Set(['profile', 'billing', 'usage']);
 
 const isAccountActive = computed(() => (
   accountRouteNames.has(String(route.name || ''))

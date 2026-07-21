@@ -31,6 +31,18 @@ const isLoading = ref(true);
 
 useMeta({
   titleTemplate: (title) => (title ? `${title} | Ruzivoflow` : 'Ruzivoflow'),
+  meta: {
+    description: {
+      name: 'description',
+      content:
+        'Ruzivoflow is a visual node editor for data workflows — import, clean, transform, '
+        + 'analyze, and visualize data without writing boilerplate code.',
+    },
+    keywords: {
+      name: 'keywords',
+      content: 'data workflow, node editor, data visualization, no-code data pipeline, data automation, ETL, machine learning',
+    },
+  },
 });
 
 defineOptions({

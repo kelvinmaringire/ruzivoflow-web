@@ -1,5 +1,5 @@
 import {
-  app, BrowserWindow, Menu,
+  app, BrowserWindow, Menu, ipcMain, shell,
 } from 'electron';
 import fs from 'fs';
 import path from 'path';
@@ -172,6 +172,23 @@ function createWindow() {
 
   buildApplicationMenu();
 }
+
+// Paystack checkout opens in the OS default browser, not this app's own
+// BrowserWindow (no remote payment page/CSP relaxation inside the shell).
+// The webhook — not this redirect — is the authoritative activation path,
+// so there's no need to bounce back into the app afterwards.
+ipcMain.handle('ruzivo:open-external', (_event, url) => {
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+      return false;
+    }
+  } catch {
+    return false;
+  }
+  shell.openExternal(url);
+  return true;
+});
 
 app.whenReady().then(createWindow);
 

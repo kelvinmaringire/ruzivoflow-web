@@ -28,6 +28,7 @@
         :save-code-disabled="saveCodeDisabled"
         :scheduler-disabled="schedulerDisabled"
         :clearing="clearingCanvas"
+        :show-upgrade-to-pro="showUpgradeToPro"
         :on-drag-over="onDragOver"
         :on-drag-enter="onDragEnter"
         :on-drag-leave="onDragLeave"
@@ -40,6 +41,7 @@
         @schedule="handleSchedule"
         @node-dblclick="onNodeDoubleClick"
         @node-contextmenu="onNodeRightClick"
+        @upgrade-to-pro="upgradeToPro.open()"
       />
     </div>
 
@@ -77,6 +79,8 @@
       :workflow-id="workflowId"
       :workflow-name="workflow?.name"
     />
+
+    <UpgradeToProDialog v-model="upgradeToPro.visible.value" />
 
     <q-dialog
       v-model="showClearCanvasDialog"
@@ -135,6 +139,7 @@ import NodeEditorLibrary from 'src/components/Editor/NodeEditor/NodeEditorLibrar
 import NodeEditorCanvas from 'src/components/Editor/NodeEditor/NodeEditorCanvas.vue';
 import SaveCode from 'src/components/Editor/SaveCode.vue';
 import Scheduler from 'src/components/Editor/Scheduler.vue';
+import UpgradeToProDialog from 'src/components/Billing/UpgradeToProDialog.vue';
 import { useEditorStore } from 'src/stores/editor-store';
 import { usePricingStore } from 'src/stores/pricing-store';
 import { useNodeEditorRoute } from 'src/composables/nodeEditor/useNodeEditorRoute';
@@ -142,6 +147,7 @@ import { useNodeRunVisuals } from 'src/composables/nodeEditor/useNodeRunVisuals'
 import { useWorkflowTransport } from 'src/composables/nodeEditor/useWorkflowTransport';
 import { useJsPlumbCanvas } from 'src/composables/nodeEditor/useJsPlumbCanvas';
 import { useNodeEditorAssistant } from 'src/composables/nodeEditor/useNodeEditorAssistant';
+import { useUpgradeToPro } from 'src/composables/useUpgradeToPro';
 
 const NodeInfoDialog = defineAsyncComponent(
   () => import('src/components/Editor/NodeInfoDialog.vue'),
@@ -163,6 +169,7 @@ const clearingCanvas = ref(false);
 const showClearCanvasDialog = ref(false);
 const showSaveCodeDialog = ref(false);
 const showSchedulerDialog = ref(false);
+const upgradeToPro = useUpgradeToPro();
 
 watch(nodeInfoDialog, (open) => {
   if (open) nodeInfoDialogShellMounted.value = true;
@@ -240,6 +247,7 @@ const canSaveCode = computed(() => {
 
 const saveCodeDisabled = computed(() => pricingStore.saveCodeDisabled);
 const schedulerDisabled = computed(() => pricingStore.schedulerDisabled);
+const showUpgradeToPro = computed(() => pricingStore.activeApiPlan?.slug !== 'pro');
 
 useMeta(() => ({
   title: workflow.value?.name || 'Node editor',
