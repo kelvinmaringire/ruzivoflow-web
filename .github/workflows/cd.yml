@@ -24,20 +24,14 @@ jobs:
       - name: Build
         run: npm run build
 
-      - name: Set up SSH agent
-        uses: webfactory/ssh-agent@v0.10.0
+      - name: Deploy build to ruzivoflow-api/www
+        uses: appleboy/scp-action@v1.0.0
         with:
-          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
-
-      - name: Trust VPS host key
-        run: |
-          mkdir -p ~/.ssh
-          chmod 700 ~/.ssh
-          ssh-keyscan -H ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts
-          chmod 600 ~/.ssh/known_hosts
-
-      - name: Sync build to ruzivoflow-api/www
-        run: |
-          rsync -avz --delete \
-            dist/spa/ \
-            ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:/root/srv/ruzivoflow-api/www/
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          source: "dist/spa"
+          target: "/root/srv/ruzivoflow-api/www"
+          strip_components: 2
+          rm: true
+          overwrite: true
