@@ -520,7 +520,7 @@ import {
 import { useQuasar } from 'quasar';
 import { useEditorStore } from 'src/stores/editor-store';
 import { useNodePanelClear } from 'src/composables/useNodePanelClear';
-import { extractErrorMessage, normalizeBool } from 'src/utils/editorNodeUtils';
+import { extractErrorMessage, normalizeBool, pickFormString } from 'src/utils/editorNodeUtils';
 import { useNodeTablePreviewRows } from 'src/composables/useNodeTablePreviewRows';
 import PlotlyTablePreview from '../PlotlyTable/PlotlyTablePreview.vue';
 import { hasTablePreviewData } from '../PlotlyTable/plotlyTable.js';
@@ -840,15 +840,6 @@ function normalizeTaskType(raw) {
   const allowed = new Set(TASK_TYPE_OPTIONS.map((o) => o.value));
   const value = String(raw || '').trim().toLowerCase();
   return allowed.has(value) ? value : null;
-}
-
-function pickFormString(fd, ...keys) {
-  if (!fd || typeof fd !== 'object') return null;
-  const hit = keys.find((key) => {
-    const val = fd[key];
-    return val != null && String(val).trim() !== '';
-  });
-  return hit != null ? String(fd[hit]).trim() : null;
 }
 
 function applyHyperparams(raw) {

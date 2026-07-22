@@ -7,6 +7,7 @@
  * x_range_start?, x_range_end?, input_data.
  */
 
+import { loadStringArray } from 'src/utils/editorNodeUtils';
 import {
   DEFAULT_LINE_MODE,
   VALID_LINE_MODES,
@@ -37,23 +38,6 @@ export const RANGE_SLIDER_THICKNESS = 0.065;
 export const RANGE_SELECTOR_Y = 1.14;
 export const TITLE_Y_WITH_SELECTOR = 0.995;
 export const TITLE_Y_DEFAULT = 0.98;
-
-/**
- * @param {unknown} val
- * @returns {string[]}
- */
-export function loadStringArray(val) {
-  if (typeof val === 'string') {
-    return val
-      .split(',')
-      .map((item) => item.trim())
-      .filter(Boolean);
-  }
-  if (!Array.isArray(val)) return [];
-  return val
-    .filter((item) => typeof item === 'string' && item.trim())
-    .map((item) => item.trim());
-}
 
 /**
  * @param {unknown} val

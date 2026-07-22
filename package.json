@@ -7,10 +7,12 @@
   "private": true,
   "scripts": {
     "lint": "eslint --ext .js,.vue ./",
-    "test": "echo \"No test specified\" && exit 0",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "dev": "cross-env NODE_OPTIONS=--max-old-space-size=8192 quasar dev",
     "generate:sitemap": "node scripts/generate-sitemap.js",
-    "prebuild": "npm run generate:sitemap",
+    "sync:schemas": "node scripts/sync-node-schemas.js",
+    "prebuild": "npm run generate:sitemap && npm run sync:schemas",
     "build": "cross-env NODE_OPTIONS=--max-old-space-size=8192 quasar build",
     "dev:electron": "cross-env NODE_OPTIONS=--max-old-space-size=8192 quasar dev -m electron",
     "build:electron": "cross-env NODE_OPTIONS=--max-old-space-size=8192 quasar build -m electron",
@@ -34,6 +36,7 @@
   "devDependencies": {
     "@electron/packager": "^18.3.2",
     "@quasar/app-vite": "^1.9.3",
+    "@vue/test-utils": "^2.4.11",
     "autoprefixer": "^10.4.2",
     "cross-env": "^10.1.0",
     "electron": "^41.3.0",
@@ -42,10 +45,12 @@
     "eslint-config-airbnb-base": "^15.0.0",
     "eslint-plugin-import": "^2.20.1",
     "eslint-plugin-vue": "^9.0.0",
+    "jsdom": "^29.1.1",
     "postcss": "^8.4.14",
     "tailwindcss": "^4.3.1",
     "vite": "^2.9.18",
-    "vite-plugin-checker": "^0.6.4"
+    "vite-plugin-checker": "^0.6.4",
+    "vitest": "^4.1.10"
   },
   "engines": {
     "node": "^22 || ^20 || ^18 || ^16",

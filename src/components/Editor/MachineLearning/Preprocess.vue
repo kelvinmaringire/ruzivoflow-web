@@ -666,7 +666,7 @@ import {
 import { useQuasar } from 'quasar';
 import { useEditorStore } from 'src/stores/editor-store';
 import { useNodePanelClear } from 'src/composables/useNodePanelClear';
-import { normalizeBool } from 'src/utils/editorNodeUtils';
+import { normalizeBool, pickFormString } from 'src/utils/editorNodeUtils';
 import { useNodeTablePreviewRows } from 'src/composables/useNodeTablePreviewRows';
 import PlotlyTablePreview from '../PlotlyTable/PlotlyTablePreview.vue';
 import { hasTablePreviewData } from '../PlotlyTable/plotlyTable.js';
@@ -1019,15 +1019,6 @@ function formatScore(value) {
     return value.toLocaleString(undefined, { maximumFractionDigits: 6 });
   }
   return String(value);
-}
-
-function pickFormString(fd, ...keys) {
-  if (!fd || typeof fd !== 'object') return null;
-  const hit = keys.find((key) => {
-    const val = fd[key];
-    return val != null && String(val).trim() !== '';
-  });
-  return hit != null ? String(fd[hit]).trim() : null;
 }
 
 function pickAllowed(raw, allowed, fallback) {

@@ -23,3 +23,29 @@ export function extractErrorMessage(err) {
     ?? err?.message
     ?? null;
 }
+
+/** First non-blank value of `fd` across `keys`, trimmed — e.g. a canonical field name
+ * followed by its legacy/camelCase aliases. Returns null if none are set. */
+export function pickFormString(fd, ...keys) {
+  if (!fd || typeof fd !== 'object') return null;
+  const hit = keys.find((key) => {
+    const val = fd[key];
+    return val != null && String(val).trim() !== '';
+  });
+  return hit != null ? String(fd[hit]).trim() : null;
+}
+
+/** Normalizes a comma-separated string or array into a clean array of trimmed,
+ * non-empty strings — the shape a multi-column form field is stored/read as. */
+export function loadStringArray(val) {
+  if (typeof val === 'string') {
+    return val
+      .split(',')
+      .map((item) => item.trim())
+      .filter(Boolean);
+  }
+  if (!Array.isArray(val)) return [];
+  return val
+    .filter((item) => typeof item === 'string' && item.trim())
+    .map((item) => item.trim());
+}

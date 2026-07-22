@@ -350,7 +350,7 @@ import {
 import { useQuasar } from 'quasar';
 import { useEditorStore } from 'src/stores/editor-store';
 import { useNodePanelClear } from 'src/composables/useNodePanelClear';
-import { extractErrorMessage, normalizeBool } from 'src/utils/editorNodeUtils';
+import { extractErrorMessage, normalizeBool, pickFormString } from 'src/utils/editorNodeUtils';
 import { useNodeTablePreviewRows } from 'src/composables/useNodeTablePreviewRows';
 import PlotlyTablePreview from '../PlotlyTable/PlotlyTablePreview.vue';
 import { hasTablePreviewData } from '../PlotlyTable/plotlyTable';
@@ -420,15 +420,6 @@ function pickResponseField(raw, snakeKey, camelKey) {
   const snakeVal = raw[snakeKey];
   if (snakeVal !== undefined && snakeVal !== null) return snakeVal;
   return raw[camelKey];
-}
-
-function pickFormString(fd, ...keys) {
-  if (!fd || typeof fd !== 'object') return null;
-  const hit = keys.find((key) => {
-    const val = fd[key];
-    return val != null && String(val).trim() !== '';
-  });
-  return hit != null ? String(fd[hit]).trim() : null;
 }
 
 function buildSplitConfigDisplay(responseData, formData) {

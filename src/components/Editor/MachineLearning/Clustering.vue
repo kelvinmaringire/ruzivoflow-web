@@ -799,7 +799,7 @@ import {
 import { useQuasar } from 'quasar';
 import { useEditorStore } from 'src/stores/editor-store';
 import { useNodePanelClear } from 'src/composables/useNodePanelClear';
-import { extractErrorMessage, normalizeBool } from 'src/utils/editorNodeUtils';
+import { extractErrorMessage, normalizeBool, pickFormString } from 'src/utils/editorNodeUtils';
 import { useNodeTablePreviewRows } from 'src/composables/useNodeTablePreviewRows';
 import { usePlotlyFigureHost } from 'src/components/Editor/Visualization/utils/usePlotlyFigureHost';
 import {
@@ -1223,15 +1223,6 @@ function normalizeMultiSelect(value) {
   if (value == null) return [];
   if (Array.isArray(value)) return value;
   return [value];
-}
-
-function pickFormString(fd, ...keys) {
-  if (!fd || typeof fd !== 'object') return null;
-  const hit = keys.find((key) => {
-    const val = fd[key];
-    return val != null && String(val).trim() !== '';
-  });
-  return hit != null ? String(fd[hit]).trim() : null;
 }
 
 function normalizeAlgorithm(raw) {

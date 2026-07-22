@@ -249,6 +249,7 @@ import { useQuasar } from 'quasar';
 import { useEditorStore } from 'src/stores/editor-store';
 import { useNodePanelClear } from 'src/composables/useNodePanelClear';
 import { useNodeTablePreviewRows } from 'src/composables/useNodeTablePreviewRows';
+import { pickFormString } from 'src/utils/editorNodeUtils';
 import PlotlyTablePreview from '../PlotlyTable/PlotlyTablePreview.vue';
 import { hasTablePreviewData } from '../PlotlyTable/plotlyTable.js';
 
@@ -387,15 +388,6 @@ function normalizeMultiSelect(value) {
   if (value == null) return [];
   if (Array.isArray(value)) return value;
   return [value];
-}
-
-function pickFormString(fd, ...keys) {
-  if (!fd || typeof fd !== 'object') return null;
-  const hit = keys.find((key) => {
-    const val = fd[key];
-    return val != null && String(val).trim() !== '';
-  });
-  return hit != null ? String(fd[hit]).trim() : null;
 }
 
 function buildFormData() {

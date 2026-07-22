@@ -8,6 +8,7 @@
  * jitter, pointpos, input_data.
  */
 
+import { loadStringArray } from 'src/utils/editorNodeUtils';
 import { pickLineChartOption } from './lineChartConfig';
 import { loadOptionalColumn } from './scatterChartConfig';
 import { pickRenderKeyTheme, pickRenderKeyValue } from './plotFigureRenderKey';
@@ -52,23 +53,6 @@ export const BOX_MODE_OPTIONS = [
   { label: 'Group', value: 'group' },
   { label: 'Overlay', value: 'overlay' },
 ];
-
-/**
- * @param {unknown} val
- * @returns {string[]}
- */
-export function loadStringArray(val) {
-  if (typeof val === 'string') {
-    return val
-      .split(',')
-      .map((item) => item.trim())
-      .filter(Boolean);
-  }
-  if (!Array.isArray(val)) return [];
-  return val
-    .filter((item) => typeof item === 'string' && item.trim())
-    .map((item) => item.trim());
-}
 
 /**
  * @param {unknown} raw
