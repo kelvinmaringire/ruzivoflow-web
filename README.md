@@ -1,91 +1,116 @@
-# Node Items Documentation
+# Ruzivoflow
 
-## Current Node Items & Their Purpose
+> Ruzivoflow is a visual, drag-and-drop node editor for data workflows. Connect data sources,
+> clean and transform datasets, run analytics and machine learning, and export results —
+> without writing boilerplate code.
 
-### Data Input Nodes
+This repo is the frontend: a Vue 3 + Quasar single-page app, shipped both as a website
+(https://ruzivoflow.com) and as an Electron desktop app. It talks to the
+[`ruzivoflow-api`](https://github.com/kelvinmaringire/ruzivoflow-api) Django REST backend,
+which lives in a separate repo.
 
-- **ReadJSON** — Load JSON files into pandas DataFrames
-- **ReadCSV** — Load CSV files into pandas DataFrames
-- **ReadExcel** — Load Excel files (.xlsx, .xls) into pandas DataFrames
-- **RestAPI** — Fetch data from APIs and convert responses to DataFrames
+## Features
 
-### Planned Transformation Nodes
+- **Data ingestion** — pull data from CSV, Excel, JSON, APIs, and databases
+- **Data cleaning** — remove duplicates, handle missing values, standardize formats
+- **Data transformation** — reshape, merge, and aggregate datasets with drag-and-drop nodes
+- **Visualization** — turn data into bar charts, heatmaps, scatter plots, and more
+- **Machine learning** — train, evaluate, and deploy models without leaving the canvas
+- **API integration** — connect to REST APIs to fetch or push data in real time
+- **Python extensions** — drop into Python code nodes for full control
 
-- **Filter** — Filter rows by conditions (e.g., `df[df['column'] > 100]`)
-- **Schema Editor** — Rename, drop, reorder, duplicate columns, types, sort, rank, derived columns
-- **Cleaning** — Handle missing values, duplicates, data types, outliers
-- **Aggregation** — Groupby, sum, mean, count, etc.
-- **Save File** — Export to CSV, Excel, JSON, etc.
+Who it's for: developers, data analysts, businesses automating repetitive tasks, AI builders,
+researchers, and students learning data workflows hands-on.
 
-## SQL Reader Naming Suggestions
+## Getting started
 
-For a node that reads from SQLite, PostgreSQL, and MySQL, consider:
+Requires Node `^22 || ^20 || ^18 || ^16` and npm (see `engines` in [package.json](package.json)).
 
-1. **"Read SQL"** — Simple and consistent with ReadCSV/ReadJSON
-2. **"Read Database"** — Generic but clear
-3. **"SQL Query"** — Emphasizes querying
-4. **"Database Reader"** — Descriptive
+```bash
+npm install
+npm run dev
+```
 
-**Recommendation:** **"Read SQL"** — matches your naming pattern.
+`npm run dev` starts the Quasar dev server (default: http://localhost:9000) and proxies `/api`
+requests to a Django backend expected at `http://127.0.0.1:8000` (see
+`devServer.proxy` in [quasar.config.js](quasar.config.js) and the hardcoded dev `baseURL` in
+[src/boot/axios.js](src/boot/axios.js)). Run
+[`ruzivoflow-api`](https://github.com/kelvinmaringire/ruzivoflow-api) locally alongside this
+for a working editor — most pages will load without it, but anything that hits the API
+(auth, workflows, node execution) needs it running.
 
-## Essential Additional Node Items
+**Always use the `npm run <script>` commands below, not the bare `quasar` CLI** — see
+[commands.md](commands.md) for why (short version: this app's Vite bundle needs a larger
+Node heap than Quasar's default).
 
-To cover common workflows, add:
+| Task | Command |
+|------|---------|
+| Dev server (hot reload) | `npm run dev` |
+| Lint | `npm run lint` |
+| Unit tests | `npm run test` (or `npm run test:watch`) |
 
-1. **Join/Merge** — Combine DataFrames (inner, left, right, outer)
-2. **Sort** — Sort by columns (ascending/descending)
-3. **Group By** — Group and aggregate (sum, mean, count, etc.)
-4. **Pivot** — Reshape data (pivot tables)
-5. **Transform** — Apply custom functions/expressions
-6. **Drop Duplicates** — Remove duplicate rows
-7. **Rename Columns** — Rename column names
-8. **Add Column** — Create calculated columns
-9. **Union/Concat** — Stack DataFrames vertically
-10. **Sample** — Random sampling of rows
+## Building
 
-## Minimal "Do Everything" Set
+### Web (SPA)
 
-For a minimal set that covers most workflows:
+```bash
+npm run build
+```
 
-### Input (4 nodes):
-- Read CSV
-- Read Excel
-- Read JSON
-- Read SQL (new)
+Output: `dist/spa/`. This is a static build — no server-side rendering. In production it's
+deployed straight into `ruzivoflow-api`'s `www/` folder, which Django serves directly (see
+`.github/workflows/cd.yml`).
 
-### Transform (6 nodes):
-- Filter Rows
-- Schema Editor
-- Clean Data (handles missing values, duplicates, types)
-- Join/Merge
-- Aggregate
-- Sort
+### Electron (desktop)
 
-### Output (1 node):
-- Save File
+Desktop entry points live in `src-electron/`. Don't run them with `node` directly — Quasar
+bundles them in Electron mode.
 
-**Total: 11 nodes** — covers most common data pipelines.
+| Task | Command |
+|------|---------|
+| Dev (hot reload) | `npm run dev:electron` |
+| Production build + installers | `npm run build:electron` |
+| Build with debug symbols | `npm run build:electron:debug` |
 
-## Implementation Priority
+Output: `dist/electron/` (unpackaged app plus Windows NSIS/portable installers).
 
-### Phase 1 (Core):
-1. Read SQL
-2. Filter Rows
-3. Schema Editor
-4. Save File
+See [commands.md](commands.md) for more detail on both build paths.
 
-### Phase 2 (Essential):
-5. Clean Data
-6. Aggregate
-7. Join/Merge
+## Folder structure
 
-### Phase 3 (Advanced):
-8. Sort
-9. Transform
-10. Pivot
+```
+├── .github/workflows/   CI (lint + build on PR to develop) and CD (deploy to ruzivoflow-api/www)
+├── docs/                 Design notes and planning docs (not user-facing)
+├── public/               Static files copied as-is into the build (favicons, robots.txt, llms.txt, sitemap.xml)
+├── scripts/               Build-time codegen: sitemap generation, node schema sync from the backend
+├── src-electron/         Electron main/preload process entry points
+├── src/
+│   ├── assets/           Images, logos, static media used by components
+│   ├── boot/             Quasar boot files (axios instance, Electron menu, custom directives)
+│   ├── components/       Vue components, grouped by feature (Editor, Auth, Billing, Blog, ...)
+│   ├── composables/      Reusable composition-API logic (workflow run lifecycle, node editor, ...)
+│   ├── css/               Global styles and Quasar SCSS variables
+│   ├── layouts/          Top-level page layouts (dashboard, auth, electron, ...)
+│   ├── pages/            Route-level page components
+│   ├── router/           Vue Router config and route table
+│   ├── stores/           Pinia stores
+│   ├── tests/            Vitest unit tests, mirroring the src/ layout they cover
+│   └── utils/            Framework-agnostic helpers (node connection rules, text/image utils, ...)
+├── quasar.config.js      Quasar/Vite build config (aliases, dev proxy, Electron builder config)
+└── vitest.config.js      Vitest config (jsdom env, path aliases matching Quasar's)
+```
 
----
+The `src/components/Editor/` and `src/composables/nodeEditor/` trees are the core node-editor
+canvas — the most actively developed and most important part of the app to get right.
 
-## Next Steps
+## Links
 
-Should I create the **Read SQL** component next, or extend Filter / Schema Editor?
+- [Documentation](https://ruzivoflow.com/documentation) — getting started, user guide, AI assistant, node reference
+- [Pricing](https://ruzivoflow.com/pricing)
+- [Blog](https://ruzivoflow.com/blog)
+- Contact: ruzivoflow@gmail.com
+
+## More docs
+
+- [commands.md](commands.md) — build commands and why the memory-limited defaults exist
+- [docs/node-items-planning.md](docs/node-items-planning.md) — brainstorm/planning notes on node types (not current-state documentation)
