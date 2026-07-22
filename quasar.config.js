@@ -57,9 +57,11 @@ module.exports = configure((ctx) => ({
     },
 
     extendViteConf(viteConf) {
-      if (ctx.modeName === 'electron') {
-        viteConf.build.chunkSizeWarningLimit = 1400;
-      }
+      // Monaco + Plotly are dynamically imported (see PythonCode.vue, Visualization/
+      // MachineLearning nodes) so these large chunks never block initial page load —
+      // Rollup's default 500 KiB warning just doesn't know that. Same reasoning as
+      // the electron build; applies here too now.
+      viteConf.build.chunkSizeWarningLimit = 1400;
     },
 
     vueRouterMode: 'history', // available values: 'hash', 'history'
