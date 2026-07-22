@@ -47,19 +47,22 @@ const dashboardChildren = [
   { path: 'usage', name: 'usage', component: () => import('pages/Dashboard/Usage/UsagePage.vue') },
 ];
 
-const dashboardRoutesWeb = {
+/** /dashboard is identical on both platforms — a single object reused in both route trees. */
+const dashboardRoutes = {
   path: '/dashboard',
   component: () => import('layouts/DashboardLayout.vue'),
   meta: { requiresAuth: true },
   children: dashboardChildren,
 };
 
-const dashboardRoutesElectron = {
-  path: '/dashboard',
-  component: () => import('layouts/DashboardLayout.vue'),
-  meta: { requiresAuth: true },
-  children: dashboardChildren,
-};
+/** /auth shares its children on both platforms; only the wrapping layout differs. */
+function authRoute(layoutComponent) {
+  return {
+    path: '/auth',
+    component: layoutComponent,
+    children: authChildren,
+  };
+}
 
 const catchAll = {
   path: '/:catchAll(.*)*',
@@ -72,12 +75,8 @@ const webRoutes = [
     component: () => import('layouts/MainLayout.vue'),
     children: publicSiteChildren,
   },
-  {
-    path: '/auth',
-    component: () => import('layouts/AuthenticationLayout.vue'),
-    children: authChildren,
-  },
-  dashboardRoutesWeb,
+  authRoute(() => import('layouts/AuthenticationLayout.vue')),
+  dashboardRoutes,
   catchAll,
 ];
 
@@ -119,12 +118,8 @@ const electronRoutes = [
       path: '',
     })),
   },
-  {
-    path: '/auth',
-    component: () => import('layouts/ElectronLayout.vue'),
-    children: authChildren,
-  },
-  dashboardRoutesElectron,
+  authRoute(() => import('layouts/ElectronLayout.vue')),
+  dashboardRoutes,
   catchAll,
 ];
 
