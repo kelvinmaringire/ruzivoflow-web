@@ -86,6 +86,7 @@ import Aggregation from 'src/components/Editor/DataManipulation/Aggregation.vue'
 import Cleaning from 'src/components/Editor/DataManipulation/Cleaning.vue';
 import SaveFile from 'src/components/Editor/DataManipulation/SaveFile.vue';
 import GetApi from 'src/components/Editor/DataManipulation/GetApi.vue';
+import ReadSQL from 'src/components/Editor/DataManipulation/ReadSQL.vue';
 import RestAPI from 'src/components/Editor/MiscellaneousData/RestAPI.vue';
 import PythonCode from 'src/components/Editor/MiscellaneousData/PythonCode.vue';
 import BarChart from 'src/components/Editor/Visualization/BarChart.vue';
@@ -131,6 +132,7 @@ const componentMap = {
   Cleaning,
   'Save File': SaveFile,
   'Get API': GetApi,
+  'Read SQL': ReadSQL,
   'Rest API': RestAPI,
   'Python Code': PythonCode,
   'Bar Chart': BarChart,
@@ -170,6 +172,7 @@ const PANEL_ALIASES = {
   read_csv: 'Read CSV',
   read_json: 'Read JSON',
   read_excel: 'Read Excel',
+  read_sql: 'Read SQL',
   save_file: 'Save File',
   bar_chart: 'Bar Chart',
   BarChart: 'Bar Chart',
