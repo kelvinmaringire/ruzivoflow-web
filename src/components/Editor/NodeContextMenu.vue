@@ -1,116 +1,91 @@
 <template>
-  <q-dialog
-    :model-value="modelValue"
-    class="node-context-dialog"
-    :style="canvasAnchorStyle"
-    transition-show="jump-down"
-    transition-hide="jump-up"
-    @update:model-value="$emit('update:modelValue', $event)"
-  >
-    <q-card class="node-context-card">
-      <q-card-section class="node-context-header q-pb-sm">
-        <div class="node-context-kicker">Node actions</div>
-        <div class="node-context-title">{{ displayName }}</div>
-      </q-card-section>
+  <q-menu ref="menuRef" touch-position class="node-context-menu">
+    <div class="node-context-header">
+      <div class="node-context-kicker">Node actions</div>
+      <div class="node-context-title">{{ displayName }}</div>
+    </div>
 
-      <q-separator class="node-context-sep" />
+    <q-separator class="node-context-sep" />
 
-      <q-list class="node-context-list q-py-xs" separator>
-        <q-item
-          v-close-popup
-          clickable
-          v-ripple
-          class="node-context-item"
-          @click="handleOpen"
-        >
-          <q-item-section avatar>
-            <q-icon
-              name="open_in_new"
-              class="node-context-icon node-context-icon--muted"
-              size="sm"
-            />
-          </q-item-section>
-          <q-item-section>
-            <q-item-label class="node-context-label">Open</q-item-label>
-          </q-item-section>
-        </q-item>
-
-        <q-item
-          clickable
-          v-ripple
-          class="node-context-item"
-          @click="startRename"
-        >
-          <q-item-section avatar>
-            <q-icon
-              name="edit"
-              class="node-context-icon node-context-icon--muted"
-              size="sm"
-            />
-          </q-item-section>
-          <q-item-section>
-            <q-item-label class="node-context-label">Rename</q-item-label>
-          </q-item-section>
-        </q-item>
-
-        <q-item
-          v-close-popup
-          clickable
-          v-ripple
-          class="node-context-item"
-          @click="handleDuplicate"
-        >
-          <q-item-section avatar>
-            <q-icon
-              name="content_copy"
-              class="node-context-icon node-context-icon--muted"
-              size="sm"
-            />
-          </q-item-section>
-          <q-item-section>
-            <q-item-label class="node-context-label">Duplicate</q-item-label>
-          </q-item-section>
-        </q-item>
-
-        <q-item
-          v-close-popup
-          clickable
-          v-ripple
-          class="node-context-item node-context-item--danger"
-          @click="$emit('delete', nodeItem)"
-        >
-          <q-item-section avatar>
-            <q-icon
-              name="delete_outline"
-              class="node-context-icon node-context-icon--danger"
-              size="sm"
-            />
-          </q-item-section>
-          <q-item-section>
-            <q-item-label class="node-context-label node-context-label--danger">
-              Delete
-            </q-item-label>
-          </q-item-section>
-        </q-item>
-      </q-list>
-
-      <q-separator class="node-context-sep" />
-
-      <q-card-actions
-        align="stretch"
-        class="node-context-actions q-px-sm q-pb-sm q-pt-xs"
+    <q-list class="node-context-list q-py-xs" separator>
+      <q-item
+        v-close-popup
+        clickable
+        v-ripple
+        class="node-context-item"
+        @click="handleOpen"
       >
-        <q-btn
-          v-close-popup
-          dense
-          unelevated
-          no-caps
-          class="node-context-cancel full-width"
-          label="Cancel"
-        />
-      </q-card-actions>
-    </q-card>
-  </q-dialog>
+        <q-item-section avatar>
+          <q-icon
+            name="open_in_new"
+            class="node-context-icon node-context-icon--muted"
+            size="sm"
+          />
+        </q-item-section>
+        <q-item-section>
+          <q-item-label class="node-context-label">Open</q-item-label>
+        </q-item-section>
+      </q-item>
+
+      <q-item
+        clickable
+        v-ripple
+        class="node-context-item"
+        @click="startRename"
+      >
+        <q-item-section avatar>
+          <q-icon
+            name="edit"
+            class="node-context-icon node-context-icon--muted"
+            size="sm"
+          />
+        </q-item-section>
+        <q-item-section>
+          <q-item-label class="node-context-label">Rename</q-item-label>
+        </q-item-section>
+      </q-item>
+
+      <q-item
+        v-close-popup
+        clickable
+        v-ripple
+        class="node-context-item"
+        @click="handleDuplicate"
+      >
+        <q-item-section avatar>
+          <q-icon
+            name="content_copy"
+            class="node-context-icon node-context-icon--muted"
+            size="sm"
+          />
+        </q-item-section>
+        <q-item-section>
+          <q-item-label class="node-context-label">Duplicate</q-item-label>
+        </q-item-section>
+      </q-item>
+
+      <q-item
+        v-close-popup
+        clickable
+        v-ripple
+        class="node-context-item node-context-item--danger"
+        @click="$emit('delete', nodeItem)"
+      >
+        <q-item-section avatar>
+          <q-icon
+            name="delete_outline"
+            class="node-context-icon node-context-icon--danger"
+            size="sm"
+          />
+        </q-item-section>
+        <q-item-section>
+          <q-item-label class="node-context-label node-context-label--danger">
+            Delete
+          </q-item-label>
+        </q-item-section>
+      </q-item>
+    </q-list>
+  </q-menu>
 
   <q-dialog
     v-model="renameDialogOpen"
@@ -181,18 +156,18 @@ import { useQuasar } from 'quasar';
 import { useEditorStore } from 'src/stores/editor-store';
 
 const props = defineProps({
-  modelValue: Boolean,
   nodeItem: {
     type: Object,
     default: () => ({}),
   },
 });
 
-const emit = defineEmits(['update:modelValue', 'open', 'delete', 'duplicate']);
+const emit = defineEmits(['open', 'delete', 'duplicate']);
 
 const $q = useQuasar();
 const editorStore = useEditorStore();
 
+const menuRef = ref(null);
 const renameDialogOpen = ref(false);
 const renameDraft = ref('');
 const renameSaving = ref(false);
@@ -235,7 +210,7 @@ function stopCanvasAnchorTracking() {
 }
 
 watch(
-  () => props.modelValue || renameDialogOpen.value,
+  () => renameDialogOpen.value,
   (active) => {
     if (!active) {
       stopCanvasAnchorTracking();
@@ -280,7 +255,7 @@ function startRename() {
   if (!props.nodeItem?.id) return;
   pendingRenameItem.value = props.nodeItem;
   renameDraft.value = initialRenameDraft(props.nodeItem);
-  emit('update:modelValue', false);
+  menuRef.value?.hide();
   nextTick(() => {
     renameDialogOpen.value = true;
   });
@@ -326,12 +301,17 @@ async function submitRename() {
 function onRenameDialogHide() {
   pendingRenameItem.value = null;
 }
+
+function show(evt) {
+  menuRef.value?.show(evt);
+}
+
+defineExpose({ show });
 </script>
 
 <style scoped lang="scss">
 @import '../../css/node-panel-shared.scss';
 
-.node-context-dialog :deep(.q-dialog__backdrop),
 .node-rename-dialog :deep(.q-dialog__backdrop) {
   background: rgba(2, 6, 23, 0.72);
   backdrop-filter: blur(8px);
@@ -344,7 +324,6 @@ function onRenameDialogHide() {
   bottom: auto;
 }
 
-.node-context-dialog :deep(.q-dialog__inner),
 .node-rename-dialog :deep(.q-dialog__inner) {
   position: fixed;
   left: var(--node-ctx-left, 50%);
@@ -359,7 +338,6 @@ function onRenameDialogHide() {
   pointer-events: none;
 }
 
-.node-context-dialog :deep(.q-dialog__inner > *),
 .node-rename-dialog :deep(.q-dialog__inner > *) {
   pointer-events: auto;
 }
@@ -420,8 +398,7 @@ function onRenameDialogHide() {
   font-size: 10px;
 }
 
-.node-rename-actions,
-.node-context-actions {
+.node-rename-actions {
   background: $enp-deep-35;
 }
 
@@ -430,10 +407,8 @@ function onRenameDialogHide() {
   min-height: 30px;
 }
 
-.node-context-card {
+.node-context-menu {
   @extend %node-floating-card;
-  width: 148px;
-  max-width: 148px;
 }
 
 .node-context-kicker {
@@ -462,6 +437,7 @@ function onRenameDialogHide() {
   background: transparent;
   padding-top: 4px;
   padding-bottom: 4px;
+  min-width: 152px;
 }
 
 .node-context-list :deep(.q-separator) {

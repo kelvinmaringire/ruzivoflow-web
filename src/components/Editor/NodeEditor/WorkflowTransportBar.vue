@@ -35,32 +35,6 @@
 
       <div class="workflow-transport__actions">
         <q-btn
-          v-if="canClearCanvas"
-          flat
-          dense
-          no-caps
-          icon="clear_all"
-          label="Clear"
-          aria-label="Clear all nodes and connections"
-          class="workflow-transport__action workflow-transport__action--clear"
-          :disable="isWorkflowRunActive || clearing"
-          :loading="clearing"
-          @click="$emit('clear')"
-        >
-          <q-tooltip
-            class="workflow-transport__tooltip"
-            anchor="bottom middle"
-            self="top middle"
-          >
-            {{
-              isWorkflowRunActive
-                ? 'Stop the run before clearing'
-                : 'Clear all nodes and connections'
-            }}
-          </q-tooltip>
-        </q-btn>
-
-        <q-btn
           v-if="canSaveCode"
           flat
           dense
@@ -208,11 +182,10 @@ const props = defineProps({
   canSaveCode: { type: Boolean, default: false },
   saveCodeDisabled: { type: Boolean, default: false },
   schedulerDisabled: { type: Boolean, default: false },
-  clearing: { type: Boolean, default: false },
   showUpgradeToPro: { type: Boolean, default: false },
 });
 
-defineEmits(['play', 'pause', 'stop', 'clear', 'save-code', 'schedule', 'upgrade-to-pro']);
+defineEmits(['play', 'pause', 'stop', 'save-code', 'schedule', 'upgrade-to-pro']);
 
 const codeButtonTooltip = computed(() => {
   if (props.saveCodeDisabled) {
@@ -407,6 +380,19 @@ const scheduleButtonTooltip = computed(() => {
   font-size: 17px;
 }
 
+.workflow-transport__action :deep(.q-btn__content),
+.workflow-transport__upgrade :deep(.q-btn__content),
+.workflow-transport__primary :deep(.q-btn__content) {
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+}
+
+.workflow-transport__action :deep(.q-btn__content) > span:not(.q-icon),
+.workflow-transport__upgrade :deep(.q-btn__content) > span:not(.q-icon),
+.workflow-transport__primary :deep(.q-btn__content) > span:not(.q-icon) {
+  white-space: nowrap;
+}
+
 .workflow-transport__action--pause:hover:not(.disabled) {
   color: #fde68a;
   background: rgba(251, 191, 36, 0.12);
@@ -415,11 +401,6 @@ const scheduleButtonTooltip = computed(() => {
 .workflow-transport__action--stop:hover:not(.disabled) {
   color: #fca5a5;
   background: rgba(248, 113, 113, 0.14);
-}
-
-.workflow-transport__action--clear:hover:not(.disabled) {
-  color: #fdba74;
-  background: rgba(251, 146, 60, 0.14);
 }
 
 .workflow-transport__action--code:hover:not(.disabled) {

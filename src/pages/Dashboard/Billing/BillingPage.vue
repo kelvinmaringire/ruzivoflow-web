@@ -52,11 +52,11 @@
                       {{ statusLabel }}
                     </q-badge>
                   </div>
-                  <div v-if="subscription?.current_period_end" class="billing-meta-row">
+                  <div v-if="isPro && subscription?.current_period_end" class="billing-meta-row">
                     <q-icon name="event" size="16px" class="q-mr-xs" />
                     Renews / expires {{ formatDate(subscription.current_period_end) }}
                   </div>
-                  <div v-if="subscription?.gateway" class="billing-meta-row">
+                  <div v-if="isPro && subscription?.gateway" class="billing-meta-row">
                     <q-icon name="payments" size="16px" class="q-mr-xs" />
                     Paid via {{ gatewayLabel(subscription.gateway) }}
                     <span v-if="subscription.gateway === 'paystack'">

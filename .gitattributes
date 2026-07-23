@@ -1,2 +1,4 @@
-# Auto detect text files and perform LF normalization
-* text=auto
+# Auto detect text files and perform LF normalization.
+# eol=lf is explicit: it forces LF on checkout regardless of core.autocrlf,
+# which is what was letting CRLF creep back into JS/Vue files repeatedly.
+* text=auto eol=lf

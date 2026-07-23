@@ -299,12 +299,8 @@ export function useJsPlumbCanvas({ workflowId, getWorkflow }) {
     }
   }
 
-  async function onDrop(event) {
-    isCanvasDragOver.value = false;
-    dragDepth.value = 0;
-    const originalId = event.dataTransfer.getData('text');
-    const node = editorStore.nodes.find((nod) => nod.html_id === originalId);
-    if (!node || !workflowId.value) return;
+  async function addNodeToCanvas(node, position) {
+    if (!node || !workflowId.value) return null;
     const pricing = usePricingStore();
     const disabledIds = new Set(
       (pricing.disabledNodeHtmlIds || []).map((id) => String(id).toLowerCase()),
@@ -313,8 +309,8 @@ export function useJsPlumbCanvas({ workflowId, getWorkflow }) {
     const isDisabled = pricing.featureGates
       ? disabledIds.has(htmlId)
       : Boolean(node.disabled);
-    if (isDisabled) return;
-    if (HIDDEN_CANVAS_NODE_IDS.has(htmlId)) return;
+    if (isDisabled) return null;
+    if (HIDDEN_CANVAS_NODE_IDS.has(htmlId)) return null;
 
     const newNodeItem = {
       node: node.id,
@@ -326,8 +322,8 @@ export function useJsPlumbCanvas({ workflowId, getWorkflow }) {
       icon_url: node.icon_url,
       type: node.type,
       style_object: {
-        left: `${event.offsetX - 20}px`,
-        top: `${event.offsetY - 20}px`,
+        left: `${position.left}px`,
+        top: `${position.top}px`,
       },
       formData: {},
       response_data: {},
@@ -341,6 +337,7 @@ export function useJsPlumbCanvas({ workflowId, getWorkflow }) {
       await nextTick();
       const nod = document.getElementById(nodeItem.html_id);
       addEndpointsToNode(nod, nodeItem);
+      return nodeItem;
     } catch (err) {
       $q.notify({
         type: 'negative',
@@ -348,7 +345,17 @@ export function useJsPlumbCanvas({ workflowId, getWorkflow }) {
         caption: err?.response?.data?.detail || err?.message || undefined,
         position: 'top',
       });
+      return null;
     }
+  }
+
+  async function onDrop(event) {
+    isCanvasDragOver.value = false;
+    dragDepth.value = 0;
+    const originalId = event.dataTransfer.getData('text');
+    const node = editorStore.nodes.find((nod) => nod.html_id === originalId);
+    if (!node) return;
+    await addNodeToCanvas(node, { left: event.offsetX - 20, top: event.offsetY - 20 });
   }
 
   async function deleteNodeFromCanvas(item) {
@@ -447,6 +454,7 @@ export function useJsPlumbCanvas({ workflowId, getWorkflow }) {
     onDragEnter,
     onDragLeave,
     onDrop,
+    addNodeToCanvas,
     deleteNodeFromCanvas,
     duplicateNodeOnCanvas,
     executeClearWorkflowCanvas,

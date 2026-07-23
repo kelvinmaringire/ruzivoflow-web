@@ -9,29 +9,41 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v5
-
-      - name: Set up Node
-        uses: actions/setup-node@v5
-        with:
-          node-version: 20
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Build
-        run: npm run build
-
-      - name: Deploy build to ruzivoflow-api/www
-        uses: appleboy/scp-action@v1.0.0
+      - name: Deploy on VPS (build & sync)
+        uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.SSH_HOST }}
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
-          source: "dist/spa"
-          target: "/root/srv/ruzivoflow-api/www"
-          strip_components: 2
-          rm: true
-          overwrite: true
+          script: |
+            set -e
+
+            REPO_DIR=/root/srv/ruzivoflow-web
+            WWW_DIR=/root/srv/ruzivoflow-api/www
+
+            echo "🔄 Updating code"
+            if [ ! -d "$REPO_DIR/.git" ]; then
+              git clone https://github.com/kelvinmaringire/ruzivoflow-web.git "$REPO_DIR"
+            fi
+            cd "$REPO_DIR"
+            git fetch origin
+            git reset --hard origin/main
+
+            echo "🔨 Building (Node 20, sitemap fetched over localhost)"
+            docker run --rm \
+              --network host \
+              -v "$REPO_DIR":/app \
+              -w /app \
+              -e NODE_OPTIONS=--max-old-space-size=8192 \
+              -e SITEMAP_API_URL=http://localhost:8000 \
+              -e SITEMAP_SITE_URL=https://ruzivoflow.com \
+              node:20 \
+              sh -c "npm ci && npm run build"
+
+            echo "🚚 Syncing build to $WWW_DIR"
+            rm -rf "$WWW_DIR"
+            mkdir -p "$WWW_DIR"
+            cp -r "$REPO_DIR"/dist/spa/. "$WWW_DIR"/
+
+            echo "🧹 Cleanup"
+            docker system prune -f
