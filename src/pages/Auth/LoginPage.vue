@@ -39,13 +39,20 @@
           />
         </q-card-section>
         <q-card-section class="q-px-md q-pb-md q-pt-sm">
-          <q-form class="q-gutter-md" @submit.prevent="onLogin">
+          <q-form
+            class="q-gutter-md"
+            @submit.prevent="onLogin"
+            toolname="login"
+            tooldescription="Log in with an existing username and password. User must confirm."
+          >
             <q-input
               dark
               filled
               standout
               dense
               label="Username"
+              name="username"
+              toolparamdescription="Account username"
               v-model="credentials.username"
               autocomplete="username"
             />
@@ -55,6 +62,8 @@
               standout
               dense
               label="Password"
+              name="password"
+              toolparamdescription="Account password"
               :type="isPwd ? 'password' : 'text'"
               v-model="credentials.password"
               autocomplete="current-password"

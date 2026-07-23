@@ -11,8 +11,8 @@
     >
       <q-toolbar>
         <q-toolbar-title>
-          <router-link class="logo-link" :to="homeRoute">
-            <q-img style="width: 300px" src="../assets/logo/logo.png" />
+          <router-link class="logo-link" :to="homeRoute" aria-label="Homepage">
+            <q-img style="width: 300px" src="../assets/logo/logo.png" alt="Ruzivoflow" />
           </router-link>
         </q-toolbar-title>
 
@@ -92,8 +92,8 @@
     <!-- Left Drawer -->
     <q-drawer v-if="!isOffline" v-model="leftDrawerOpen" :width="260" bordered class="app-drawer">
       <q-toolbar-title>
-        <router-link class="logo-link" :to="homeRoute">
-          <q-img style="width: 200px" src="../assets/logo/logo.png" />
+        <router-link class="logo-link" :to="homeRoute" aria-label="Homepage">
+          <q-img style="width: 200px" src="../assets/logo/logo.png" alt="Ruzivoflow" />
         </router-link>
       </q-toolbar-title>
 

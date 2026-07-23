@@ -85,7 +85,11 @@ function loadTawkTo() {
   s1.async = true;
   s1.src = 'https://embed.tawk.to/69ef786dfac2aa1c33941ce2/1jn7msrj6';
   s1.charset = 'UTF-8';
-  s1.setAttribute('crossorigin', '*');
+  // No `crossorigin` attribute: Tawk's embed script isn't served with
+  // Access-Control-Allow-Origin, so requesting it in CORS mode makes the
+  // browser reject the whole script load (this was silently breaking the
+  // widget in production - it's meant to load as a classic same-origin-less
+  // script, same as Tawk's own official embed snippet).
 
   const s0 = document.getElementsByTagName('script')[0];
   (s0?.parentNode || document.head || document.body).insertBefore(s1, s0 || null);

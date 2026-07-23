@@ -39,13 +39,20 @@
          />
        </q-card-section>
        <q-card-section class="q-px-md q-pb-md q-pt-sm">
-         <q-form class="q-gutter-md" @submit.prevent="onRegister">
+         <q-form
+           class="q-gutter-md"
+           @submit.prevent="onRegister"
+           toolname="register"
+           tooldescription="Create a new Ruzivoflow account. User must confirm submission."
+         >
            <q-input
              dark
              filled
              standout
              dense
              label="Username"
+             name="username"
+             toolparamdescription="Desired account username"
              v-model="form.username"
              autocomplete="username"
            />
@@ -56,6 +63,8 @@
              dense
              label="Email"
              type="email"
+             name="email"
+             toolparamdescription="Account email address"
              v-model="form.email"
              autocomplete="email"
            />
@@ -65,6 +74,8 @@
              standout
              dense
              label="Password"
+             name="password"
+             toolparamdescription="Desired account password"
              :type="isPwd ? 'password' : 'text'"
              v-model="form.password"
              autocomplete="new-password"
@@ -83,6 +94,8 @@
              standout
              dense
              label="Confirm Password"
+             name="confirmPassword"
+             toolparamdescription="Must match the password field exactly"
              :type="isPwdConfirm ? 'password' : 'text'"
              v-model="form.confirmPassword"
              autocomplete="new-password"

@@ -119,11 +119,20 @@
             to add nodes and connect them.
           </div>
 
-          <q-form class="workflows-create__form" @submit.prevent="createWorkflow" @reset="onReset">
+          <q-form
+            class="workflows-create__form"
+            @submit.prevent="createWorkflow"
+            @reset="onReset"
+            toolname="create-workflow"
+            tooldescription="Create a new, empty workflow and open it in the node editor."
+            toolautosubmit
+          >
             <div class="workflows-create__fields">
               <q-input
                 v-model="newWorkflow.name"
                 label="Name"
+                name="name"
+                toolparamdescription="Workflow name, up to 20 characters"
                 outlined
                 dense
                 :maxlength="20"
@@ -134,6 +143,8 @@
               <q-input
                 v-model="newWorkflow.description"
                 label="Description (optional)"
+                name="description"
+                toolparamdescription="Optional workflow description, up to 200 characters"
                 outlined
                 dense
                 type="textarea"

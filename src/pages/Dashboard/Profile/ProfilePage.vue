@@ -69,12 +69,16 @@
             <q-form
               class="profile-panel__body"
               @submit.prevent="saveAll"
+              toolname="update-profile"
+              tooldescription="Update the current user's profile. Blank fields keep prior value."
             >
               <div class="row q-col-gutter-md">
                 <div class="col-12 col-sm-6">
                   <q-input
                     v-model="formUser.first_name"
                     label="First name"
+                    name="first_name"
+                    toolparamdescription="First name"
                     filled
                     dense
                     dark
@@ -86,6 +90,8 @@
                   <q-input
                     v-model="formUser.last_name"
                     label="Last name"
+                    name="last_name"
+                    toolparamdescription="Last name"
                     filled
                     dense
                     dark
@@ -109,6 +115,8 @@
                   <q-input
                     v-model="formUser.email"
                     label="Email"
+                    name="email"
+                    toolparamdescription="Account email address"
                     filled
                     dense
                     dark
@@ -133,6 +141,8 @@
                   <q-input
                     v-model="formExt.company_name"
                     label="Company"
+                    name="company_name"
+                    toolparamdescription="Company name (optional)"
                     filled
                     dense
                     dark
@@ -144,6 +154,8 @@
                   <q-input
                     v-model="formExt.cell_no"
                     label="Phone"
+                    name="cell_no"
+                    toolparamdescription="Phone number (optional)"
                     filled
                     dense
                     dark
@@ -156,6 +168,8 @@
                     v-model="formExt.sex"
                     :options="sexOptions"
                     label="Sex"
+                    name="sex"
+                    toolparamdescription="Sex (optional)"
                     filled
                     dense
                     dark
@@ -168,6 +182,8 @@
                   <q-input
                     v-model="formExt.dob"
                     label="Date of birth"
+                    name="dob"
+                    toolparamdescription="Date of birth in YYYY-MM-DD format (optional)"
                     filled
                     dense
                     dark
@@ -183,6 +199,8 @@
                   <q-input
                     v-model="formExt.address"
                     label="Address"
+                    name="address"
+                    toolparamdescription="Postal address (optional)"
                     filled
                     dense
                     dark
@@ -214,10 +232,14 @@
             <q-form
               class="profile-panel__body"
               @submit.prevent="changePassword"
+              toolname="change-password"
+              tooldescription="Change the current user's password. Requires the user to confirm."
             >
               <q-input
                 v-model="passwordForm.old_password"
                 label="Current password"
+                name="old_password"
+                toolparamdescription="Current account password"
                 filled
                 dense
                 dark
@@ -242,6 +264,8 @@
               <q-input
                 v-model="passwordForm.new_password"
                 label="New password"
+                name="new_password"
+                toolparamdescription="New password, at least 8 characters"
                 filled
                 dense
                 dark
@@ -266,6 +290,8 @@
               <q-input
                 v-model="passwordForm.confirm_password"
                 label="Confirm new password"
+                name="confirm_password"
+                toolparamdescription="Must match the new password field exactly"
                 filled
                 dense
                 dark
