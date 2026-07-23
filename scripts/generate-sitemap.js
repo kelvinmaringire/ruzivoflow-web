@@ -43,14 +43,45 @@ function toUrlEntry({
   return lines.join('\n');
 }
 
+// A generic axios User-Agent reads as a bot to some WAFs/anti-bot rules
+// (notably Cloudflare), which can silently block the request from CI runners
+// even though the same URL works fine from a browser. Presenting as an
+// ordinary desktop browser avoids that class of false positive.
+const BROWSER_USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
+  + '(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
+
+const MAX_ATTEMPTS = 3;
+
+function sleep(ms) {
+  return new Promise((resolve) => { setTimeout(resolve, ms); });
+}
+
 async function fetchList(endpoint) {
-  try {
-    const { data } = await axios.get(`${API_URL}/${endpoint}/`, { timeout: 15000 });
-    return Array.isArray(data) ? data : (data.results || []);
-  } catch (error) {
-    console.warn(`[sitemap] Failed to fetch ${endpoint}/ (${error.message}) - skipping those URLs`);
-    return [];
+  const url = `${API_URL}/${endpoint}/`;
+  let lastError;
+
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
+    try {
+      // eslint-disable-next-line no-await-in-loop
+      const { data } = await axios.get(url, {
+        timeout: 20000,
+        headers: { 'User-Agent': BROWSER_USER_AGENT },
+      });
+      return Array.isArray(data) ? data : (data.results || []);
+    } catch (error) {
+      lastError = error;
+      if (attempt < MAX_ATTEMPTS) {
+        // eslint-disable-next-line no-await-in-loop
+        await sleep(2 ** attempt * 1000);
+      }
+    }
   }
+
+  console.error(
+    `[sitemap] FAILED to fetch ${url} after ${MAX_ATTEMPTS} attempts (${lastError.message}) `
+    + '- those URLs will be missing from sitemap.xml',
+  );
+  return [];
 }
 
 async function main() {
