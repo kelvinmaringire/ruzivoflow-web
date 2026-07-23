@@ -96,9 +96,9 @@
 
           <div class="row items-center q-mt-sm">
             <q-btn
-              color="primary"
-              icon="power"
-              label="Connect"
+              :color="connectionStatus === 'connected' ? 'positive' : 'primary'"
+              :icon="connectionStatus === 'connected' ? 'check_circle' : 'power'"
+              :label="connectionStatus === 'connected' ? 'Connected' : 'Connect'"
               :loading="tablesLoading"
               :disable="!hasConnectionBasics"
               @click="loadTables"
@@ -110,8 +110,7 @@
               v-if="connectionStatus === 'connected'"
               class="read-sql-status read-sql-status--ok"
             >
-              <q-icon name="check_circle" size="16px" />
-              Connected — {{ loadedTables.length }} table(s) found
+              {{ loadedTables.length }} table(s) found
             </div>
             <div
               v-else-if="connectionStatus === 'error'"
@@ -386,6 +385,25 @@ watch(() => formData.value.db_type, (newType, oldType) => {
     formData.value.port = newDefault;
   }
 });
+
+// Editing any connection field after a successful/failed Connect invalidates
+// that result — reset to idle so the button doesn't keep showing a stale
+// "Connected" state for details that have since changed.
+watch(
+  () => [
+    formData.value.db_type,
+    formData.value.host,
+    formData.value.port,
+    formData.value.database,
+    formData.value.username,
+    formData.value.password,
+  ],
+  () => {
+    if (connectionStatus.value === 'idle') return;
+    connectionStatus.value = 'idle';
+    connectionError.value = '';
+  },
+);
 
 async function loadTables() {
   if (!hasConnectionBasics.value) return;

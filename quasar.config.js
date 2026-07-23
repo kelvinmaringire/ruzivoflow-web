@@ -24,6 +24,7 @@ module.exports = configure((ctx) => ({
     'axios',
     'electron-menu',
     'reveal-directive',
+    'icon-font-display',
   ],
 
   // https://v2.quasar.dev/quasar-cli-vite/quasar-config-js#css
