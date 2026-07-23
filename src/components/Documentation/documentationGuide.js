@@ -4,24 +4,24 @@
  */
 
 import { NODE_ACTION_ROWS as ACTION_ROWS } from './docFormat.js';
-import joinTwoTablesScreenshot from '../../assets/documentation/tutorials/join_two_tables.png';
+import joinTwoTablesScreenshot from '../../assets/documentation/tutorials/join_two_tables.webp';
 import firstPipelineScreenshot from '../../assets/documentation/tutorials/your_first_pipeline.webp';
-import buildChartScreenshot from '../../assets/documentation/tutorials/build_a_chart.png';
-import buildChartScreenshot2 from '../../assets/documentation/tutorials/build_a_chart2.png';
-import mlWorkflowScreenshot from '../../assets/documentation/tutorials/machine_learning_workflow.png';
-import sendDataToApiScreenshot from '../../assets/documentation/tutorials/send_data_to_an_api.png';
-import buildWithAiScreenshot from '../../assets/documentation/ai_assistant/build_with_ai.png';
-import buildWithAiScreenshot2 from '../../assets/documentation/ai_assistant/build_with_ai2.png';
-import buildWithAiScreenshot3 from '../../assets/documentation/ai_assistant/build_with_ai3.png';
-import pythonWithAiScreenshot from '../../assets/documentation/ai_assistant/python_code_with_ai.png';
-import pythonWithAiScreenshot2 from '../../assets/documentation/ai_assistant/python_code_with_ai2.png';
-import ruzivoflowScreenshot from '../../assets/documentation/ruzivoflow.png';
-import attachDocumentScreenshot from '../../assets/documentation/attach_document.png';
-import documentsScreenshot from '../../assets/documentation/documents.png';
-import connectionPortsScreenshot from '../../assets/documentation/connection_ports.png';
-import createWorkflowScreenshot from '../../assets/documentation/create_or_open_a_workflow.png';
-import desktopOnlyScreenshot from '../../assets/documentation/desktop_only.png';
-import nodeLibraryScreenshot from '../../assets/documentation/node_library.png';
+import buildChartScreenshot from '../../assets/documentation/tutorials/build_a_chart.webp';
+import buildChartScreenshot2 from '../../assets/documentation/tutorials/build_a_chart2.webp';
+import mlWorkflowScreenshot from '../../assets/documentation/tutorials/machine_learning_workflow.webp';
+import sendDataToApiScreenshot from '../../assets/documentation/tutorials/send_data_to_an_api.webp';
+import buildWithAiScreenshot from '../../assets/documentation/ai_assistant/build_with_ai.webp';
+import buildWithAiScreenshot2 from '../../assets/documentation/ai_assistant/build_with_ai2.webp';
+import buildWithAiScreenshot3 from '../../assets/documentation/ai_assistant/build_with_ai3.webp';
+import pythonWithAiScreenshot from '../../assets/documentation/ai_assistant/python_code_with_ai.webp';
+import pythonWithAiScreenshot2 from '../../assets/documentation/ai_assistant/python_code_with_ai2.webp';
+import ruzivoflowScreenshot from '../../assets/documentation/ruzivoflow.webp';
+import attachDocumentScreenshot from '../../assets/documentation/attach_document.webp';
+import documentsScreenshot from '../../assets/documentation/documents.webp';
+import connectionPortsScreenshot from '../../assets/documentation/connection_ports.webp';
+import createWorkflowScreenshot from '../../assets/documentation/create_or_open_a_workflow.webp';
+import desktopOnlyScreenshot from '../../assets/documentation/desktop_only.webp';
+import nodeLibraryScreenshot from '../../assets/documentation/node_library.webp';
 
 export const DEFAULT_DOC_PATH = 'getting-started/introduction';
 

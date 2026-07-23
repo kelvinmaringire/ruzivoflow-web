@@ -46,5 +46,28 @@ export default route((/* { store, ssrContext } */) => {
     next();
   });
 
+  // A deploy replaces every hashed chunk file, so a tab left open from before a
+  // deploy holds a route table pointing at chunk URLs that no longer exist -
+  // lazy-loading a not-yet-visited route then fails silently with no visible
+  // recovery (see incident: navigation "stuck" until a manual refresh). Doing
+  // one full reload of the intended destination fetches the current index.html
+  // and its up-to-date chunk manifest, which resolves it. The sessionStorage
+  // guard stops a reload loop if the chunk is genuinely missing for another
+  // reason; afterEach clears it so a *later* deploy's staleness is still caught.
+  const CHUNK_RELOAD_KEY = 'vf-chunk-reload';
+  const isChunkLoadError = (error) => /Failed to fetch dynamically imported module|error loading dynamically imported module|Importing a module script failed/i
+    .test(error?.message || '');
+
+  Router.onError((error, to) => {
+    if (isChunkLoadError(error) && !sessionStorage.getItem(CHUNK_RELOAD_KEY)) {
+      sessionStorage.setItem(CHUNK_RELOAD_KEY, '1');
+      window.location.href = to.fullPath;
+    }
+  });
+
+  Router.afterEach(() => {
+    sessionStorage.removeItem(CHUNK_RELOAD_KEY);
+  });
+
   return Router;
 });
