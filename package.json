@@ -6,6 +6,7 @@
   "author": "Kelvin Maringire <kelvinmaringire@gmail.com>",
   "private": true,
   "scripts": {
+    "postinstall": "patch-package",
     "lint": "eslint --ext .js,.vue ./",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -46,6 +47,7 @@
     "eslint-plugin-import": "^2.20.1",
     "eslint-plugin-vue": "^9.0.0",
     "jsdom": "^29.1.1",
+    "patch-package": "^8.0.1",
     "postcss": "^8.4.14",
     "tailwindcss": "^4.3.1",
     "vite": "^2.9.18",

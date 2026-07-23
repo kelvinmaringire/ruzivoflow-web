@@ -5,7 +5,7 @@
 
 import { NODE_ACTION_ROWS as ACTION_ROWS } from './docFormat.js';
 import joinTwoTablesScreenshot from '../../assets/documentation/tutorials/join_two_tables.png';
-import firstPipelineScreenshot from '../../assets/documentation/tutorials/your_first_pipeline.png';
+import firstPipelineScreenshot from '../../assets/documentation/tutorials/your_first_pipeline.webp';
 import buildChartScreenshot from '../../assets/documentation/tutorials/build_a_chart.png';
 import buildChartScreenshot2 from '../../assets/documentation/tutorials/build_a_chart2.png';
 import mlWorkflowScreenshot from '../../assets/documentation/tutorials/machine_learning_workflow.png';

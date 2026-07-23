@@ -42,7 +42,7 @@
 import { storeToRefs } from 'pinia';
 import { useHomePageStore } from '../../stores/homepage-store';
 import SectionHeading from './SectionHeading.vue';
-import pipelineShot from '../../assets/documentation/tutorials/your_first_pipeline.png';
+import pipelineShot from '../../assets/documentation/tutorials/your_first_pipeline.webp';
 
 defineOptions({ name: 'ShowcaseSection' });
 
