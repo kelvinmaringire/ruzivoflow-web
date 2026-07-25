@@ -1,0 +1,17 @@
+{
+  "description": "MySQL dialect — selecting MySQL as Database Type auto-fills Port to 3306 (vs 5432 for PostgreSQL) while staying editable.",
+  "node_item_id": 23,
+  "db_type": "mysql",
+  "host": "localhost",
+  "port": 3306,
+  "database": "ruzivoflow_test",
+  "username": "root",
+  "password": "your_password",
+  "table": "customers",
+  "query": "",
+  "expected": {
+    "stats": { "rows": 8, "columns": 5 },
+    "column_names": ["customer_name", "email", "region", "signup_date", "tier"],
+    "note": "Paste this after picking PostgreSQL elsewhere to see Port jump from 5432 to 3306 the moment Database Type switches to MySQL."
+  }
+}

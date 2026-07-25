@@ -1,0 +1,20 @@
+{
+  "description": "Table picker path — pick 'orders' directly with no query written; Apply SQL is enabled from the table selection alone.",
+  "node_item_id": 21,
+  "db_type": "postgresql",
+  "host": "localhost",
+  "port": 5432,
+  "database": "ruzivoflow_test",
+  "username": "postgres",
+  "password": "your_password",
+  "table": "orders",
+  "query": "",
+  "expected": {
+    "stats": { "rows": 13, "columns": 9 },
+    "column_names": [
+      "order_id", "customer_name", "region", "category", "product",
+      "quantity", "unit_price", "order_date", "status"
+    ],
+    "note": "Reads the whole table via pandas.read_sql_table, same as a bare SELECT * would."
+  }
+}

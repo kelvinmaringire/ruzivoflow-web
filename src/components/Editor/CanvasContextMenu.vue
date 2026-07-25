@@ -1,5 +1,5 @@
 <template>
-  <q-menu ref="menuRef" touch-position class="canvas-context-menu">
+  <q-menu ref="menuRef" no-parent-event touch-position class="canvas-context-menu">
     <q-list class="canvas-context-list" separator>
       <q-item clickable v-ripple class="canvas-context-item">
         <q-item-section avatar>

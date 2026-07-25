@@ -1,5 +1,5 @@
 <template>
-  <q-menu ref="menuRef" touch-position class="node-context-menu">
+  <q-menu ref="menuRef" no-parent-event touch-position class="node-context-menu">
     <div class="node-context-header">
       <div class="node-context-kicker">Node actions</div>
       <div class="node-context-title">{{ displayName }}</div>
