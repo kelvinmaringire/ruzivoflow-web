@@ -1,5 +1,12 @@
 <template>
-  <q-menu ref="menuRef" no-parent-event touch-position class="node-context-menu">
+  <q-menu
+    ref="menuRef"
+    no-parent-event
+    touch-position
+    class="node-context-menu"
+    @show="attachOutsideClose"
+    @hide="detachOutsideClose"
+  >
     <div class="node-context-header">
       <div class="node-context-kicker">Node actions</div>
       <div class="node-context-title">{{ displayName }}</div>
@@ -168,6 +175,38 @@ const $q = useQuasar();
 const editorStore = useEditorStore();
 
 const menuRef = ref(null);
+
+/**
+ * Shown at the cursor via an imperative .show(evt) rather than nested inside a
+ * small trigger element, so Quasar's built-in click-outside anchors to this
+ * component's enclosing DOM node — effectively the whole editor page. Every
+ * click lands "inside" that anchor, so the built-in close never fires. Track
+ * outside clicks ourselves instead (mirrors CanvasContextMenu.vue).
+ */
+let outsideCloseHandler = null;
+
+function detachOutsideClose() {
+  if (outsideCloseHandler) {
+    document.removeEventListener('pointerdown', outsideCloseHandler, true);
+    outsideCloseHandler = null;
+  }
+}
+
+function isInsideNodeContextMenu(target) {
+  return Array.from(document.querySelectorAll('.node-context-menu'))
+    .some((el) => el.contains(target));
+}
+
+function attachOutsideClose() {
+  detachOutsideClose();
+  outsideCloseHandler = (evt) => {
+    if (!isInsideNodeContextMenu(evt.target)) {
+      menuRef.value?.hide();
+    }
+  };
+  document.addEventListener('pointerdown', outsideCloseHandler, true);
+}
+
 const renameDialogOpen = ref(false);
 const renameDraft = ref('');
 const renameSaving = ref(false);
@@ -222,6 +261,7 @@ watch(
 
 onUnmounted(() => {
   stopCanvasAnchorTracking();
+  detachOutsideClose();
 });
 
 const displayName = computed(() => {

@@ -3,20 +3,29 @@
     <div class="doc-file-picker__title">
       Select existing file
     </div>
-    <q-input
-      v-model="searchQuery"
-      dense
-      filled
-      dark
-      debounce="200"
-      placeholder="Search files..."
-      clearable
-      class="doc-file-picker__search q-mb-sm"
-    >
-      <template #prepend>
-        <q-icon name="search" />
-      </template>
-    </q-input>
+    <div class="row items-center q-mb-sm doc-file-picker__toolbar">
+      <q-input
+        v-model="searchQuery"
+        dense
+        filled
+        dark
+        debounce="200"
+        placeholder="Search files..."
+        clearable
+        class="doc-file-picker__search col"
+      >
+        <template #prepend>
+          <q-icon name="search" />
+        </template>
+      </q-input>
+      <div
+        v-if="multiple && maxSelected"
+        class="doc-file-picker__count q-ml-sm"
+        :class="{ 'doc-file-picker__count--full': selectionCount >= maxSelected }"
+      >
+        {{ selectionCount }}/{{ maxSelected }}
+      </div>
+    </div>
 
     <q-list
       v-if="!loading && filteredFiles.length > 0"
@@ -29,7 +38,10 @@
         v-ripple
         clickable
         class="doc-file-picker__item"
-        :class="{ 'doc-file-picker__item--active': isSelected(file) }"
+        :class="{
+          'doc-file-picker__item--active': isSelected(file),
+          'doc-file-picker__item--disabled': isRowDisabled(file),
+        }"
         @click="onItemClick(file)"
       >
         <q-item-section avatar>
@@ -48,7 +60,8 @@
             caption
             class="doc-file-picker__meta"
           >
-            {{ formatFileSize(file.file_size) }} · {{ formatDate(file.created_at) }}
+            <span class="doc-file-picker__ext">{{ fileExtension(file) }}</span>
+            · {{ formatFileSize(file.file_size) }} · {{ formatDate(file.created_at) }}
           </q-item-label>
         </q-item-section>
         <q-item-section side>
@@ -57,6 +70,7 @@
             :name="isSelected(file) ? 'check_circle' : 'radio_button_unchecked'"
             :color="isSelected(file) ? 'positive' : 'grey-6'"
             size="22px"
+            @click.stop="onItemClick(file)"
           />
           <q-btn
             v-else-if="isSelected(file)"
@@ -68,6 +82,9 @@
             @click.stop="emit('confirm', file)"
           />
         </q-item-section>
+        <q-tooltip v-if="isRowDisabled(file)" class="bg-grey-10 text-grey-2">
+          Maximum {{ maxSelected }} documents — remove one to add another.
+        </q-tooltip>
       </q-item>
     </q-list>
 
@@ -153,6 +170,11 @@ const props = defineProps({
     type: [Number, String],
     default: null,
   },
+  /** Multi-select only: blocks picking beyond this many files. */
+  maxSelected: {
+    type: Number,
+    default: null,
+  },
 });
 
 const emit = defineEmits(['update:modelValue', 'confirm']);
@@ -187,17 +209,35 @@ function isSelected(file) {
   return sameFileId(props.modelValue?.id, file.id);
 }
 
+const selectionCount = computed(() => (
+  props.multiple && Array.isArray(props.modelValue) ? props.modelValue.length : 0
+));
+
+function isRowDisabled(file) {
+  return props.multiple
+    && !!props.maxSelected
+    && !isSelected(file)
+    && selectionCount.value >= props.maxSelected;
+}
+
 function onItemClick(file) {
   if (!props.multiple) {
     emit('update:modelValue', file);
     return;
   }
+  if (isRowDisabled(file)) return;
   const current = Array.isArray(props.modelValue) ? props.modelValue : [];
   const exists = current.some((f) => sameFileId(f?.id, file.id));
   const next = exists
     ? current.filter((f) => !sameFileId(f?.id, file.id))
     : [...current, file];
   emit('update:modelValue', next);
+}
+
+function fileExtension(file) {
+  const url = file?.file || '';
+  const parts = url.split('.');
+  return parts.length > 1 ? parts.pop().toUpperCase() : '';
 }
 
 const sortedFiles = computed(() => {
@@ -244,6 +284,35 @@ watch(
   color: rgba(226, 232, 240, 0.9);
 }
 
+.doc-file-picker__toolbar {
+  flex-wrap: nowrap;
+}
+
+.doc-file-picker__count {
+  flex-shrink: 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: rgba(226, 232, 240, 0.85);
+  background: rgba(148, 163, 184, 0.14);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  white-space: nowrap;
+}
+
+.doc-file-picker__count--full {
+  color: #fca5a5;
+  background: rgba(248, 113, 113, 0.12);
+  border-color: rgba(248, 113, 113, 0.32);
+}
+
+.doc-file-picker__ext {
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: rgba(125, 211, 252, 0.85);
+}
+
 .doc-file-picker__search :deep(.q-field__control) {
   border-radius: 10px;
 }
@@ -272,6 +341,10 @@ watch(
 
 .doc-file-picker__item--active {
   background: rgba(56, 189, 248, 0.16) !important;
+}
+
+.doc-file-picker__item--disabled {
+  opacity: 0.45;
 }
 
 .doc-file-picker__icon-wrap {

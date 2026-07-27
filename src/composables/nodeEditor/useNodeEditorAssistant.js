@@ -13,10 +13,14 @@ export function useNodeEditorAssistant({ applyAssistantGraph }) {
   async function onAssistantResponse(data) {
     const nodeItems = data?.node_items || [];
     const connections = data?.connections || [];
-    const graphChanged = await applyAssistantGraph(nodeItems, connections);
+    const { graphChanged, skippedConnections } = await applyAssistantGraph(nodeItems, connections);
 
-    const message = data?.message || '';
     const summary = data?.summary || '';
+    let message = data?.message || '';
+    if (skippedConnections.length) {
+      const details = skippedConnections.join(' ');
+      message += `${message ? '\n\n' : ''}**Note:** Some suggested connections were skipped — ${details}`;
+    }
 
     if (message) {
       aiAssistantMessage.value = message;

@@ -13,6 +13,7 @@ import { usePricingStore } from 'src/stores/pricing-store';
 import { api } from 'src/boot/axios';
 import { DEFAULT_SOURCE_MAX_CONNECTIONS } from 'src/utils/editorNodeUtils';
 import { evaluateConnection, maxIncomingConnections } from 'src/utils/nodeConnectionEngine';
+import { clearAiAssistantHistory } from 'src/utils/aiAssistantHistory';
 
 /**
  * jsPlumb canvas: endpoints, connections, drag-drop node creation, position sync.
@@ -101,13 +102,18 @@ export function useJsPlumbCanvas({ workflowId, getWorkflow }) {
    * unable to feed a chart node directly). Notifies the user and returns true when the
    * connection must be rejected.
    */
-  function rejectInvalidConnection(sourceHtmlId, targetHtmlId) {
+  /** Shared rule check — returns { allowed, reason } and never notifies. */
+  function evaluateNodeConnection(sourceHtmlId, targetHtmlId) {
     const sourceItem = getNodeItemByHtmlId(sourceHtmlId);
     const targetItem = getNodeItemByHtmlId(targetHtmlId);
-    if (!sourceItem || !targetItem) return false;
+    if (!sourceItem || !targetItem) return { allowed: true };
 
     const existingSources = getExistingSourceNodeItems(targetHtmlId);
-    const result = evaluateConnection(sourceItem, targetItem, existingSources);
+    return evaluateConnection(sourceItem, targetItem, existingSources);
+  }
+
+  function rejectInvalidConnection(sourceHtmlId, targetHtmlId) {
+    const result = evaluateNodeConnection(sourceHtmlId, targetHtmlId);
     if (!result.allowed) {
       $q.notify({
         type: 'warning',
@@ -119,8 +125,17 @@ export function useJsPlumbCanvas({ workflowId, getWorkflow }) {
     return false;
   }
 
+  /**
+   * Replays the AI Assistant's proposed nodes/connections onto the canvas.
+   * Invalid edges (port cardinality, type mismatch, etc.) are skipped silently —
+   * unlike interactive drag-connect, this isn't a user action, so a rule
+   * violation isn't worth a disruptive toast. Reasons are returned instead so
+   * the caller can fold them into the assistant's own message/history.
+   */
   async function applyAssistantGraph(nodeItems = [], connections = []) {
-    if (!nodeItems.length || !jsPlumbInstance.value) return false;
+    if (!nodeItems.length || !jsPlumbInstance.value) {
+      return { graphChanged: false, skippedConnections: [] };
+    }
 
     const existingIds = new Set(
       (getWorkflow()?.node_items || []).map((item) => item.id),
@@ -129,7 +144,7 @@ export function useJsPlumbCanvas({ workflowId, getWorkflow }) {
     const newItems = nodeItems.filter(
       (item) => !existingIds.has(item.id) && !isHiddenCanvasNodeItem(item),
     );
-    if (!newItems.length) return false;
+    if (!newItems.length) return { graphChanged: false, skippedConnections: [] };
 
     jsPlumbInstance.value.setSuspendDrawing(true);
 
@@ -150,10 +165,17 @@ export function useJsPlumbCanvas({ workflowId, getWorkflow }) {
       ),
     );
 
+    const skippedConnections = [];
+
     (connections || []).forEach((conn) => {
       const key = `${conn.sourceId}->${conn.targetId}`;
       if (existingConnKeys.has(key)) return;
-      if (rejectInvalidConnection(conn.sourceId, conn.targetId)) return;
+
+      const result = evaluateNodeConnection(conn.sourceId, conn.targetId);
+      if (!result.allowed) {
+        if (result.reason) skippedConnections.push(result.reason);
+        return;
+      }
 
       editorStore.addConnection(conn);
       existingConnKeys.add(key);
@@ -170,7 +192,7 @@ export function useJsPlumbCanvas({ workflowId, getWorkflow }) {
     });
 
     jsPlumbInstance.value.setSuspendDrawing(false, true);
-    return true;
+    return { graphChanged: true, skippedConnections };
   }
 
   function initJsPlumb(container) {
@@ -397,6 +419,7 @@ export function useJsPlumbCanvas({ workflowId, getWorkflow }) {
       await Promise.all(
         items.map((item) => api.delete(`api/node_editor/node_item/${item.id}/`)),
       );
+      clearAiAssistantHistory(workflowId.value);
       window.location.reload();
       return true;
     } catch (err) {

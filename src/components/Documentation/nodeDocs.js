@@ -1995,7 +1995,7 @@ const docs = {
     configureSteps: [
       'Connect upstream split/prepared data.',
       'Pick target, features, and task type.',
-      'Click **Apply schema**.',
+      'Click **Apply feature select**.',
     ],
     exampleWorkflow: 'Split Data → Feature Select → Preprocess',
     tips: [

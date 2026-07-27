@@ -640,11 +640,20 @@ $enp-panel-min: min(440px, 58vh);
 // File-picker dialog shell (ReadCSV / ReadExcel / ReadJSON)
 // -----------------------------------------------------------------------------
 
+// display:flex + the header/body/actions flex rules below keep the actions bar
+// (Attach/Select, Cancel) pinned on screen when this card is used in a
+// `maximized` q-dialog: Quasar forces the card to exactly 100vh there, and
+// QCard's own overflow:hidden then clips anything past that height with no way
+// to reach it — a tall document list or upload widget pushed the actions bar
+// off the bottom of the screen entirely (reported live as "there is no Attach
+// button"). Only .file-picker-dialog__body scrolls now; header/actions don't.
 .editor-node-dialog-card {
   border-radius: $enp-radius-dialog !important;
   border: 1px solid $enp-border !important;
   background: linear-gradient(165deg, $enp-slate-98 0%, $enp-slate-92 100%) !important;
   box-shadow: 0 24px 48px $enp-shadow-dialog !important;
+  display: flex;
+  flex-direction: column;
 }
 
 .editor-node-dialog-card :deep(.text-h6) {
@@ -718,6 +727,7 @@ $enp-panel-min: min(440px, 58vh);
 .editor-node-dialog-card .file-picker-dialog__header {
   padding: 16px 18px 10px;
   border-bottom: 1px solid $enp-border-soft;
+  flex-shrink: 0;
 }
 
 .editor-node-dialog-card .file-picker-dialog__title {
@@ -730,6 +740,9 @@ $enp-panel-min: min(440px, 58vh);
 
 .editor-node-dialog-card .file-picker-dialog__body {
   padding: 14px 16px 8px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .editor-node-dialog-card .file-picker-dialog__section {
@@ -751,6 +764,7 @@ $enp-panel-min: min(440px, 58vh);
   padding: 10px 16px 14px;
   border-top: 1px solid $enp-border-soft;
   background: rgba(2, 6, 23, 0.28);
+  flex-shrink: 0;
 }
 
 .editor-node-dialog-card :deep(.q-uploader) {

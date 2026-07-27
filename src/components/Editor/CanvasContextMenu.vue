@@ -1,5 +1,12 @@
 <template>
-  <q-menu ref="menuRef" no-parent-event touch-position class="canvas-context-menu">
+  <q-menu
+    ref="menuRef"
+    no-parent-event
+    touch-position
+    class="canvas-context-menu"
+    @show="attachOutsideClose"
+    @hide="detachOutsideClose"
+  >
     <q-list class="canvas-context-list" separator>
       <q-item clickable v-ripple class="canvas-context-item">
         <q-item-section avatar>
@@ -96,7 +103,7 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue';
+import { ref, computed, onBeforeUnmount } from 'vue';
 
 const props = defineProps({
   categories: {
@@ -114,6 +121,41 @@ const menuRef = ref(null);
 const categoriesWithNodes = computed(() => (props.categories || [])
   .map((cat) => ({ ...cat, nodeList: (cat.chunk_nodes || []).flat() }))
   .filter((cat) => cat.nodeList.length > 0));
+
+/**
+ * This menu (and its nested "Add node" submenus) is shown at the cursor via
+ * an imperative .show(evt) rather than being nested inside a small trigger
+ * element, so Quasar's built-in click-outside anchors to this component's
+ * enclosing DOM node — effectively the whole editor page. Every click lands
+ * "inside" that anchor, so the built-in close never fires. Track outside
+ * clicks ourselves instead, checking against every open menu/submenu (they
+ * all share the .canvas-context-menu class).
+ */
+let outsideCloseHandler = null;
+
+function isInsideAnyContextMenu(target) {
+  return Array.from(document.querySelectorAll('.canvas-context-menu'))
+    .some((el) => el.contains(target));
+}
+
+function detachOutsideClose() {
+  if (outsideCloseHandler) {
+    document.removeEventListener('pointerdown', outsideCloseHandler, true);
+    outsideCloseHandler = null;
+  }
+}
+
+function attachOutsideClose() {
+  detachOutsideClose();
+  outsideCloseHandler = (evt) => {
+    if (!isInsideAnyContextMenu(evt.target)) {
+      menuRef.value?.hide();
+    }
+  };
+  document.addEventListener('pointerdown', outsideCloseHandler, true);
+}
+
+onBeforeUnmount(detachOutsideClose);
 
 function show(evt) {
   menuRef.value?.show(evt);
