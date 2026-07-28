@@ -19,6 +19,9 @@ export const PLOTLY_TABLE_CONFIG = {
   responsive: true,
   displayModeBar: false,
   displaylogo: false,
+  // Table traces otherwise ship their own drag-to-scroll layer, which fights
+  // the host div's native horizontal scrollbar (overflow: auto below).
+  staticPlot: true,
 };
 
 export const TABLE_MIN_COL_WIDTH = 80;

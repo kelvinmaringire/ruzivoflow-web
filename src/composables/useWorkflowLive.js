@@ -82,6 +82,7 @@ export function useWorkflowLive(options = {}) {
         onRunCompleted?.(msg.payload?.status, msg.payload?.error_message, {
           graph_document: msg.payload?.graph_document,
           run_id: msg.run_id,
+          triggered_by: msg.payload?.triggered_by,
           source: 'workflow_live',
         });
         break;

@@ -19,6 +19,8 @@ import { useHomePageStore } from './stores/homepage-store';
 import { useAuthStore } from './stores/auth-store';
 import { useEditorStore } from './stores/editor-store';
 import { useContentapiStore } from './stores/contentapi-store';
+import { usePricingStore } from './stores/pricing-store';
+import { useBlogStore } from './stores/blog-store';
 
 const $q = useQuasar();
 const route = useRoute();
@@ -26,6 +28,8 @@ const homepageStore = useHomePageStore();
 const authStore = useAuthStore();
 const editorStore = useEditorStore();
 const contentapiStore = useContentapiStore();
+const pricingStore = usePricingStore();
+const blogStore = useBlogStore();
 
 const isLoading = ref(true);
 
@@ -99,14 +103,15 @@ watch(() => route.name, () => {
   syncTawkToVisibility();
 });
 
-// Ensure store initialization
-async function initStore() {
+/**
+ * Backend/dashboard-only data (DashboardLayout pages) — a lot of rows across a lot
+ * of users, and none of it is needed to paint the public site. Fetched only after
+ * the priority batch below settles, so it never competes with home/pricing/blog
+ * for the first round of API requests.
+ */
+async function loadDashboardData() {
   try {
-    // Start all store initializations in parallel
     await Promise.all([
-      homepageStore.fetchHomePageData(),
-
-      authStore.initAuth(),
       authStore.fetchUsers(),
 
       editorStore.fetchNodeCategories(),
@@ -118,7 +123,29 @@ async function initStore() {
       contentapiStore.fetchCollections(),
       contentapiStore.fetchDocuments(),
       contentapiStore.fetchImages(),
+    ]);
+  } catch (error) {
+    // Background load — dashboard pages surface their own loading/error states
+    // when the user actually navigates there, so this shouldn't interrupt
+    // someone still reading the public site.
+    console.error('[App] dashboard data load failed', error);
+  }
+}
 
+// Ensure store initialization
+async function initStore() {
+  try {
+    // MainLayout pages (Home, Pricing, Blog) — this is where visitors land first,
+    // so their data is requested before anything DashboardLayout needs.
+    // Only the homepage's own fetch should be able to trip the error toast below —
+    // Pricing/Blog pages already render their own store `error` state inline, so a
+    // hiccup there shouldn't read as "the whole app failed to load" on a homepage visit.
+    await Promise.all([
+      homepageStore.fetchHomePageData(),
+      pricingStore.fetchPricing(),
+      blogStore.fetchPosts().catch(() => {}),
+      blogStore.fetchCategories().catch(() => {}),
+      authStore.initAuth(),
     ]);
   } catch (error) {
     const isNetwork = !error?.response || error?.message === 'Network Error';
@@ -134,6 +161,8 @@ async function initStore() {
   } finally {
     isLoading.value = false;
   }
+
+  void loadDashboardData();
 }
 
 onMounted(() => {

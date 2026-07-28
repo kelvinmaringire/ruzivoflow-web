@@ -276,6 +276,18 @@ onMounted(async () => {
   // Always refresh /pricing/me/ so admin plan changes unlock without a full reload race.
   await pricingStore.fetchMyEntitlements().catch(() => null);
 
+  // App.vue's global preload of these runs in the background and may not have
+  // resolved yet on a deep link straight into the editor — refresh them here too
+  // (same pattern as EditorHome.vue) so `workflow.value` below reflects real data
+  // instead of bouncing to /workflows because the store just hadn't loaded yet.
+  await Promise.all([
+    editorStore.fetchWorkflows().catch(() => null),
+    editorStore.fetchNodeItems().catch(() => null),
+    editorStore.fetchConnections().catch(() => null),
+  ]);
+  void editorStore.fetchNodeCategories();
+  void editorStore.fetchNodes();
+
   await nextTick();
 
   const container = document.getElementById('canvas');
