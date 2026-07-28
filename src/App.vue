@@ -110,6 +110,12 @@ watch(() => route.name, () => {
  * for the first round of API requests.
  */
 async function loadDashboardData() {
+  // Anonymous visitors (the common case on Home/Pricing/Blog/Login/Register) can
+  // never reach DashboardLayout, so there's nothing here for them to prefetch —
+  // skip it entirely instead of paying for ~9 extra requests (including a
+  // multi-hundred-KB node_item/connection dump) on every public page load.
+  if (!authStore.isAuthenticated) return;
+
   try {
     await Promise.all([
       authStore.fetchUsers(),
@@ -166,7 +172,14 @@ async function initStore() {
 }
 
 onMounted(() => {
-  loadTawkTo();
+  // Chat widget is support/sales tooling, not part of the page itself — defer its
+  // ~15-request cascade off the critical path so it never competes with the
+  // priority data fetch or the initial render.
+  if (typeof window.requestIdleCallback === 'function') {
+    window.requestIdleCallback(loadTawkTo, { timeout: 4000 });
+  } else {
+    setTimeout(loadTawkTo, 2000);
+  }
   initStore();
 });
 </script>
