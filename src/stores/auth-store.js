@@ -51,7 +51,7 @@ export const useAuthStore = defineStore('auth', {
       this.token = tokenPair;
       this.isAuthenticated = true;
       window.localStorage.setItem('token', JSON.stringify(tokenPair));
-      api.defaults.headers.common.Authorization = `JWT ${tokenPair.access}`;
+      api.defaults.headers.common.Authorization = `Bearer ${tokenPair.access}`;
       this.getMe(tokenPair);
     },
 
@@ -95,7 +95,7 @@ export const useAuthStore = defineStore('auth', {
         if (decodedToken.exp > currentTime) {
           this.token = parsedToken;
           this.isAuthenticated = true;
-          api.defaults.headers.common.Authorization = `JWT ${this.token.access}`;
+          api.defaults.headers.common.Authorization = `Bearer ${this.token.access}`;
         } else {
           // Token is expired, handle accordingly
           this.token = '';

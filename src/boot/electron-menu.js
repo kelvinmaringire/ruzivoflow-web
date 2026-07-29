@@ -19,7 +19,7 @@ export default boot(({ router }) => {
       const authStore = useAuthStore();
       const editorStore = useEditorStore();
       authStore.logout();
-      void editorStore.fetchWorkflows();
+      editorStore.clearUserData();
       router.push({ name: 'login' }).catch(() => {});
       return;
     }

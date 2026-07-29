@@ -205,7 +205,7 @@ const isAccountActive = computed(() => (
 
 function logout() {
   authStore.logout();
-  void editorStore.fetchWorkflows();
+  editorStore.clearUserData();
   router.push(Platform.is.electron ? { name: 'login' } : { name: 'homepage' });
 }
 

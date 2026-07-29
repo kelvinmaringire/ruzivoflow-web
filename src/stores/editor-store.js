@@ -100,6 +100,18 @@ export const useEditorStore = defineStore('editor', {
         return owner !== undefined && owner !== null && String(owner) === uidKey;
       });
     },
+    /**
+     * Drop the signed-in user's rows on logout. Purely local: every one of these
+     * endpoints is IsAuthenticated, so re-fetching them after the token is gone
+     * only buys a 401 (and an unhandled rejection) instead of an empty list.
+     * Nodes/categories stay put - that catalog is the same for everyone and is
+     * still needed to paint the editor for whoever logs in next.
+     */
+    clearUserData() {
+      this.workflows = [];
+      this.node_items = [];
+      this.connections = [];
+    },
     async fetchNodeItems() {
       const response = await api.get('api/node_editor/node_item/');
       this.node_items = response.data;
