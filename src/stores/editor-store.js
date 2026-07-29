@@ -36,6 +36,9 @@ function withPlanDisabledFlag(node, disabledHtmlIds) {
   };
 }
 
+/** In-flight `ensureNodeCatalog()` request, shared by concurrent callers. */
+let nodeCatalogRequest = null;
+
 export const useEditorStore = defineStore('editor', {
   state: () => ({
     node_categories: [],
@@ -85,6 +88,24 @@ export const useEditorStore = defineStore('editor', {
     async fetchNodes() {
       const response = await api.get('api/node_editor/node/');
       this.nodes = response.data;
+    },
+    /**
+     * Node catalog for readers who aren't signed in — the public Documentation page
+     * needs it, and `App.vue`'s prefetch deliberately skips anonymous visitors.
+     * Both endpoints are read-open, so this works without a token. Idempotent and
+     * de-duped: repeated calls (sidebar + overview + a node page) share one request.
+     */
+    async ensureNodeCatalog() {
+      if (this.node_categories.length && this.nodes.length) return;
+      if (!nodeCatalogRequest) {
+        nodeCatalogRequest = Promise.all([
+          this.node_categories.length ? null : this.fetchNodeCategories(),
+          this.nodes.length ? null : this.fetchNodes(),
+        ]).finally(() => {
+          nodeCatalogRequest = null;
+        });
+      }
+      await nodeCatalogRequest;
     },
     async fetchWorkflows() {
       const response = await api.get('api/node_editor/');

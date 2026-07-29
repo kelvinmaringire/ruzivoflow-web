@@ -103,9 +103,13 @@
             </q-chip>
           </div>
 
-          <div v-if="catalogEmpty" class="doc-empty q-mt-lg">
+          <div v-if="catalogLoading" class="doc-empty q-mt-lg">
+            <q-spinner size="2.5em" class="q-mb-sm" />
+            <div>Loading the node library…</div>
+          </div>
+          <div v-else-if="catalogEmpty" class="doc-empty q-mt-lg">
             <q-icon name="extension_off" size="2.5em" class="q-mb-sm" />
-            <div>No nodes loaded yet. Sign in so the library can fetch from the server.</div>
+            <div>The node library could not be loaded. Please refresh to try again.</div>
           </div>
           <div v-else-if="filteredNodes.length === 0" class="doc-empty q-mt-lg">
             <q-icon name="search_off" size="2.5em" class="q-mb-sm" />
@@ -231,6 +235,7 @@ const selectedCategoryId = ref(null);
 const mainRef = ref(null);
 const layoutRef = ref(null);
 const activeTocId = ref('');
+const catalogLoading = ref(false);
 const docStickyTopPx = ref(72);
 const sidebarLeftPx = ref(0);
 
@@ -480,6 +485,17 @@ function onResize() {
 }
 
 onMounted(() => {
+  // Documentation is public, but App.vue only prefetches the node catalog for
+  // signed-in users — pull it here so anonymous readers get the full Node Reference.
+  catalogLoading.value = true;
+  editorStore.ensureNodeCatalog()
+    .catch((error) => {
+      console.error('[Documentation] node catalog load failed', error);
+    })
+    .finally(() => {
+      catalogLoading.value = false;
+    });
+
   if (!window.location.hash) {
     window.location.hash = DEFAULT_DOC_PATH;
   } else {
