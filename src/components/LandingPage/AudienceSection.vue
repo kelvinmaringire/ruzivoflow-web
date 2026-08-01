@@ -3,13 +3,13 @@
     <div class="lp-wrap">
       <div class="audience__intro">
         <SectionHeading
-          eyebrow="Who it's for"
-          title="Who uses RuzivoFlow?"
-          :subtitle="introSubtitle"
+          :eyebrow="section.eyebrow"
+          :title="section.title"
+          :subtitle="section.subtitle"
           :center="false"
         />
         <img
-          :src="visualDataSvg"
+          :src="artSrc"
           alt=""
           aria-hidden="true"
           class="audience__art"
@@ -20,7 +20,7 @@
 
       <div class="audience__grid">
         <article
-          v-for="(audience, index) in audiences"
+          v-for="(audience, index) in section.items"
           :key="audience.title"
           class="audience__card"
           v-reveal="{ delay: index * 70 }"
@@ -37,18 +37,19 @@
 </template>
 
 <script setup>
+import { computed } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useHomePageStore } from '../../stores/homepage-store';
+import { getImageUrl } from '../../utils/imageUtils';
 import SectionHeading from './SectionHeading.vue';
 import visualDataSvg from '../../assets/home/visual-data.svg';
 
 defineOptions({ name: 'AudienceSection' });
 
-const introSubtitle = 'From first-time analysts to seasoned engineers, '
-  + 'RuzivoFlow adapts to how you work.';
-
 const homePageStore = useHomePageStore();
-const { audiences } = storeToRefs(homePageStore);
+const { audienceSection: section } = storeToRefs(homePageStore);
+
+const artSrc = computed(() => getImageUrl(section.value.image) || visualDataSvg);
 </script>
 
 <style scoped>

@@ -25,17 +25,18 @@
               glossy
               color="primary"
               class="hero__cta hero__cta--primary"
-              :label="homepage.heroOutlineButtonTitle"
-              :href="homepage.heroOutlineButtonHref"
+              :label="outlineButtonLabel"
+              :icon-right="homepage.heroOutlineButtonIcon || undefined"
+              v-bind="outlineButtonLink"
             />
             <q-btn
               rounded
               flat
               color="grey-3"
-              icon-right="arrow_forward"
+              :icon-right="flatButtonIcon"
               class="hero__cta hero__cta--secondary"
-              :label="homepage.heroFlatButtonTitle"
-              :href="homepage.heroFlatButtonHref"
+              :label="flatButtonLabel"
+              v-bind="flatButtonLink"
             />
           </div>
         </div>
@@ -60,17 +61,57 @@
 import { computed } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useHomePageStore } from '../../stores/homepage-store';
+import { useAuthStore } from '../../stores/auth-store';
 import { getImageUrl } from '../../utils/imageUtils';
 
 defineOptions({ name: 'HeroComponent' });
 
+const DEFAULT_OUTLINE_LABEL = 'Try Ruzivoflow';
+const DEFAULT_GUEST_HREF = '/auth/login';
+const DEFAULT_AUTHENTICATED_HREF = '/dashboard/editor';
+const DEFAULT_FLAT_LABEL = 'Read the Docs';
+const DEFAULT_FLAT_ICON = 'arrow_forward';
+const DEFAULT_DOCS_HREF = '/documentation#getting-started/introduction';
+
 const homePageStore = useHomePageStore();
 const { homepage } = storeToRefs(homePageStore);
+const authStore = useAuthStore();
+const { isAuthenticated } = storeToRefs(authStore);
 
 const hasTagline = computed(() => {
   const text = homepage.value?.heroTagline;
   return typeof text === 'string' && text.trim().length > 0;
 });
+
+const text = (value, fallback) => (typeof value === 'string' && value.trim() ? value.trim() : fallback);
+
+/** In-app paths stay on the router; anything absolute is handed to the browser. */
+const linkProps = (href) => (href.startsWith('/') ? { to: href } : { href });
+
+const outlineButtonLabel = computed(
+  () => text(homepage.value?.heroOutlineButtonTitle, DEFAULT_OUTLINE_LABEL),
+);
+
+// Signed-in visitors have nothing to log into, so the primary CTA sends them
+// straight to the editor instead of the login page.
+const outlineButtonLink = computed(() => (isAuthenticated.value
+  ? linkProps(text(homepage.value?.heroOutlineButtonAuthenticatedHref, DEFAULT_AUTHENTICATED_HREF))
+  : linkProps(text(homepage.value?.heroOutlineButtonHref, DEFAULT_GUEST_HREF))));
+
+const flatButtonLabel = computed(
+  () => text(homepage.value?.heroFlatButtonTitle, DEFAULT_FLAT_LABEL),
+);
+
+// An icon the editor cleared stays cleared; only a payload without the field at
+// all falls back to the default.
+const flatButtonIcon = computed(() => {
+  const icon = homepage.value?.heroFlatButtonIcon;
+  return icon === undefined ? DEFAULT_FLAT_ICON : icon || undefined;
+});
+
+const flatButtonLink = computed(
+  () => linkProps(text(homepage.value?.heroFlatButtonHref, DEFAULT_DOCS_HREF)),
+);
 
 const handleImageError = (event) => {
   event.target.style.display = 'none';

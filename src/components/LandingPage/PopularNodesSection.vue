@@ -2,14 +2,24 @@
   <section class="nodes lp-section">
     <div class="lp-wrap">
       <SectionHeading
-        eyebrow="The node library"
-        title="Popular nodes"
-        subtitle="A taste of the building blocks in the library — connect them to build anything."
+        :eyebrow="section.eyebrow"
+        :title="section.title"
+        :subtitle="section.subtitle"
+      />
+
+      <img
+        v-if="artSrc"
+        :src="artSrc"
+        alt=""
+        aria-hidden="true"
+        class="nodes__art"
+        loading="lazy"
+        v-reveal
       />
 
       <div class="nodes__grid">
         <article
-          v-for="(node, index) in popularNodes"
+          v-for="(node, index) in section.items"
           :key="node.title"
           class="nodes__card"
           v-reveal="{ delay: index * 55 }"
@@ -26,17 +36,29 @@
 </template>
 
 <script setup>
+import { computed } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useHomePageStore } from '../../stores/homepage-store';
+import { getImageUrl } from '../../utils/imageUtils';
 import SectionHeading from './SectionHeading.vue';
 
 defineOptions({ name: 'PopularNodesSection' });
 
 const homePageStore = useHomePageStore();
-const { popularNodes } = storeToRefs(homePageStore);
+const { popularNodesSection: section } = storeToRefs(homePageStore);
+
+// This section ships without artwork; it only appears once an editor picks one.
+const artSrc = computed(() => getImageUrl(section.value.image));
 </script>
 
 <style scoped>
+.nodes__art {
+  display: block;
+  width: min(360px, 80vw);
+  margin: 0 auto 28px;
+  filter: drop-shadow(0 18px 30px rgba(0, 0, 0, 0.35));
+}
+
 .nodes__grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);

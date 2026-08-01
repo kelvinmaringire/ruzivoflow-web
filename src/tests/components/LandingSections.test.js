@@ -1,0 +1,212 @@
+import {
+  describe, it, expect, beforeEach, vi,
+} from 'vitest';
+import { mount } from '@vue/test-utils';
+import { createPinia, setActivePinia } from 'pinia';
+
+import AudienceSection from 'src/components/LandingPage/AudienceSection.vue';
+import PopularNodesSection from 'src/components/LandingPage/PopularNodesSection.vue';
+import ShowcaseSection from 'src/components/LandingPage/ShowcaseSection.vue';
+import AiSection from 'src/components/LandingPage/AiSection.vue';
+import { useHomePageStore } from 'src/stores/homepage-store';
+
+vi.mock('src/boot/axios', () => ({
+  api: { defaults: { baseURL: 'http://127.0.0.1:8000/' }, get: vi.fn(), post: vi.fn() },
+}));
+
+// `v-reveal` and the Quasar components come from boot files the tests don't load;
+// stubbing the directive is enough to render, and unresolved components keep their
+// bindings as plain attributes.
+const MOUNT_OPTIONS = {
+  global: {
+    directives: { reveal: {} },
+    stubs: {
+      RouterLink: {
+        props: ['to'],
+        template: '<a class="stub-router-link" :href="to"><slot /></a>',
+      },
+    },
+    config: { warnHandler: () => {} },
+  },
+};
+
+function mountWith(component, homepage) {
+  useHomePageStore().homepage = homepage;
+  return mount(component, MOUNT_OPTIONS);
+}
+
+describe('AudienceSection', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+  });
+
+  it('renders the heading, artwork, and items the CMS provides', () => {
+    const wrapper = mountWith(AudienceSection, {
+      audiences: {
+        eyebrow: 'Built for teams',
+        title: 'Who works in RuzivoFlow?',
+        subtitle: 'Analysts and engineers alike.',
+        image: { image: 'http://cms.test/media/audience.svg', name: 'audience' },
+        items: [
+          { icon: 'code', title: 'Developers', description: 'Ship faster.' },
+          { icon: 'school', title: 'Students', description: 'Learn by doing.' },
+        ],
+      },
+    });
+
+    expect(wrapper.find('.section-heading__eyebrow').text()).toBe('Built for teams');
+    expect(wrapper.find('.section-heading__title').text()).toBe('Who works in RuzivoFlow?');
+    expect(wrapper.find('.section-heading__subtitle').text()).toBe('Analysts and engineers alike.');
+    expect(wrapper.find('.audience__art').attributes('src')).toBe('http://cms.test/media/audience.svg');
+
+    const cards = wrapper.findAll('.audience__card');
+    expect(cards).toHaveLength(2);
+    expect(cards[0].find('.audience__title').text()).toBe('Developers');
+    expect(cards[0].find('.audience__icon > *').attributes('name')).toBe('code');
+  });
+
+  it('falls back to the built-in copy and illustration when the CMS is empty', () => {
+    const wrapper = mountWith(AudienceSection, {});
+
+    expect(wrapper.find('.section-heading__eyebrow').text()).toBe("Who it's for");
+    expect(wrapper.find('.section-heading__title').text()).toBe('Who uses RuzivoFlow?');
+    expect(wrapper.find('.audience__art').attributes('src')).toContain('visual-data');
+    expect(wrapper.findAll('.audience__card').length).toBeGreaterThan(0);
+  });
+
+  it('drops the eyebrow the editor cleared instead of restoring the default', () => {
+    const wrapper = mountWith(AudienceSection, {
+      audiences: { eyebrow: '', title: 'Who uses RuzivoFlow?', items: [] },
+    });
+
+    expect(wrapper.find('.section-heading__eyebrow').exists()).toBe(false);
+    // Items are required content, so an empty list still falls back.
+    expect(wrapper.findAll('.audience__card').length).toBeGreaterThan(0);
+  });
+});
+
+describe('PopularNodesSection', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+  });
+
+  it('shows no artwork until an editor picks one', () => {
+    const wrapper = mountWith(PopularNodesSection, {});
+
+    expect(wrapper.find('.nodes__art').exists()).toBe(false);
+  });
+
+  it('shows the artwork the CMS provides', () => {
+    const wrapper = mountWith(PopularNodesSection, {
+      popularNodes: {
+        title: 'Popular nodes',
+        image: { image: 'http://cms.test/media/nodes.svg', name: 'nodes' },
+        items: [{ icon: 'description', title: 'Read CSV', category: 'Data Manipulation' }],
+      },
+    });
+
+    expect(wrapper.find('.nodes__art').attributes('src')).toBe('http://cms.test/media/nodes.svg');
+    expect(wrapper.find('.nodes__category').text()).toBe('Data Manipulation');
+  });
+});
+
+describe('ShowcaseSection', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+  });
+
+  it('takes its screenshot, alt text, bullet icon, and badge from the CMS', () => {
+    const wrapper = mountWith(ShowcaseSection, {
+      showcase: {
+        title: 'Build pipelines visually',
+        description: 'Drag nodes onto the canvas.',
+        image: { image: 'http://cms.test/media/canvas.webp', name: 'canvas' },
+        imageAlt: 'The node editor canvas',
+        bullets: ['Live connections'],
+        bulletIcon: 'task_alt',
+        badgeLabel: 'Live demo',
+      },
+    });
+
+    const img = wrapper.find('.showcase__img');
+    expect(img.attributes('src')).toBe('http://cms.test/media/canvas.webp');
+    expect(img.attributes('alt')).toBe('The node editor canvas');
+    expect(wrapper.find('.showcase__bullets q-icon').attributes('name')).toBe('task_alt');
+    expect(wrapper.find('.showcase__badge').text()).toBe('Live demo');
+  });
+
+  it('hides the badge and bullet icon the editor cleared', () => {
+    const wrapper = mountWith(ShowcaseSection, {
+      showcase: {
+        title: 'T', description: 'D', bulletIcon: '', badgeLabel: '',
+      },
+    });
+
+    expect(wrapper.find('.showcase__badge').exists()).toBe(false);
+    expect(wrapper.find('.showcase__bullets q-icon').exists()).toBe(false);
+  });
+});
+
+describe('AiSection', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+  });
+
+  it('renders the AI features and links them to their documentation pages', () => {
+    const wrapper = mountWith(AiSection, {
+      ai: {
+        eyebrow: 'AI assistant',
+        title: 'Describe it. Ruzivoflow builds it.',
+        subtitle: 'Say what you want.',
+        image: null,
+        items: [
+          {
+            icon: 'smart_toy',
+            title: 'Build with AI',
+            description: 'The assistant lays out the canvas for you.',
+            linkLabel: 'See how it works',
+            linkHref: '/documentation#ai-assistant/build-with-ai',
+          },
+          {
+            icon: 'code',
+            title: 'Python Code with AI',
+            description: 'Draft pandas code from a short description.',
+            linkLabel: 'See how it works',
+            linkHref: '/documentation#ai-assistant/python-with-ai',
+          },
+        ],
+      },
+    });
+
+    expect(wrapper.find('.section-heading__title').text()).toBe('Describe it. Ruzivoflow builds it.');
+
+    const features = wrapper.findAll('.ai__feature');
+    expect(features).toHaveLength(2);
+    expect(features[0].classes()).toContain('stub-router-link');
+    expect(features[0].attributes('href')).toBe('/documentation#ai-assistant/build-with-ai');
+    expect(features[0].find('.ai__feature-icon > *').attributes('name')).toBe('smart_toy');
+    expect(features[1].attributes('href')).toBe('/documentation#ai-assistant/python-with-ai');
+    expect(features[1].find('.ai__feature-link').text()).toContain('See how it works');
+  });
+
+  it('inherits the artwork the call-to-action used to carry', () => {
+    const wrapper = mountWith(AiSection, {});
+
+    expect(wrapper.find('.ai__art').attributes('src')).toContain('code-sample');
+    expect(wrapper.find('.section-heading__eyebrow').text()).toBe('AI assistant');
+    expect(wrapper.findAll('.ai__feature')).toHaveLength(2);
+  });
+
+  it('renders a feature without a link as plain content', () => {
+    const wrapper = mountWith(AiSection, {
+      ai: {
+        title: 'AI',
+        items: [{ icon: 'smart_toy', title: 'Build with AI', description: 'No link here.' }],
+      },
+    });
+
+    const feature = wrapper.find('.ai__feature');
+    expect(feature.element.tagName).toBe('DIV');
+    expect(feature.find('.ai__feature-link').exists()).toBe(false);
+  });
+});

@@ -88,8 +88,8 @@
       <CapabilitiesSection />
       <HowItWorksSection />
       <ShowcaseSection />
+      <AiSection />
       <PopularNodesSection />
-      <CtaSection />
     </template>
   </q-page>
 </template>
@@ -106,8 +106,8 @@ import AudienceSection from 'components/LandingPage/AudienceSection.vue';
 import CapabilitiesSection from 'components/LandingPage/CapabilitiesSection.vue';
 import HowItWorksSection from 'components/LandingPage/HowItWorksSection.vue';
 import ShowcaseSection from 'components/LandingPage/ShowcaseSection.vue';
+import AiSection from 'components/LandingPage/AiSection.vue';
 import PopularNodesSection from 'components/LandingPage/PopularNodesSection.vue';
-import CtaSection from 'components/LandingPage/CtaSection.vue';
 
 defineOptions({
   name: 'IndexPage',
@@ -115,7 +115,7 @@ defineOptions({
 
 const $q = useQuasar();
 const homePageStore = useHomePageStore();
-const { isOffline, loadError } = storeToRefs(homePageStore);
+const { homepage, isOffline, loadError } = storeToRefs(homePageStore);
 
 const retrying = ref(false);
 
@@ -127,21 +127,31 @@ const offlineDetail = computed(() => {
   return message;
 });
 
-useMeta({
-  title: 'Home',
+const DEFAULT_META_TITLE = 'Home';
+const DEFAULT_META_DESCRIPTION = 'Ruzivoflow is a visual node editor for data workflows — import, clean, transform, '
+  + 'analyze, and visualize data without writing boilerplate code.';
+
+// Title and description come from the page's Promote tab in the Wagtail admin.
+const metaTitle = computed(
+  () => homepage.value?.meta?.seo_title?.trim() || DEFAULT_META_TITLE,
+);
+const metaDescription = computed(
+  () => homepage.value?.meta?.search_description?.trim() || DEFAULT_META_DESCRIPTION,
+);
+
+useMeta(() => ({
+  title: metaTitle.value,
   meta: {
     description: {
       name: 'description',
-      content:
-        'Ruzivoflow is a visual node editor for data workflows — import, clean, transform, '
-        + 'analyze, and visualize data without writing boilerplate code.',
+      content: metaDescription.value,
     },
     keywords: {
       name: 'keywords',
       content: 'data workflow, node editor, data visualization, no-code data pipeline, data automation, ETL, machine learning',
     },
   },
-});
+}));
 
 async function retryLoad() {
   retrying.value = true;

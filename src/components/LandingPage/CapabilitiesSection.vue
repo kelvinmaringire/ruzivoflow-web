@@ -2,7 +2,7 @@
   <section class="capabilities lp-section">
     <div class="lp-wrap capabilities__grid">
       <img
-        :src="dataAnalysisSvg"
+        :src="artSrc"
         alt=""
         aria-hidden="true"
         class="capabilities__art"
@@ -12,15 +12,15 @@
 
       <div class="capabilities__content">
         <SectionHeading
-          eyebrow="What you can do"
-          title="Key capabilities"
-          subtitle="Everything you need to move data from raw to ready, in one canvas."
+          :eyebrow="section.eyebrow"
+          :title="section.title"
+          :subtitle="section.subtitle"
           :center="false"
         />
 
         <ul class="capabilities__list">
           <li
-            v-for="(capability, index) in capabilities"
+            v-for="(capability, index) in section.items"
             :key="capability.title"
             class="capabilities__item"
             v-reveal="{ delay: index * 60 }"
@@ -40,15 +40,19 @@
 </template>
 
 <script setup>
+import { computed } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useHomePageStore } from '../../stores/homepage-store';
+import { getImageUrl } from '../../utils/imageUtils';
 import SectionHeading from './SectionHeading.vue';
 import dataAnalysisSvg from '../../assets/home/data-analysis.svg';
 
 defineOptions({ name: 'CapabilitiesSection' });
 
 const homePageStore = useHomePageStore();
-const { capabilities } = storeToRefs(homePageStore);
+const { capabilitiesSection: section } = storeToRefs(homePageStore);
+
+const artSrc = computed(() => getImageUrl(section.value.image) || dataAnalysisSvg);
 </script>
 
 <style scoped>

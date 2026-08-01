@@ -4,7 +4,7 @@
       <!-- Hero -->
       <section class="pricing-hero" aria-labelledby="pricing-title">
         <div class="pricing-hero__copy">
-          <div class="text-overline text-grey-5">Plans</div>
+          <div v-if="heroEyebrow" class="text-overline text-grey-5">{{ heroEyebrow }}</div>
           <h1 id="pricing-title" class="pricing-hero__title">
             {{ pageTitle }}
           </h1>
@@ -19,7 +19,8 @@
         <div class="pricing-hero__visual">
           <img
             :src="heroImageSrc"
-            alt=""
+            :alt="heroImageAlt"
+            :aria-hidden="heroImageAlt ? undefined : 'true'"
             class="pricing-hero__img pricing-hero__img--bounce"
             width="520"
             height="400"
@@ -40,7 +41,7 @@
             :class="{ 'pricing-toggle__btn--active': billingInterval === 'monthly' }"
             @click="setBillingInterval('monthly')"
           >
-            Monthly
+            {{ billingMonthlyLabel }}
           </button>
           <button
             type="button"
@@ -48,17 +49,17 @@
             :class="{ 'pricing-toggle__btn--active': billingInterval === 'yearly' }"
             @click="setBillingInterval('yearly')"
           >
-            Yearly
+            {{ billingYearlyLabel }}
             <span
-              v-if="yearlyDiscountPercent"
+              v-if="yearlySaveHint"
               class="pricing-toggle__save"
             >
-              Save {{ yearlyDiscountPercent }}%
+              {{ yearlySaveHint }}
             </span>
           </button>
         </div>
-        <p class="pricing-toggle__note">
-          Demo pricing — structure ready for paid launch. Currently free to use.
+        <p v-if="billingNote" class="pricing-toggle__note">
+          {{ billingNote }}
         </p>
       </div>
 
@@ -75,6 +76,9 @@
           </div>
 
           <header class="pricing-card__header">
+            <div v-if="plan.icon" class="pricing-card__icon">
+              <q-icon :name="plan.icon" size="26px" />
+            </div>
             <h2 class="pricing-card__name">{{ plan.name }}</h2>
             <p class="pricing-card__desc">{{ plan.description }}</p>
           </header>
@@ -86,7 +90,7 @@
                 {{ displayPrice(plan) }}
               </span>
               <span class="pricing-card__period">
-                / {{ billingInterval === 'yearly' ? 'mo, billed yearly' : 'month' }}
+                / {{ billingInterval === 'yearly' ? yearlyPeriodLabel : monthlyPeriodLabel }}
               </span>
             </template>
             <template v-else>
@@ -117,7 +121,7 @@
               :class="{ 'pricing-card__feature--off': !feature.included }"
             >
               <q-icon
-                :name="feature.included ? 'check_circle' : 'remove_circle_outline'"
+                :name="featureIcon(feature)"
                 :color="feature.included ? 'primary' : 'grey-7'"
                 size="20px"
                 class="pricing-card__feature-icon"
@@ -142,6 +146,7 @@
             v-for="faq in faqs"
             :key="faq.id"
             group="pricing-faq"
+            :icon="faq.icon || undefined"
             :label="faq.question"
             header-class="pricing-faq__header"
             expand-icon-class="text-grey-5"
@@ -166,35 +171,16 @@
           </p>
           <div class="pricing-bottom-cta__actions">
             <q-btn
-              v-if="isAuthenticated"
-              unelevated
+              v-for="button in visibleCtaButtons"
+              :key="button.label"
+              :unelevated="button.kind !== 'outline'"
+              :outline="button.kind === 'outline'"
               rounded
               no-caps
-              color="accent"
-              icon="dashboard"
-              label="Dashboard"
-              :to="{ name: 'dashboard' }"
-              class="pricing-bottom-cta__btn"
-            />
-            <q-btn
-              v-else
-              unelevated
-              rounded
-              no-caps
-              color="primary"
-              icon="rocket_launch"
-              label="Create account"
-              :to="{ name: 'register' }"
-              class="pricing-bottom-cta__btn"
-            />
-            <q-btn
-              outline
-              rounded
-              no-caps
-              color="grey-4"
-              icon="school"
-              label="Read documentation"
-              :to="{ name: 'public-documentation' }"
+              :color="buttonColor(button)"
+              :icon="button.icon || undefined"
+              :label="button.label"
+              v-bind="linkProps(button.href)"
               class="pricing-bottom-cta__btn"
             />
           </div>
@@ -222,18 +208,32 @@ const footerStore = useFooterStore();
 const authStore = useAuthStore();
 const { isAuthenticated } = storeToRefs(authStore);
 const {
+  heroEyebrow,
+  seoTitle,
+  searchDescription,
   pageTitle,
   pageTagline,
   pageSubtitle,
   heroImage,
+  heroImageAlt,
   currencySymbol,
   billingInterval,
-  yearlyDiscountPercent,
+  billingMonthlyLabel,
+  billingYearlyLabel,
+  billingNote,
+  yearlySaveHint,
+  monthlyPeriodLabel,
+  yearlyPeriodLabel,
+  freePriceLabel,
+  contactPriceLabel,
+  featureIncludedIcon,
+  featureExcludedIcon,
   plans,
   faqs,
   faqsTitle,
   bottomCtaTitle,
   bottomCtaText,
+  bottomCtaButtons,
   comparisonNote,
 } = storeToRefs(pricingStore);
 
@@ -245,21 +245,23 @@ onMounted(() => {
   fetchPricing();
 });
 
-useMeta({
-  title: 'Pricing',
+const DEFAULT_META_DESCRIPTION = 'Ruzivoflow pricing: Starter free, Pro for the full node library, '
+  + 'Enterprise for teams. Monthly and yearly billing.';
+
+// Title and description come from the page's Promote tab in the Wagtail admin.
+useMeta(() => ({
+  title: seoTitle.value?.trim() || 'Pricing',
   meta: {
     description: {
       name: 'description',
-      content:
-        'Ruzivoflow pricing: Starter free, Pro for the full node library, '
-        + 'Enterprise for teams. Monthly and yearly billing.',
+      content: searchDescription.value?.trim() || DEFAULT_META_DESCRIPTION,
     },
     keywords: {
       name: 'keywords',
       content: 'Ruzivoflow pricing, data workflow plans, node editor pricing, starter plan, pro plan, enterprise plan',
     },
   },
-});
+}));
 
 function displayPrice(plan) {
   const label = plan.priceLabel?.[billingInterval.value];
@@ -270,8 +272,32 @@ function displayPrice(plan) {
 
 function displayLabel(plan) {
   return plan.priceLabel?.[billingInterval.value]
-    || (plan.price?.[billingInterval.value] === 0 ? 'Free' : 'Contact us');
+    || (plan.price?.[billingInterval.value] === 0
+      ? freePriceLabel.value
+      : contactPriceLabel.value);
 }
+
+/** A feature can override the page's included/excluded icon with its own. */
+function featureIcon(feature) {
+  return feature.icon || (feature.included
+    ? featureIncludedIcon.value
+    : featureExcludedIcon.value);
+}
+
+const BUTTON_COLORS = { primary: 'primary', accent: 'accent', outline: 'grey-4' };
+
+const visibleCtaButtons = computed(() => bottomCtaButtons.value.filter((button) => {
+  if (button.audience === 'authenticated') return isAuthenticated.value;
+  if (button.audience === 'anonymous') return !isAuthenticated.value;
+  return true;
+}));
+
+const buttonColor = (button) => BUTTON_COLORS[button.kind] || 'primary';
+
+/** In-app paths stay on the router; anything absolute goes to the browser. */
+const linkProps = (href) => (typeof href === 'string' && href.startsWith('/')
+  ? { to: href }
+  : { href });
 
 function onPlanCta(plan) {
   if (plan?.cta?.action !== 'tawk') return;
@@ -451,6 +477,19 @@ function onPlanCta(plan) {
   border-radius: 999px;
   background: #ff9800;
   color: #1b1b1b;
+}
+
+.pricing-card__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
+  color: #ff9800;
+  background: rgba(255, 152, 0, 0.12);
+  border: 1px solid rgba(255, 152, 0, 0.25);
+  margin-bottom: 12px;
 }
 
 .pricing-card__name {

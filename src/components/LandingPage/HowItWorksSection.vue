@@ -2,14 +2,14 @@
   <section class="how lp-section">
     <div class="lp-wrap">
       <SectionHeading
-        eyebrow="The workflow"
-        title="How it works"
-        subtitle="Five steps take you from raw data to a finished result."
+        :eyebrow="section.eyebrow"
+        :title="section.title"
+        :subtitle="section.subtitle"
       />
 
       <div class="how__body">
         <img
-          :src="firmwareSvg"
+          :src="artSrc"
           alt=""
           aria-hidden="true"
           class="how__art"
@@ -19,7 +19,7 @@
 
         <ol class="how__steps">
           <li
-            v-for="(step, index) in howItWorks"
+            v-for="(step, index) in section.items"
             :key="step.title"
             class="how__step"
             v-reveal="{ delay: index * 90 }"
@@ -33,13 +33,13 @@
               <p class="how__desc">{{ step.description }}</p>
             </div>
             <q-icon
-              v-if="index < howItWorks.length - 1"
+              v-if="index < section.items.length - 1"
               name="arrow_downward"
               size="20px"
               class="how__connector how__connector--vertical"
             />
             <q-icon
-              v-if="index < howItWorks.length - 1"
+              v-if="index < section.items.length - 1"
               name="arrow_forward"
               size="20px"
               class="how__connector how__connector--horizontal"
@@ -52,15 +52,19 @@
 </template>
 
 <script setup>
+import { computed } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useHomePageStore } from '../../stores/homepage-store';
+import { getImageUrl } from '../../utils/imageUtils';
 import SectionHeading from './SectionHeading.vue';
 import firmwareSvg from '../../assets/home/firmware.svg';
 
 defineOptions({ name: 'HowItWorksSection' });
 
 const homePageStore = useHomePageStore();
-const { howItWorks } = storeToRefs(homePageStore);
+const { howItWorksSection: section } = storeToRefs(homePageStore);
+
+const artSrc = computed(() => getImageUrl(section.value.image) || firmwareSvg);
 </script>
 
 <style scoped>

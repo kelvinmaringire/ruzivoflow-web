@@ -16,9 +16,9 @@ function normalizeHomePage(data) {
 }
 
 /**
- * Fallback homepage section content, shaped the way the Wagtail API is expected to
- * return it once the corresponding StreamFields ship (`homepage.audiences`,
- * `homepage.capabilities`, etc). Until then the getters below fall back to this data.
+ * Fallback homepage section content, shaped the way the Wagtail API returns it
+ * (`homepage.audiences`, `homepage.capabilities`, ...). Every section is editable
+ * in the Wagtail admin; these values only stand in for fields an editor left empty.
  */
 const DEFAULT_AUDIENCES = [
   {
@@ -133,22 +133,109 @@ const DEFAULT_SHOWCASE = {
   eyebrow: 'Node Editor',
   title: 'Build pipelines visually, node by node',
   description: 'Drag nodes onto the canvas, connect them, and watch your data flow from import to export — no code required.',
+  image: null,
+  imageAlt: 'RuzivoFlow node editor canvas showing a Read CSV to Save File pipeline',
   bullets: [
     'Drag-and-drop canvas with live connections',
     'Inspect data at every step of the pipeline',
     'Run, schedule, or export with one click',
   ],
+  bulletIcon: 'check_circle',
+  badgeLabel: 'Live canvas',
 };
 
-const DEFAULT_CTA = {
-  eyebrow: 'Ready when you are',
-  title: 'Start building your first workflow today',
-  description: 'Sign up free or explore the canvas with a live demo account — no credit card required.',
-  primaryLabel: 'Get Started Free',
-  primaryHref: '/auth/register',
-  secondaryLabel: 'Try the Demo',
-  secondaryHref: '/auth/login',
+const DEFAULT_AI_SECTION = {
+  eyebrow: 'AI assistant',
+  title: 'Describe it. Ruzivoflow builds it.',
+  subtitle: 'Attach your data, say what you want in plain language, and the assistant plans the '
+    + 'workflow and drops the nodes onto the canvas — then writes the Python for you when a step '
+    + 'needs custom logic.',
+  image: null,
+  items: [
+    {
+      icon: 'smart_toy',
+      title: 'Build with AI',
+      description: 'Attach a CSV, Excel, or JSON file and describe your goal. The assistant '
+        + 'explains its plan step by step, then adds the matching nodes and connections to your '
+        + 'canvas, ready to open and Apply.',
+      linkLabel: 'See how it works',
+      linkHref: '/documentation#ai-assistant/build-with-ai',
+    },
+    {
+      icon: 'code',
+      title: 'Python Code with AI',
+      description: 'Reference your columns with @ and let the assistant draft pandas code inside '
+        + 'the Python Code node — review it, edit it, and Apply when a step needs logic no '
+        + 'built-in node covers.',
+      linkLabel: 'See how it works',
+      linkHref: '/documentation#ai-assistant/python-with-ai',
+    },
+  ],
 };
+
+/** Section headings and artwork, editable per section in the Wagtail admin. */
+const DEFAULT_AUDIENCE_SECTION = {
+  eyebrow: "Who it's for",
+  title: 'Who uses RuzivoFlow?',
+  subtitle: 'From first-time analysts to seasoned engineers, RuzivoFlow adapts to how you work.',
+  image: null,
+  items: DEFAULT_AUDIENCES,
+};
+
+const DEFAULT_CAPABILITIES_SECTION = {
+  eyebrow: 'What you can do',
+  title: 'Key capabilities',
+  subtitle: 'Everything you need to move data from raw to ready, in one canvas.',
+  image: null,
+  items: DEFAULT_CAPABILITIES,
+};
+
+const DEFAULT_HOW_IT_WORKS_SECTION = {
+  eyebrow: 'The workflow',
+  title: 'How it works',
+  subtitle: 'Five steps take you from raw data to a finished result.',
+  image: null,
+  items: DEFAULT_HOW_IT_WORKS,
+};
+
+const DEFAULT_POPULAR_NODES_SECTION = {
+  eyebrow: 'The node library',
+  title: 'Popular nodes',
+  subtitle: 'A taste of the building blocks in the library — connect them to build anything.',
+  image: null,
+  items: DEFAULT_POPULAR_NODES,
+};
+
+/**
+ * Keys where an empty CMS value means "hide this" rather than "use the default",
+ * so an editor can drop an eyebrow, an icon, or the secondary button entirely.
+ */
+const OPTIONAL_KEYS = new Set([
+  'eyebrow',
+  'image',
+  'imageAlt',
+  'bulletIcon',
+  'badgeLabel',
+  'primaryIcon',
+  'secondaryIcon',
+  'secondaryLabel',
+  'secondaryHref',
+]);
+
+/** Merge CMS content over the defaults, ignoring required fields left empty. */
+function withDefaults(defaults, section) {
+  if (!section || typeof section !== 'object') return defaults;
+
+  const merged = { ...defaults };
+  Object.entries(section).forEach(([key, value]) => {
+    const isEmpty = value == null
+      || value === ''
+      || (Array.isArray(value) && value.length === 0);
+    if (!isEmpty || OPTIONAL_KEYS.has(key)) merged[key] = value;
+  });
+
+  return merged;
+}
 
 export const useHomePageStore = defineStore('homepage', {
   state: () => ({
@@ -162,28 +249,28 @@ export const useHomePageStore = defineStore('homepage', {
       return state.loaded && (state.loadError != null || !state.homepage);
     },
 
-    audiences(state) {
-      return state.homepage?.audiences ?? DEFAULT_AUDIENCES;
+    audienceSection(state) {
+      return withDefaults(DEFAULT_AUDIENCE_SECTION, state.homepage?.audiences);
     },
 
-    capabilities(state) {
-      return state.homepage?.capabilities ?? DEFAULT_CAPABILITIES;
+    capabilitiesSection(state) {
+      return withDefaults(DEFAULT_CAPABILITIES_SECTION, state.homepage?.capabilities);
     },
 
-    howItWorks(state) {
-      return state.homepage?.howItWorks ?? DEFAULT_HOW_IT_WORKS;
+    howItWorksSection(state) {
+      return withDefaults(DEFAULT_HOW_IT_WORKS_SECTION, state.homepage?.howItWorks);
     },
 
-    popularNodes(state) {
-      return state.homepage?.popularNodes ?? DEFAULT_POPULAR_NODES;
+    popularNodesSection(state) {
+      return withDefaults(DEFAULT_POPULAR_NODES_SECTION, state.homepage?.popularNodes);
     },
 
     showcase(state) {
-      return { ...DEFAULT_SHOWCASE, ...(state.homepage?.showcase ?? {}) };
+      return withDefaults(DEFAULT_SHOWCASE, state.homepage?.showcase);
     },
 
-    cta(state) {
-      return { ...DEFAULT_CTA, ...(state.homepage?.cta ?? {}) };
+    aiSection(state) {
+      return withDefaults(DEFAULT_AI_SECTION, state.homepage?.ai);
     },
   },
 

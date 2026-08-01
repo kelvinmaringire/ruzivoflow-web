@@ -21,6 +21,7 @@ import { useEditorStore } from './stores/editor-store';
 import { useContentapiStore } from './stores/contentapi-store';
 import { usePricingStore } from './stores/pricing-store';
 import { useBlogStore } from './stores/blog-store';
+import { useFooterStore } from './stores/footer-store';
 
 const $q = useQuasar();
 const route = useRoute();
@@ -30,6 +31,7 @@ const editorStore = useEditorStore();
 const contentapiStore = useContentapiStore();
 const pricingStore = usePricingStore();
 const blogStore = useBlogStore();
+const footerStore = useFooterStore();
 
 const isLoading = ref(true);
 
@@ -151,6 +153,9 @@ async function initStore() {
       pricingStore.fetchPricing(),
       blogStore.fetchPosts().catch(() => {}),
       blogStore.fetchCategories().catch(() => {}),
+      // The footer renders on every public page but has built-in fallback
+      // content, so a failure here shouldn't reach the error toast.
+      footerStore.fetchFooterData().catch(() => {}),
       authStore.initAuth(),
     ]);
   } catch (error) {

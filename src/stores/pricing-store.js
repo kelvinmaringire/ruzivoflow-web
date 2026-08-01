@@ -18,6 +18,31 @@ function normalizePlan(plan) {
   };
 }
 
+/** Scalar CMS fields copied straight from the Wagtail PricingPage payload. */
+const CMS_TEXT_FIELDS = [
+  'heroEyebrow',
+  'pageTitle',
+  'pageTagline',
+  'pageSubtitle',
+  'heroImageAlt',
+  'currency',
+  'currencySymbol',
+  'billingMonthlyLabel',
+  'billingYearlyLabel',
+  'billingSaveLabel',
+  'billingNote',
+  'monthlyPeriodLabel',
+  'yearlyPeriodLabel',
+  'freePriceLabel',
+  'contactPriceLabel',
+  'featureIncludedIcon',
+  'featureExcludedIcon',
+  'comparisonNote',
+  'faqsTitle',
+  'bottomCtaTitle',
+  'bottomCtaText',
+];
+
 /**
  * Pricing structure for /pricing. These are fallback defaults rendered
  * immediately on load and while offline; fetchPricing() overwrites them
@@ -25,16 +50,42 @@ function normalizePlan(plan) {
  */
 export const usePricingStore = defineStore('pricing', {
   state: () => ({
+    heroEyebrow: 'Plans',
     pageTitle: 'Pricing',
+    /** Browser/meta copy from the page's Promote tab in Wagtail. */
+    seoTitle: '',
+    searchDescription: '',
     pageTagline: 'Start free. Scale when you need more power.',
     pageSubtitle:
       'Build visual data workflows with the same node editor across Starter, Pro, and Enterprise. '
       + 'Pick a plan that matches how you load, transform, chart, and ship data.',
     heroImage: null,
+    heroImageAlt: '',
     currency: 'ZAR',
     currencySymbol: 'R',
     billingInterval: 'monthly',
     yearlyDiscountPercent: 33,
+    billingMonthlyLabel: 'Monthly',
+    billingYearlyLabel: 'Yearly',
+    billingSaveLabel: 'Save {percent}%',
+    billingNote: 'Demo pricing — structure ready for paid launch. Currently free to use.',
+    monthlyPeriodLabel: 'month',
+    yearlyPeriodLabel: 'mo, billed yearly',
+    freePriceLabel: 'Free',
+    contactPriceLabel: 'Contact us',
+    featureIncludedIcon: 'check_circle',
+    featureExcludedIcon: 'remove_circle_outline',
+    bottomCtaButtons: [
+      {
+        label: 'Dashboard', icon: 'dashboard', href: '/dashboard', kind: 'accent', audience: 'authenticated',
+      },
+      {
+        label: 'Create account', icon: 'rocket_launch', href: '/auth/register', kind: 'primary', audience: 'anonymous',
+      },
+      {
+        label: 'Read documentation', icon: 'school', href: '/documentation', kind: 'outline', audience: 'all',
+      },
+    ],
     faqsTitle: 'Frequently asked questions',
     bottomCtaTitle: 'Ready to build a workflow?',
     bottomCtaText:
@@ -234,15 +285,19 @@ export const usePricingStore = defineStore('pricing', {
       if (!this.activeApiPlan) return true;
       return ids.includes('scheduler');
     },
+    /** Discount badge copy, with {percent} filled in from the highlighted plan. */
+    yearlySaveHint(state) {
+      if (!state.yearlyDiscountPercent || !state.billingSaveLabel) return null;
+      return state.billingSaveLabel.replace('{percent}', state.yearlyDiscountPercent);
+    },
+
     billingOptions(state) {
       return [
-        { value: 'monthly', label: 'Monthly' },
+        { value: 'monthly', label: state.billingMonthlyLabel },
         {
           value: 'yearly',
-          label: 'Yearly',
-          hint: state.yearlyDiscountPercent
-            ? `Save ${state.yearlyDiscountPercent}%`
-            : null,
+          label: state.billingYearlyLabel,
+          hint: this.yearlySaveHint,
         },
       ];
     },
@@ -322,22 +377,23 @@ export const usePricingStore = defineStore('pricing', {
         });
         const page = response.data?.items?.[0];
         if (page) {
-          this.pageTitle = page.pageTitle ?? this.pageTitle;
-          this.pageTagline = page.pageTagline ?? this.pageTagline;
-          this.pageSubtitle = page.pageSubtitle ?? this.pageSubtitle;
+          // Every scalar the CMS carries: a key the payload omits keeps its
+          // built-in value, but one an editor cleared is honoured as empty.
+          CMS_TEXT_FIELDS.forEach((key) => {
+            if (page[key] !== undefined && page[key] !== null) this[key] = page[key];
+          });
           this.heroImage = page.heroImage ?? null;
-          this.currency = page.currency ?? this.currency;
-          this.currencySymbol = page.currencySymbol ?? this.currencySymbol;
           this.yearlyDiscountPercent = page.yearlyDiscountPercent ?? this.yearlyDiscountPercent;
-          this.comparisonNote = page.comparisonNote ?? this.comparisonNote;
-          this.faqsTitle = page.faqsTitle ?? this.faqsTitle;
-          this.bottomCtaTitle = page.bottomCtaTitle ?? this.bottomCtaTitle;
-          this.bottomCtaText = page.bottomCtaText ?? this.bottomCtaText;
+          this.seoTitle = page.meta?.seo_title ?? '';
+          this.searchDescription = page.meta?.search_description ?? '';
           if (Array.isArray(page.plans) && page.plans.length) {
             this.plans = page.plans;
           }
           if (Array.isArray(page.faqs) && page.faqs.length) {
             this.faqs = page.faqs;
+          }
+          if (Array.isArray(page.bottomCtaButtons) && page.bottomCtaButtons.length) {
+            this.bottomCtaButtons = page.bottomCtaButtons;
           }
         }
       } catch (err) {

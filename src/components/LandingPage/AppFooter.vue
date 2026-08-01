@@ -11,6 +11,7 @@
             <a
               v-for="social in socialLinks"
               :key="social.name"
+              v-show="socialIconPaths[social.icon]"
               class="app-footer__social-link"
               :href="social.url"
               target="_blank"
@@ -33,35 +34,36 @@
         </section>
 
         <section class="app-footer__col" aria-label="Site">
-          <h3 class="app-footer__heading">Site</h3>
+          <h3 class="app-footer__heading">{{ headings.site }}</h3>
           <nav class="app-footer__nav">
-            <router-link
+            <component
+              :is="isInternal(link.href) ? 'router-link' : 'a'"
               v-for="link in siteLinks"
               :key="link.label"
               class="app-footer__link"
-              :to="link.to"
+              v-bind="linkProps(link.href)"
             >
               {{ link.label }}
-            </router-link>
+            </component>
           </nav>
         </section>
 
         <section class="app-footer__col" aria-label="Contact">
-          <h3 class="app-footer__heading">Contact</h3>
+          <h3 class="app-footer__heading">{{ headings.contact }}</h3>
           <ul class="app-footer__contact">
-            <li>
+            <li v-if="contact.email">
               <q-icon name="email" size="16px" aria-hidden="true" />
               <a class="app-footer__link" :href="`mailto:${contact.email}`">
                 {{ contact.email }}
               </a>
             </li>
-            <li>
+            <li v-if="contact.phone">
               <q-icon name="phone" size="16px" aria-hidden="true" />
               <a class="app-footer__link" :href="contact.phoneHref">
                 {{ contact.phone }}
               </a>
             </li>
-            <li>
+            <li v-if="contact.address">
               <q-icon name="location_on" size="16px" aria-hidden="true" />
               <a
                 class="app-footer__link app-footer__link--maps"
@@ -72,7 +74,7 @@
                 {{ contact.address }}
               </a>
             </li>
-            <li>
+            <li v-if="contact.chatUrl">
               <q-icon name="chat_bubble" size="16px" aria-hidden="true" />
               <a
                 class="app-footer__link"
@@ -87,10 +89,10 @@
         </section>
 
         <section class="app-footer__col" aria-label="Also from Ruzivoflow">
-          <h3 class="app-footer__heading">Also from us</h3>
+          <h3 class="app-footer__heading">{{ headings.ecosystem }}</h3>
           <article
             v-for="app in ecosystemApps"
-            :key="app.id"
+            :key="app.name"
             class="app-footer__app"
           >
             <a
@@ -101,28 +103,37 @@
               :aria-label="`${app.name} website`"
             >
               <img
-                v-if="app.id === 'ita-plan'"
+                v-if="logoFor(app)"
                 class="app-footer__app-logo"
-                :src="itaPlanLogo"
+                :src="logoFor(app)"
                 :alt="app.name"
                 height="28"
               />
+              <span v-else>{{ app.name }}</span>
             </a>
-            <div class="app-footer__app-platform">{{ app.platformLabel }}</div>
+            <div v-if="app.platformLabel" class="app-footer__app-platform">
+              {{ app.platformLabel }}
+            </div>
             <p class="app-footer__muted app-footer__app-desc">
-              {{ app.tagline }}. {{ app.description }}
+              {{ blurbFor(app) }}
             </p>
             <div class="app-footer__app-actions">
               <a
+                v-if="app.websiteUrl"
                 class="app-footer__link app-footer__link--accent"
                 :href="app.websiteUrl"
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Visit site
+                {{ app.websiteLabel || 'Visit site' }}
               </a>
-              <span class="app-footer__sep" aria-hidden="true">·</span>
+              <span
+                v-if="app.websiteUrl && app.playStoreUrl"
+                class="app-footer__sep"
+                aria-hidden="true"
+              >·</span>
               <a
+                v-if="app.playStoreUrl"
                 class="app-footer__link app-footer__link--accent"
                 :href="app.playStoreUrl"
                 target="_blank"
@@ -149,12 +160,13 @@
 import { computed } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useFooterStore } from '../../stores/footer-store';
-import itaPlanLogo from '../../assets/itaplan_logo.png';
+import { getImageUrl } from '../../utils/imageUtils';
 
 const footerStore = useFooterStore();
 const {
   brand,
   tagline,
+  headings,
   contact,
   siteLinks,
   socialLinks,
@@ -168,6 +180,22 @@ const mapsHref = computed(() => {
   const query = encodeURIComponent(contact.value?.address || '');
   return `https://www.google.com/maps/search/?api=1&query=${query}`;
 });
+
+/** CMS links are stored as in-app paths or full URLs; route the paths. */
+const isInternal = (href) => typeof href === 'string' && href.startsWith('/');
+const linkProps = (href) => (isInternal(href)
+  ? { to: href }
+  : { href, target: '_blank', rel: 'noopener noreferrer' });
+
+// Apps added in Wagtail carry a `logo` image; the built-in entry ships a bundled asset.
+const logoFor = (app) => getImageUrl(app.logo) || app.logoSrc || '';
+
+const blurbFor = (app) => {
+  const parts = [app.tagline, app.description].filter(Boolean).map((part) => part.trim());
+  return parts
+    .map((part, index) => (index < parts.length - 1 && !part.endsWith('.') ? `${part}.` : part))
+    .join(' ');
+};
 
 const socialIconPaths = {
   linkedin: [

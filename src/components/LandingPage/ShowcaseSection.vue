@@ -11,7 +11,7 @@
 
         <ul class="showcase__bullets">
           <li v-for="bullet in showcase.bullets" :key="bullet">
-            <q-icon name="check_circle" size="18px" />
+            <q-icon v-if="showcase.bulletIcon" :name="showcase.bulletIcon" size="18px" />
             <span>{{ bullet }}</span>
           </li>
         </ul>
@@ -23,15 +23,15 @@
             <span /><span /><span />
           </div>
           <img
-            :src="pipelineShot"
-            alt="RuzivoFlow node editor canvas showing a Read CSV to Save File pipeline"
+            :src="imgSrc"
+            :alt="showcase.imageAlt"
             class="showcase__img"
             loading="lazy"
           />
         </div>
-        <div class="showcase__badge">
+        <div v-if="showcase.badgeLabel" class="showcase__badge">
           <span class="showcase__badge-dot" />
-          Live canvas
+          {{ showcase.badgeLabel }}
         </div>
       </div>
     </div>
@@ -39,8 +39,10 @@
 </template>
 
 <script setup>
+import { computed } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useHomePageStore } from '../../stores/homepage-store';
+import { getImageUrl } from '../../utils/imageUtils';
 import SectionHeading from './SectionHeading.vue';
 import pipelineShot from '../../assets/documentation/tutorials/your_first_pipeline.webp';
 
@@ -48,6 +50,8 @@ defineOptions({ name: 'ShowcaseSection' });
 
 const homePageStore = useHomePageStore();
 const { showcase } = storeToRefs(homePageStore);
+
+const imgSrc = computed(() => getImageUrl(showcase.value.image) || pipelineShot);
 </script>
 
 <style scoped>
