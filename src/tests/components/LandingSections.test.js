@@ -65,23 +65,27 @@ describe('AudienceSection', () => {
     expect(cards[0].find('.audience__icon > *').attributes('name')).toBe('code');
   });
 
-  it('falls back to the built-in copy and illustration when the CMS is empty', () => {
+  it('renders nothing when the CMS carries no audiences section', () => {
     const wrapper = mountWith(AudienceSection, {});
 
-    expect(wrapper.find('.section-heading__eyebrow').text()).toBe("Who it's for");
-    expect(wrapper.find('.section-heading__title').text()).toBe('Who uses RuzivoFlow?');
-    expect(wrapper.find('.audience__art').attributes('src')).toContain('visual-data');
-    expect(wrapper.findAll('.audience__card').length).toBeGreaterThan(0);
+    expect(wrapper.find('.audience').exists()).toBe(false);
   });
 
-  it('drops the eyebrow the editor cleared instead of restoring the default', () => {
+  it('drops the eyebrow and cards the editor cleared', () => {
     const wrapper = mountWith(AudienceSection, {
       audiences: { eyebrow: '', title: 'Who uses RuzivoFlow?', items: [] },
     });
 
     expect(wrapper.find('.section-heading__eyebrow').exists()).toBe(false);
-    // Items are required content, so an empty list still falls back.
-    expect(wrapper.findAll('.audience__card').length).toBeGreaterThan(0);
+    expect(wrapper.findAll('.audience__card')).toHaveLength(0);
+  });
+
+  it('keeps the bundled illustration when the editor picked no artwork', () => {
+    const wrapper = mountWith(AudienceSection, {
+      audiences: { title: 'Who uses RuzivoFlow?', image: null, items: [] },
+    });
+
+    expect(wrapper.find('.audience__art').attributes('src')).toContain('visual-data');
   });
 });
 
@@ -91,9 +95,17 @@ describe('PopularNodesSection', () => {
   });
 
   it('shows no artwork until an editor picks one', () => {
-    const wrapper = mountWith(PopularNodesSection, {});
+    const wrapper = mountWith(PopularNodesSection, {
+      popularNodes: { title: 'Popular nodes', image: null, items: [] },
+    });
 
     expect(wrapper.find('.nodes__art').exists()).toBe(false);
+  });
+
+  it('renders nothing when the CMS carries no popular nodes section', () => {
+    const wrapper = mountWith(PopularNodesSection, {});
+
+    expect(wrapper.find('.nodes').exists()).toBe(false);
   });
 
   it('shows the artwork the CMS provides', () => {
@@ -190,11 +202,17 @@ describe('AiSection', () => {
   });
 
   it('inherits the artwork the call-to-action used to carry', () => {
-    const wrapper = mountWith(AiSection, {});
+    const wrapper = mountWith(AiSection, {
+      ai: { title: 'Describe it.', image: null, items: [] },
+    });
 
     expect(wrapper.find('.ai__art').attributes('src')).toContain('code-sample');
-    expect(wrapper.find('.section-heading__eyebrow').text()).toBe('AI assistant');
-    expect(wrapper.findAll('.ai__feature')).toHaveLength(2);
+  });
+
+  it('renders nothing when the CMS carries no AI section', () => {
+    const wrapper = mountWith(AiSection, {});
+
+    expect(wrapper.find('.ai').exists()).toBe(false);
   });
 
   it('renders a feature without a link as plain content', () => {

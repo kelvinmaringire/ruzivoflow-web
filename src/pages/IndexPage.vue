@@ -127,31 +127,29 @@ const offlineDetail = computed(() => {
   return message;
 });
 
-const DEFAULT_META_TITLE = 'Home';
-const DEFAULT_META_DESCRIPTION = 'Ruzivoflow is a visual node editor for data workflows — import, clean, transform, '
-  + 'analyze, and visualize data without writing boilerplate code.';
-
-// Title and description come from the page's Promote tab in the Wagtail admin.
+// Title and description come from the page's Promote tab in the Wagtail admin,
+// falling back to the page's own title there rather than to bundled copy.
 const metaTitle = computed(
-  () => homepage.value?.meta?.seo_title?.trim() || DEFAULT_META_TITLE,
+  () => homepage.value?.meta?.seo_title?.trim() || homepage.value?.title?.trim() || '',
 );
 const metaDescription = computed(
-  () => homepage.value?.meta?.search_description?.trim() || DEFAULT_META_DESCRIPTION,
+  () => homepage.value?.meta?.search_description?.trim() || '',
 );
 
-useMeta(() => ({
-  title: metaTitle.value,
-  meta: {
-    description: {
-      name: 'description',
-      content: metaDescription.value,
-    },
+useMeta(() => {
+  const meta = {
     keywords: {
       name: 'keywords',
       content: 'data workflow, node editor, data visualization, no-code data pipeline, data automation, ETL, machine learning',
     },
-  },
-}));
+  };
+
+  if (metaDescription.value) {
+    meta.description = { name: 'description', content: metaDescription.value };
+  }
+
+  return { title: metaTitle.value, meta };
+});
 
 async function retryLoad() {
   retrying.value = true;

@@ -1,5 +1,5 @@
 <template>
-  <section class="audience lp-section">
+  <section v-if="section" class="audience lp-section">
     <div class="lp-wrap">
       <div class="audience__intro">
         <SectionHeading
@@ -49,7 +49,7 @@ defineOptions({ name: 'AudienceSection' });
 const homePageStore = useHomePageStore();
 const { audienceSection: section } = storeToRefs(homePageStore);
 
-const artSrc = computed(() => getImageUrl(section.value.image) || visualDataSvg);
+const artSrc = computed(() => getImageUrl(section.value?.image) || visualDataSvg);
 </script>
 
 <style scoped>

@@ -1,17 +1,25 @@
 <template>
   <q-page class="pricing-page">
-    <div class="pricing-wrap">
+    <!-- Nothing is bundled with the app, so an unreachable CMS leaves no copy to show. -->
+    <div v-if="loaded && !hasContent" class="pricing-wrap pricing-unavailable">
+      <q-icon name="cloud_off" size="2.5rem" color="orange-5" />
+      <p class="pricing-unavailable__text">
+        We couldn't load the pricing plans right now. Please try again in a moment.
+      </p>
+    </div>
+
+    <div v-else class="pricing-wrap">
       <!-- Hero -->
       <section class="pricing-hero" aria-labelledby="pricing-title">
         <div class="pricing-hero__copy">
           <div v-if="heroEyebrow" class="text-overline text-grey-5">{{ heroEyebrow }}</div>
-          <h1 id="pricing-title" class="pricing-hero__title">
+          <h1 v-if="pageTitle" id="pricing-title" class="pricing-hero__title">
             {{ pageTitle }}
           </h1>
           <p v-if="pageTagline" class="pricing-hero__tagline">
             {{ pageTagline }}
           </p>
-          <p class="pricing-hero__subtitle">
+          <p v-if="pageSubtitle" class="pricing-hero__subtitle">
             {{ pageSubtitle }}
           </p>
         </div>
@@ -29,7 +37,7 @@
       </section>
 
       <!-- Billing toggle -->
-      <div class="pricing-toggle-row">
+      <div v-if="plans.length" class="pricing-toggle-row">
         <div
           class="pricing-toggle"
           role="group"
@@ -101,6 +109,7 @@
           </div>
 
           <q-btn
+            v-if="plan.cta"
             unelevated
             rounded
             no-caps
@@ -137,8 +146,12 @@
       </p>
 
       <!-- FAQ -->
-      <section class="pricing-faq" aria-labelledby="pricing-faq-title">
-        <h2 id="pricing-faq-title" class="pricing-faq__title">
+      <section
+        v-if="faqs.length"
+        class="pricing-faq"
+        :aria-labelledby="faqsTitle ? 'pricing-faq-title' : undefined"
+      >
+        <h2 v-if="faqsTitle" id="pricing-faq-title" class="pricing-faq__title">
           {{ faqsTitle }}
         </h2>
         <q-list bordered class="pricing-faq__list">
@@ -161,15 +174,15 @@
       </section>
 
       <!-- Bottom CTA -->
-      <section class="pricing-bottom-cta">
+      <section v-if="hasBottomCta" class="pricing-bottom-cta">
         <div class="pricing-bottom-cta__inner">
-          <h2 class="pricing-bottom-cta__title">
+          <h2 v-if="bottomCtaTitle" class="pricing-bottom-cta__title">
             {{ bottomCtaTitle }}
           </h2>
-          <p class="pricing-bottom-cta__text">
+          <p v-if="bottomCtaText" class="pricing-bottom-cta__text">
             {{ bottomCtaText }}
           </p>
-          <div class="pricing-bottom-cta__actions">
+          <div v-if="visibleCtaButtons.length" class="pricing-bottom-cta__actions">
             <q-btn
               v-for="button in visibleCtaButtons"
               :key="button.label"
@@ -235,6 +248,7 @@ const {
   bottomCtaText,
   bottomCtaButtons,
   comparisonNote,
+  loaded,
 } = storeToRefs(pricingStore);
 
 const { setBillingInterval, fetchPricing } = pricingStore;
@@ -245,23 +259,23 @@ onMounted(() => {
   fetchPricing();
 });
 
-const DEFAULT_META_DESCRIPTION = 'Ruzivoflow pricing: Starter free, Pro for the full node library, '
-  + 'Enterprise for teams. Monthly and yearly billing.';
-
-// Title and description come from the page's Promote tab in the Wagtail admin.
-useMeta(() => ({
-  title: seoTitle.value?.trim() || 'Pricing',
-  meta: {
-    description: {
-      name: 'description',
-      content: searchDescription.value?.trim() || DEFAULT_META_DESCRIPTION,
-    },
+// Title and description come from the page's Promote tab in the Wagtail admin,
+// falling back to the page's own heading rather than to bundled copy.
+useMeta(() => {
+  const description = searchDescription.value?.trim();
+  const meta = {
     keywords: {
       name: 'keywords',
       content: 'Ruzivoflow pricing, data workflow plans, node editor pricing, starter plan, pro plan, enterprise plan',
     },
-  },
-}));
+  };
+
+  if (description) {
+    meta.description = { name: 'description', content: description };
+  }
+
+  return { title: seoTitle.value?.trim() || pageTitle.value?.trim() || '', meta };
+});
 
 function displayPrice(plan) {
   const label = plan.priceLabel?.[billingInterval.value];
@@ -292,6 +306,13 @@ const visibleCtaButtons = computed(() => bottomCtaButtons.value.filter((button) 
   return true;
 }));
 
+/** Everything on this page is CMS-owned, so "no content" means the fetch found none. */
+const hasContent = computed(() => Boolean(pageTitle.value || plans.value.length));
+
+const hasBottomCta = computed(
+  () => Boolean(bottomCtaTitle.value || bottomCtaText.value || visibleCtaButtons.value.length),
+);
+
 const buttonColor = (button) => BUTTON_COLORS[button.kind] || 'primary';
 
 /** In-app paths stay on the router; anything absolute goes to the browser. */
@@ -318,6 +339,22 @@ function onPlanCta(plan) {
   max-width: 1200px;
   margin: 0 auto;
   padding: 28px 16px 56px;
+}
+
+.pricing-unavailable {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  text-align: center;
+  padding-top: 80px;
+}
+
+.pricing-unavailable__text {
+  margin: 0;
+  max-width: 34em;
+  color: rgba(255, 255, 255, 0.68);
+  line-height: 1.6;
 }
 
 .pricing-hero {

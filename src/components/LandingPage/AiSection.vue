@@ -1,5 +1,5 @@
 <template>
-  <section class="ai lp-section">
+  <section v-if="section" class="ai lp-section">
     <div class="lp-wrap">
       <div class="ai__card" v-reveal>
         <div class="ai__copy">
@@ -58,7 +58,7 @@ defineOptions({ name: 'AiSection' });
 const homePageStore = useHomePageStore();
 const { aiSection: section } = storeToRefs(homePageStore);
 
-const artSrc = computed(() => getImageUrl(section.value.image) || codeSampleSvg);
+const artSrc = computed(() => getImageUrl(section.value?.image) || codeSampleSvg);
 </script>
 
 <style scoped>

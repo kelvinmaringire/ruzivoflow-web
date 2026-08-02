@@ -1,5 +1,5 @@
 <template>
-  <section class="capabilities lp-section">
+  <section v-if="section" class="capabilities lp-section">
     <div class="lp-wrap capabilities__grid">
       <img
         :src="artSrc"
@@ -52,7 +52,7 @@ defineOptions({ name: 'CapabilitiesSection' });
 const homePageStore = useHomePageStore();
 const { capabilitiesSection: section } = storeToRefs(homePageStore);
 
-const artSrc = computed(() => getImageUrl(section.value.image) || dataAnalysisSvg);
+const artSrc = computed(() => getImageUrl(section.value?.image) || dataAnalysisSvg);
 </script>
 
 <style scoped>

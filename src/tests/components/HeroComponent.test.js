@@ -64,13 +64,16 @@ describe('HeroComponent CTA buttons', () => {
     expect(flat.to).toBe('/documentation#getting-started/introduction');
   });
 
-  it('falls back to the built-in targets when the CMS omits them', () => {
-    const [outline, flat] = ctaButtons(mountHero({ hero: { heroTitle: 'Hero' } }));
+  it('renders no buttons when the CMS omits them', () => {
+    expect(ctaButtons(mountHero({ hero: { heroTitle: 'Hero' } }))).toHaveLength(0);
+  });
 
-    expect(outline.label).toBe('Try Ruzivoflow');
-    expect(outline.to).toBe('/auth/login');
-    expect(flat.label).toBe('Read the Docs');
-    expect(flat.to).toBe('/documentation#getting-started/introduction');
+  it('drops a button the CMS gave a label but no destination', () => {
+    const buttons = ctaButtons(mountHero({
+      hero: { ...CMS_HERO, heroFlatButtonHref: '' },
+    }));
+
+    expect(buttons.map((b) => b.label)).toEqual(['Try Ruzivoflow']);
   });
 
   it('hands absolute CMS destinations to the browser instead of the router', () => {

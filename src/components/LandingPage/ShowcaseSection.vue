@@ -1,5 +1,5 @@
 <template>
-  <section class="showcase lp-section">
+  <section v-if="showcase" class="showcase lp-section">
     <div class="lp-wrap showcase__grid">
       <div class="showcase__copy" v-reveal>
         <SectionHeading
@@ -51,7 +51,7 @@ defineOptions({ name: 'ShowcaseSection' });
 const homePageStore = useHomePageStore();
 const { showcase } = storeToRefs(homePageStore);
 
-const imgSrc = computed(() => getImageUrl(showcase.value.image) || pipelineShot);
+const imgSrc = computed(() => getImageUrl(showcase.value?.image) || pipelineShot);
 </script>
 
 <style scoped>

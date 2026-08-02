@@ -1,5 +1,5 @@
 <template>
-  <section class="nodes lp-section">
+  <section v-if="section" class="nodes lp-section">
     <div class="lp-wrap">
       <SectionHeading
         :eyebrow="section.eyebrow"
@@ -48,7 +48,7 @@ const homePageStore = useHomePageStore();
 const { popularNodesSection: section } = storeToRefs(homePageStore);
 
 // This section ships without artwork; it only appears once an editor picks one.
-const artSrc = computed(() => getImageUrl(section.value.image));
+const artSrc = computed(() => getImageUrl(section.value?.image));
 </script>
 
 <style scoped>

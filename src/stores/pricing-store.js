@@ -43,151 +43,39 @@ const CMS_TEXT_FIELDS = [
   'bottomCtaText',
 ];
 
+/** StreamField lists carried by the same payload. */
+const CMS_LIST_FIELDS = ['plans', 'faqs', 'bottomCtaButtons'];
+
 /**
- * Pricing structure for /pricing. These are fallback defaults rendered
- * immediately on load and while offline; fetchPricing() overwrites them
- * with the live Wagtail PricingPage content (same shape).
+ * The CMS-owned slice of state, built from a PricingPage payload — or blank
+ * when there is none. /pricing renders nothing the Wagtail admin does not
+ * supply, so this is also the initial state.
  */
+function cmsState(page) {
+  const data = page || {};
+  const state = {};
+
+  CMS_TEXT_FIELDS.forEach((key) => {
+    state[key] = data[key] ?? '';
+  });
+  CMS_LIST_FIELDS.forEach((key) => {
+    state[key] = Array.isArray(data[key]) ? data[key] : [];
+  });
+
+  state.heroImage = data.heroImage ?? null;
+  state.yearlyDiscountPercent = data.yearlyDiscountPercent ?? 0;
+  /** Browser/meta copy from the page's Promote tab in Wagtail. */
+  state.seoTitle = data.meta?.seo_title ?? '';
+  state.searchDescription = data.meta?.search_description ?? '';
+
+  return state;
+}
+
 export const usePricingStore = defineStore('pricing', {
   state: () => ({
-    heroEyebrow: 'Plans',
-    pageTitle: 'Pricing',
-    /** Browser/meta copy from the page's Promote tab in Wagtail. */
-    seoTitle: '',
-    searchDescription: '',
-    pageTagline: 'Start free. Scale when you need more power.',
-    pageSubtitle:
-      'Build visual data workflows with the same node editor across Starter, Pro, and Enterprise. '
-      + 'Pick a plan that matches how you load, transform, chart, and ship data.',
-    heroImage: null,
-    heroImageAlt: '',
-    currency: 'ZAR',
-    currencySymbol: 'R',
+    ...cmsState(null),
+    /** Which column of the price table the visitor is looking at — not CMS content. */
     billingInterval: 'monthly',
-    yearlyDiscountPercent: 33,
-    billingMonthlyLabel: 'Monthly',
-    billingYearlyLabel: 'Yearly',
-    billingSaveLabel: 'Save {percent}%',
-    billingNote: 'Demo pricing — structure ready for paid launch. Currently free to use.',
-    monthlyPeriodLabel: 'month',
-    yearlyPeriodLabel: 'mo, billed yearly',
-    freePriceLabel: 'Free',
-    contactPriceLabel: 'Contact us',
-    featureIncludedIcon: 'check_circle',
-    featureExcludedIcon: 'remove_circle_outline',
-    bottomCtaButtons: [
-      {
-        label: 'Dashboard', icon: 'dashboard', href: '/dashboard', kind: 'accent', audience: 'authenticated',
-      },
-      {
-        label: 'Create account', icon: 'rocket_launch', href: '/auth/register', kind: 'primary', audience: 'anonymous',
-      },
-      {
-        label: 'Read documentation', icon: 'school', href: '/documentation', kind: 'outline', audience: 'all',
-      },
-    ],
-    faqsTitle: 'Frequently asked questions',
-    bottomCtaTitle: 'Ready to build a workflow?',
-    bottomCtaText:
-      'Open the node editor, connect Read → Transform → Chart → Export, '
-      + 'and ship results without writing boilerplate.',
-    plans: [
-      {
-        id: 'starter',
-        name: 'Starter',
-        badge: null,
-        highlighted: false,
-        description: 'For individuals exploring visual data workflows.',
-        price: {
-          monthly: 0,
-          yearly: 0,
-        },
-        priceLabel: {
-          monthly: 'Free',
-          yearly: 'Free',
-        },
-        cta: {
-          label: 'Get started',
-          to: { name: 'register' },
-          kind: 'outline',
-        },
-        features: [
-          { text: 'Up to 5 workflows', included: true },
-          { text: 'All data manipulation nodes', included: true },
-          { text: 'All visualization / chart nodes', included: true },
-          { text: 'All machine learning nodes', included: true },
-          { text: 'Local export via Save File', included: true },
-          { text: 'Community documentation', included: true },
-          { text: 'Miscellaneous nodes (Python, Rest API, Fuzzy Join, Save Code, Scheduler)', included: false },
-          { text: 'AI assistant for creating nodes', included: false },
-        ],
-      },
-      {
-        id: 'pro',
-        name: 'Pro',
-        badge: 'Most popular',
-        highlighted: true,
-        description: 'For builders who need the full node library and unlimited workflows.',
-        price: {
-          monthly: 300,
-          yearly: 200,
-        },
-        priceLabel: {
-          monthly: null,
-          yearly: null,
-        },
-        cta: {
-          label: 'Start Pro',
-          to: { name: 'register' },
-          kind: 'primary',
-        },
-        features: [
-          { text: 'Everything in Starter', included: true },
-          { text: 'Unlimited workflows', included: true },
-          { text: 'Python Code & Rest API nodes', included: true },
-          { text: 'Fuzzy Join, Save Code & Scheduler', included: true },
-          { text: 'AI assistant to help create nodes', included: true },
-          { text: 'Priority email support', included: true },
-          { text: 'SSO & private infrastructure', included: false },
-        ],
-      },
-      {
-        id: 'enterprise',
-        name: 'Enterprise',
-        badge: null,
-        highlighted: false,
-        description: 'For teams that need control, security, and dedicated support.',
-        price: {
-          monthly: null,
-          yearly: null,
-        },
-        priceLabel: {
-          monthly: 'Contact us',
-          yearly: 'Contact us',
-        },
-        cta: {
-          label: 'Talk to sales',
-          action: 'tawk',
-          message:
-            "Hi — I'm interested in the Enterprise plan and would like to talk about a demo.",
-          kind: 'outline',
-        },
-        features: [
-          { text: 'Everything in Starter & Pro', included: true },
-          { text: 'Custom deployment options', included: true },
-          { text: 'Private / on-prem infrastructure', included: true },
-          { text: 'SSO & advanced access controls', included: true },
-          { text: 'Usage analytics & audit logs', included: true },
-          { text: 'Dedicated onboarding', included: true },
-          { text: 'SLA & priority support', included: true },
-          { text: 'Custom node / integration requests', included: true },
-        ],
-      },
-    ],
-    comparisonNote:
-      'Starter includes up to 5 workflows plus all data manipulation, visualization, and ML nodes. '
-      + 'Pro adds unlimited workflows, Miscellaneous nodes (Python, Rest API, Fuzzy Join, Save Code, Scheduler), '
-      + 'and the AI assistant for creating nodes. Enterprise includes both plus deployment and support controls.',
     /**
      * App plan catalog from GET /pricing/plans/
      * Shape: id, slug, name, is_default, max_workflows,
@@ -204,38 +92,7 @@ export const usePricingStore = defineStore('pricing', {
     featureGates: null,
     entitlementsLoaded: false,
     entitlementsError: null,
-    faqs: [
-      {
-        id: 'free-now',
-        question: 'Is Ruzivoflow free right now?',
-        answer:
-          'Yes — while we grow, you can use the product freely. This page shows the plan '
-          + 'structure we will use when paid tiers launch. Prices are demo values.',
-      },
-      {
-        id: 'yearly',
-        question: 'How does yearly billing work?',
-        answer:
-          'Yearly billing is charged per month equivalent at a discount versus monthly. '
-          + 'You can switch intervals anytime before checkout goes live.',
-      },
-      {
-        id: 'upgrade',
-        question: 'Can I upgrade from Starter to Pro later?',
-        answer:
-          'Yes. Your workflows and documents stay with your account. Upgrading unlocks '
-          + 'unlimited workflows, Miscellaneous nodes (Python, Rest API, Fuzzy Join, Save Code, Scheduler), '
-          + 'and the AI assistant.',
-      },
-      {
-        id: 'enterprise',
-        question: 'What does Enterprise include?',
-        answer:
-          'Enterprise includes everything in Starter and Pro, plus private deployment, SSO, '
-          + 'and a dedicated support path. Contact us for a quote.',
-      },
-    ],
-    loaded: true,
+    loaded: false,
     loadError: null,
   }),
 
@@ -366,8 +223,8 @@ export const usePricingStore = defineStore('pricing', {
 
     /**
      * GET the marketing pricing payload from the Wagtail PricingPage
-     * (/admin/pages/4/edit/ — slug "pricing"). Falls back to the bundled
-     * defaults above on failure so the page stays usable offline.
+     * (/admin/pages/4/edit/ — slug "pricing"). A failed or missing page
+     * leaves the CMS-owned state blank; the page has no bundled copy.
      */
     async fetchPricing() {
       this.loadError = null;
@@ -375,29 +232,10 @@ export const usePricingStore = defineStore('pricing', {
         const response = await api.get('api/v2/pages/', {
           params: { type: 'pricing.PricingPage', slug: 'pricing', fields: '*' },
         });
-        const page = response.data?.items?.[0];
-        if (page) {
-          // Every scalar the CMS carries: a key the payload omits keeps its
-          // built-in value, but one an editor cleared is honoured as empty.
-          CMS_TEXT_FIELDS.forEach((key) => {
-            if (page[key] !== undefined && page[key] !== null) this[key] = page[key];
-          });
-          this.heroImage = page.heroImage ?? null;
-          this.yearlyDiscountPercent = page.yearlyDiscountPercent ?? this.yearlyDiscountPercent;
-          this.seoTitle = page.meta?.seo_title ?? '';
-          this.searchDescription = page.meta?.search_description ?? '';
-          if (Array.isArray(page.plans) && page.plans.length) {
-            this.plans = page.plans;
-          }
-          if (Array.isArray(page.faqs) && page.faqs.length) {
-            this.faqs = page.faqs;
-          }
-          if (Array.isArray(page.bottomCtaButtons) && page.bottomCtaButtons.length) {
-            this.bottomCtaButtons = page.bottomCtaButtons;
-          }
-        }
+        Object.assign(this, cmsState(response.data?.items?.[0]));
       } catch (err) {
         this.loadError = err;
+        Object.assign(this, cmsState(null));
       } finally {
         this.loaded = true;
       }

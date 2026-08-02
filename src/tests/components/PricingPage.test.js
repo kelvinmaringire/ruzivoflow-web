@@ -28,9 +28,41 @@ const MOUNT_OPTIONS = {
   },
 };
 
+const CMS_PLAN = {
+  id: 'pro',
+  name: 'Pro',
+  description: 'Test plan',
+  price: { monthly: 300, yearly: 200 },
+  priceLabel: { monthly: null, yearly: null },
+  cta: { label: 'Start Pro', kind: 'primary', to: { name: 'register' } },
+  features: [],
+};
+
+const CMS_CTA_BUTTONS = [
+  {
+    label: 'Dashboard', icon: 'dashboard', href: '/dashboard', kind: 'accent', audience: 'authenticated',
+  },
+  {
+    label: 'Create account', icon: 'rocket_launch', href: '/auth/register', kind: 'primary', audience: 'anonymous',
+  },
+  {
+    label: 'Read documentation', icon: 'school', href: '/documentation', kind: 'outline', audience: 'all',
+  },
+];
+
+/**
+ * The store holds nothing until the CMS answers, so every mount seeds the
+ * payload it is meant to render.
+ */
 function mountPricing({ cms = {}, authenticated = false } = {}) {
   const store = usePricingStore();
-  Object.assign(store, cms);
+  Object.assign(store, {
+    pageTitle: 'Pricing',
+    plans: [CMS_PLAN],
+    bottomCtaButtons: CMS_CTA_BUTTONS,
+    loaded: true,
+    ...cms,
+  });
   useAuthStore().isAuthenticated = authenticated;
   return mount(PricingPage, MOUNT_OPTIONS);
 }
@@ -136,6 +168,13 @@ describe('PricingPage chrome', () => {
     expect(buttons.map((b) => b.attributes('label'))).toEqual(['Dashboard', 'Read documentation']);
     expect(buttons[0].attributes('to')).toBe('/dashboard');
     expect(buttons[0].attributes('icon')).toBe('dashboard');
+  });
+
+  it('shows an unavailable notice when the CMS returned nothing', () => {
+    const wrapper = mountPricing({ cms: { pageTitle: '', plans: [] } });
+
+    expect(wrapper.find('.pricing-unavailable').exists()).toBe(true);
+    expect(wrapper.find('.pricing-hero').exists()).toBe(false);
   });
 
   it('renders whatever buttons the CMS provides', () => {

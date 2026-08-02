@@ -1,5 +1,5 @@
 <template>
-  <section class="how lp-section">
+  <section v-if="section" class="how lp-section">
     <div class="lp-wrap">
       <SectionHeading
         :eyebrow="section.eyebrow"
@@ -64,7 +64,7 @@ defineOptions({ name: 'HowItWorksSection' });
 const homePageStore = useHomePageStore();
 const { howItWorksSection: section } = storeToRefs(homePageStore);
 
-const artSrc = computed(() => getImageUrl(section.value.image) || firmwareSvg);
+const artSrc = computed(() => getImageUrl(section.value?.image) || firmwareSvg);
 </script>
 
 <style scoped>
