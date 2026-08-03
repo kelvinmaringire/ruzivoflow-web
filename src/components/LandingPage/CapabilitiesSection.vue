@@ -1,7 +1,8 @@
 <template>
   <section v-if="section" class="capabilities lp-section">
-    <div class="lp-wrap capabilities__grid">
+    <div class="lp-wrap capabilities__grid" :class="{ 'capabilities__grid--no-art': !artSrc }">
       <img
+        v-if="artSrc"
         :src="artSrc"
         alt=""
         aria-hidden="true"
@@ -45,14 +46,14 @@ import { storeToRefs } from 'pinia';
 import { useHomePageStore } from '../../stores/homepage-store';
 import { getImageUrl } from '../../utils/imageUtils';
 import SectionHeading from './SectionHeading.vue';
-import dataAnalysisSvg from '../../assets/home/data-analysis.svg';
 
 defineOptions({ name: 'CapabilitiesSection' });
 
 const homePageStore = useHomePageStore();
 const { capabilitiesSection: section } = storeToRefs(homePageStore);
 
-const artSrc = computed(() => getImageUrl(section.value?.image) || dataAnalysisSvg);
+// Artwork is optional: the section shows one only once an editor picks it.
+const artSrc = computed(() => getImageUrl(section.value?.image));
 </script>
 
 <style scoped>
@@ -130,6 +131,10 @@ const artSrc = computed(() => getImageUrl(section.value?.image) || dataAnalysisS
   .capabilities__grid {
     grid-template-columns: 0.85fr 1.15fr;
     gap: 48px;
+  }
+
+  .capabilities__grid--no-art {
+    grid-template-columns: 1fr;
   }
 
   .capabilities__art {

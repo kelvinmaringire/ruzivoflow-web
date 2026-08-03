@@ -9,6 +9,7 @@
 
       <div class="how__body">
         <img
+          v-if="artSrc"
           :src="artSrc"
           alt=""
           aria-hidden="true"
@@ -57,14 +58,14 @@ import { storeToRefs } from 'pinia';
 import { useHomePageStore } from '../../stores/homepage-store';
 import { getImageUrl } from '../../utils/imageUtils';
 import SectionHeading from './SectionHeading.vue';
-import firmwareSvg from '../../assets/home/firmware.svg';
 
 defineOptions({ name: 'HowItWorksSection' });
 
 const homePageStore = useHomePageStore();
 const { howItWorksSection: section } = storeToRefs(homePageStore);
 
-const artSrc = computed(() => getImageUrl(section.value?.image) || firmwareSvg);
+// Artwork is optional: the section shows one only once an editor picks it.
+const artSrc = computed(() => getImageUrl(section.value?.image));
 </script>
 
 <style scoped>

@@ -11,7 +11,7 @@
         <template #avatar>
           <q-icon name="info" />
         </template>
-        Workflow management and the node editor are desktop-only.
+        {{ narrowLayoutMessage }}
         <template #action>
           <q-btn flat rounded no-caps label="OK" color="primary" />
         </template>
@@ -623,6 +623,12 @@ useMeta({ title: 'Workflows' });
 
 const isMobile = computed(() => $q.screen.lt.md);
 const hasWorkflows = computed(() => (workflows.value?.length || 0) > 0);
+
+// In the desktop app this banner can only mean the window was made narrower
+// than the `md` breakpoint, so "desktop-only" would be nonsense there.
+const narrowLayoutMessage = computed(() => (Platform.is.electron
+  ? 'Widen or maximize the window to manage workflows and open the node editor.'
+  : 'Workflow management and the node editor are desktop-only.'));
 const pageLead = computed(() => {
   if (!hasWorkflows.value) {
     return 'A workflow is your project canvas. Create one below, '

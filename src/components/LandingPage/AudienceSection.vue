@@ -1,7 +1,7 @@
 <template>
   <section v-if="section" class="audience lp-section">
     <div class="lp-wrap">
-      <div class="audience__intro">
+      <div class="audience__intro" :class="{ 'audience__intro--no-art': !artSrc }">
         <SectionHeading
           :eyebrow="section.eyebrow"
           :title="section.title"
@@ -9,6 +9,7 @@
           :center="false"
         />
         <img
+          v-if="artSrc"
           :src="artSrc"
           alt=""
           aria-hidden="true"
@@ -42,14 +43,14 @@ import { storeToRefs } from 'pinia';
 import { useHomePageStore } from '../../stores/homepage-store';
 import { getImageUrl } from '../../utils/imageUtils';
 import SectionHeading from './SectionHeading.vue';
-import visualDataSvg from '../../assets/home/visual-data.svg';
 
 defineOptions({ name: 'AudienceSection' });
 
 const homePageStore = useHomePageStore();
 const { audienceSection: section } = storeToRefs(homePageStore);
 
-const artSrc = computed(() => getImageUrl(section.value?.image) || visualDataSvg);
+// Artwork is optional: the section shows one only once an editor picks it.
+const artSrc = computed(() => getImageUrl(section.value?.image));
 </script>
 
 <style scoped>
@@ -128,6 +129,10 @@ const artSrc = computed(() => getImageUrl(section.value?.image) || visualDataSvg
 @media (min-width: 900px) {
   .audience__intro {
     grid-template-columns: 1.1fr 0.9fr;
+  }
+
+  .audience__intro--no-art {
+    grid-template-columns: 1fr;
   }
 
   .audience__art {

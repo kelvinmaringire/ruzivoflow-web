@@ -170,6 +170,26 @@ describe('PricingPage chrome', () => {
     expect(buttons[0].attributes('icon')).toBe('dashboard');
   });
 
+  it('runs the hero copy-only until an editor picks a hero image', () => {
+    const wrapper = mountPricing();
+
+    expect(wrapper.find('.pricing-hero__visual').exists()).toBe(false);
+    expect(wrapper.find('.pricing-hero').classes()).toContain('pricing-hero--no-art');
+  });
+
+  it('shows the hero image the CMS provides', () => {
+    const wrapper = mountPricing({
+      cms: {
+        heroImage: { image: 'http://cms.test/media/pricing.svg', name: 'pricing' },
+        heroImageAlt: 'Plans illustration',
+      },
+    });
+
+    const img = wrapper.find('.pricing-hero__img');
+    expect(img.attributes('src')).toBe('http://cms.test/media/pricing.svg');
+    expect(img.attributes('alt')).toBe('Plans illustration');
+  });
+
   it('shows an unavailable notice when the CMS returned nothing', () => {
     const wrapper = mountPricing({ cms: { pageTitle: '', plans: [] } });
 

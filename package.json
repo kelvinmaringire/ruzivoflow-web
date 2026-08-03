@@ -16,8 +16,9 @@
     "prebuild": "npm run generate:sitemap && npm run sync:schemas",
     "build": "cross-env NODE_OPTIONS=--max-old-space-size=8192 quasar build",
     "dev:electron": "cross-env NODE_OPTIONS=--max-old-space-size=8192 quasar dev -m electron",
-    "build:electron": "cross-env NODE_OPTIONS=--max-old-space-size=8192 quasar build -m electron",
-    "build:electron:debug": "cross-env NODE_OPTIONS=--max-old-space-size=8192 quasar build -m electron --debug",
+    "seed:wincodesign": "node scripts/seed-wincodesign-cache.js",
+    "build:electron": "npm run seed:wincodesign && cross-env NODE_OPTIONS=--max-old-space-size=8192 quasar build -m electron",
+    "build:electron:debug": "npm run seed:wincodesign && cross-env NODE_OPTIONS=--max-old-space-size=8192 quasar build -m electron --debug",
     "update:browserslist": "npx update-browserslist-db@latest"
   },
   "dependencies": {

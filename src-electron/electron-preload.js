@@ -24,4 +24,9 @@ contextBridge.exposeInMainWorld('ruzivoElectron', {
   openExternal(url) {
     return ipcRenderer.invoke('ruzivo:open-external', url);
   },
+  // Lets the node editor's "window too narrow" gate put the window back to a
+  // size the editor can actually render in.
+  maximizeWindow() {
+    return ipcRenderer.invoke('ruzivo:maximize-window');
+  },
 });

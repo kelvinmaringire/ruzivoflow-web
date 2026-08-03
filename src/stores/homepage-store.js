@@ -55,6 +55,34 @@ export const useHomePageStore = defineStore('homepage', {
     aiSection(state) {
       return state.homepage?.ai ?? null;
     },
+
+    /**
+     * Desktop-app download. Shown on the homepage and the pricing page, so both
+     * read this one section and a new build only has to be published once.
+     */
+    downloadSection(state) {
+      return state.homepage?.download ?? null;
+    },
+
+    /**
+     * Legal copy. The API serves `legal` as a StreamField list (capped at one
+     * block), so it has to be unwrapped — reading `homepage.privacy_policy`
+     * directly always came back undefined and left both pages showing their
+     * "not available" banner.
+     */
+    legalBlock(state) {
+      const block = state.homepage?.legal;
+      if (Array.isArray(block)) return block[0] ?? null;
+      return block ?? null;
+    },
+
+    privacyPolicyHtml() {
+      return this.legalBlock?.privacy_policy || '';
+    },
+
+    termsOfServiceHtml() {
+      return this.legalBlock?.terms_of_service || '';
+    },
   },
 
   actions: {

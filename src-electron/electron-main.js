@@ -144,14 +144,36 @@ function createWindow() {
    */
   mainWindow = new BrowserWindow({
     icon: windowIconPath(),
-    width: 1000,
-    height: 600,
-    useContentSize: true,
+    title: 'Ruzivoflow',
+
+    // Sizes are window sizes (no useContentSize), so they line up with the
+    // minimums below. The old 1000x600 content size sat under Quasar's `md`
+    // breakpoint (1024px), so a fresh install opened straight into the node
+    // editor's "Desktop only" gate — new users read that as the app being
+    // broken. Launch maximized instead, and never let the window shrink below
+    // the breakpoint.
+    width: 1440,
+    height: 900,
+    minWidth: 1024,
+    minHeight: 720,
+
+    // Show only once the renderer has painted, otherwise the window appears at
+    // its restored size and visibly jumps when maximize() lands.
+    show: false,
+
     webPreferences: {
       contextIsolation: true,
       // More info: https://v2.quasar.dev/quasar-cli-vite/developing-electron-apps/electron-preload-script
       preload: path.resolve(__dirname, process.env.QUASAR_ELECTRON_PRELOAD),
     },
+  });
+
+  mainWindow.maximize();
+
+  mainWindow.once('ready-to-show', () => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.show();
+    }
   });
 
   mainWindow.loadURL(process.env.APP_URL);
@@ -187,6 +209,17 @@ ipcMain.handle('ruzivo:open-external', (_event, url) => {
     return false;
   }
   shell.openExternal(url);
+  return true;
+});
+
+ipcMain.handle('ruzivo:maximize-window', () => {
+  if (!mainWindow || mainWindow.isDestroyed()) {
+    return false;
+  }
+  if (mainWindow.isMinimized()) {
+    mainWindow.restore();
+  }
+  mainWindow.maximize();
   return true;
 });
 

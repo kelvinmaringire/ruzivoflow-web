@@ -80,12 +80,13 @@ describe('AudienceSection', () => {
     expect(wrapper.findAll('.audience__card')).toHaveLength(0);
   });
 
-  it('keeps the bundled illustration when the editor picked no artwork', () => {
+  it('shows no artwork until an editor picks one', () => {
     const wrapper = mountWith(AudienceSection, {
       audiences: { title: 'Who uses RuzivoFlow?', image: null, items: [] },
     });
 
-    expect(wrapper.find('.audience__art').attributes('src')).toContain('visual-data');
+    expect(wrapper.find('.audience__art').exists()).toBe(false);
+    expect(wrapper.find('.audience__intro').classes()).toContain('audience__intro--no-art');
   });
 });
 
@@ -150,12 +151,27 @@ describe('ShowcaseSection', () => {
   it('hides the badge and bullet icon the editor cleared', () => {
     const wrapper = mountWith(ShowcaseSection, {
       showcase: {
-        title: 'T', description: 'D', bulletIcon: '', badgeLabel: '',
+        title: 'T',
+        description: 'D',
+        image: { image: 'http://cms.test/media/canvas.webp', name: 'canvas' },
+        bulletIcon: '',
+        badgeLabel: '',
       },
     });
 
     expect(wrapper.find('.showcase__badge').exists()).toBe(false);
     expect(wrapper.find('.showcase__bullets q-icon').exists()).toBe(false);
+  });
+
+  it('drops the framed screenshot until an editor picks an image', () => {
+    const wrapper = mountWith(ShowcaseSection, {
+      showcase: {
+        title: 'T', description: 'D', image: null, badgeLabel: 'Live canvas',
+      },
+    });
+
+    expect(wrapper.find('.showcase__visual').exists()).toBe(false);
+    expect(wrapper.find('.showcase__grid').classes()).toContain('showcase__grid--no-art');
   });
 });
 
@@ -201,12 +217,13 @@ describe('AiSection', () => {
     expect(features[1].find('.ai__feature-link').text()).toContain('See how it works');
   });
 
-  it('inherits the artwork the call-to-action used to carry', () => {
+  it('shows no artwork until an editor picks one', () => {
     const wrapper = mountWith(AiSection, {
       ai: { title: 'Describe it.', image: null, items: [] },
     });
 
-    expect(wrapper.find('.ai__art').attributes('src')).toContain('code-sample');
+    expect(wrapper.find('.ai__art').exists()).toBe(false);
+    expect(wrapper.find('.ai__card').classes()).toContain('ai__card--no-art');
   });
 
   it('renders nothing when the CMS carries no AI section', () => {

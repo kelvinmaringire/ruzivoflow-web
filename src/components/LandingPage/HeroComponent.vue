@@ -41,6 +41,24 @@
               v-bind="linkProps(flatButtonHref)"
             />
           </div>
+
+          <!--
+            Scrolls to the download section instead of linking away — visitors
+            find out there's a Windows build without losing their place.
+          -->
+          <div v-if="showDesktopButton" class="hero__desktopRow">
+            <q-btn
+              rounded
+              no-caps
+              unelevated
+              class="hero__cta hero__cta--desktop"
+              @click="scrollToDesktop"
+            >
+              <WindowsIcon class="hero__winicon q-mr-sm" />
+              <span class="hero__desktopLabel">{{ desktopButtonLabel }}</span>
+              <q-icon name="expand_more" size="18px" class="hero__desktopChevron" />
+            </q-btn>
+          </div>
         </div>
 
         <div class="hero__visual">
@@ -65,11 +83,12 @@ import { storeToRefs } from 'pinia';
 import { useHomePageStore } from '../../stores/homepage-store';
 import { useAuthStore } from '../../stores/auth-store';
 import { getImageUrl } from '../../utils/imageUtils';
+import WindowsIcon from './WindowsIcon.vue';
 
 defineOptions({ name: 'HeroComponent' });
 
 const homePageStore = useHomePageStore();
-const { homepage } = storeToRefs(homePageStore);
+const { homepage, downloadSection } = storeToRefs(homePageStore);
 const authStore = useAuthStore();
 const { isAuthenticated } = storeToRefs(authStore);
 
@@ -95,6 +114,27 @@ const outlineButtonHref = computed(() => (isAuthenticated.value
 const flatButtonLabel = computed(() => text(homepage.value?.heroFlatButtonTitle));
 
 const flatButtonHref = computed(() => text(homepage.value?.heroFlatButtonHref));
+
+const desktopButtonLabel = computed(() => text(homepage.value?.heroDesktopButtonTitle));
+
+const desktopTargetId = computed(() => text(homepage.value?.heroDesktopButtonTarget) || 'desktop-app');
+
+// No installer published means the section below never renders, so the button
+// would scroll to nothing.
+const showDesktopButton = computed(() => Boolean(
+  desktopButtonLabel.value && downloadSection.value?.downloadUrl,
+));
+
+const scrollToDesktop = () => {
+  // Falls back to the section itself, so renaming the target id in the CMS
+  // can't leave the button doing nothing.
+  const target = document.getElementById(desktopTargetId.value)
+    || document.querySelector('.download');
+  if (!target) return;
+
+  const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+  target.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+};
 
 const handleImageError = (event) => {
   event.target.style.display = 'none';
@@ -183,6 +223,54 @@ const handleImageError = (event) => {
 .hero__cta--secondary {
   border: 1px solid rgba(255, 255, 255, 0.14);
   background: rgba(255, 255, 255, 0.04);
+}
+
+.hero__desktopRow {
+  margin-top: 14px;
+}
+
+/* Windows blue rather than the orange brand accent, so it reads as a platform
+   badge and doesn't compete with the primary CTA above it. */
+.hero__cta--desktop {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 16px;
+  color: rgba(255, 255, 255, 0.92);
+  background: rgba(0, 120, 212, 0.12);
+  border: 1px solid rgba(0, 120, 212, 0.45);
+  transition: background 200ms ease, border-color 200ms ease, transform 200ms ease;
+}
+
+.hero__cta--desktop:hover {
+  background: rgba(0, 120, 212, 0.2);
+  border-color: rgba(0, 120, 212, 0.75);
+  transform: translateY(-2px);
+}
+
+.hero__winicon {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+}
+
+.hero__desktopLabel {
+  font-weight: 800;
+  letter-spacing: 0.2px;
+}
+
+.hero__desktopChevron {
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.hero__cta--desktop:hover .hero__desktopChevron {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero__cta--desktop:hover {
+    transform: none;
+  }
 }
 
 .hero__visual {

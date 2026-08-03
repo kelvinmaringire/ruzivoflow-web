@@ -1,7 +1,7 @@
 <template>
   <section v-if="section" class="ai lp-section">
     <div class="lp-wrap">
-      <div class="ai__card" v-reveal>
+      <div class="ai__card" :class="{ 'ai__card--no-art': !artSrc }" v-reveal>
         <div class="ai__copy">
           <SectionHeading
             :eyebrow="section.eyebrow"
@@ -34,6 +34,7 @@
         </div>
 
         <img
+          v-if="artSrc"
           :src="artSrc"
           alt=""
           aria-hidden="true"
@@ -51,14 +52,14 @@ import { storeToRefs } from 'pinia';
 import { useHomePageStore } from '../../stores/homepage-store';
 import { getImageUrl } from '../../utils/imageUtils';
 import SectionHeading from './SectionHeading.vue';
-import codeSampleSvg from '../../assets/home/code-sample.svg';
 
 defineOptions({ name: 'AiSection' });
 
 const homePageStore = useHomePageStore();
 const { aiSection: section } = storeToRefs(homePageStore);
 
-const artSrc = computed(() => getImageUrl(section.value?.image) || codeSampleSvg);
+// Artwork is optional: the section shows one only once an editor picks it.
+const artSrc = computed(() => getImageUrl(section.value?.image));
 </script>
 
 <style scoped>
@@ -171,6 +172,10 @@ const artSrc = computed(() => getImageUrl(section.value?.image) || codeSampleSvg
   .ai__card {
     grid-template-columns: 1.35fr 0.65fr;
     padding: 48px 40px;
+  }
+
+  .ai__card--no-art {
+    grid-template-columns: 1fr;
   }
 
   .ai__art {

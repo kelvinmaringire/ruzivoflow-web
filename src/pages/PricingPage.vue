@@ -10,7 +10,11 @@
 
     <div v-else class="pricing-wrap">
       <!-- Hero -->
-      <section class="pricing-hero" aria-labelledby="pricing-title">
+      <section
+        class="pricing-hero"
+        :class="{ 'pricing-hero--no-art': !heroImageSrc }"
+        aria-labelledby="pricing-title"
+      >
         <div class="pricing-hero__copy">
           <div v-if="heroEyebrow" class="text-overline text-grey-5">{{ heroEyebrow }}</div>
           <h1 v-if="pageTitle" id="pricing-title" class="pricing-hero__title">
@@ -24,7 +28,7 @@
           </p>
         </div>
 
-        <div class="pricing-hero__visual">
+        <div v-if="heroImageSrc" class="pricing-hero__visual">
           <img
             :src="heroImageSrc"
             :alt="heroImageAlt"
@@ -173,6 +177,9 @@
         </q-list>
       </section>
 
+      <!-- Desktop app: same section the homepage shows, so a new build is published once. -->
+      <DownloadSection flush />
+
       <!-- Bottom CTA -->
       <section v-if="hasBottomCta" class="pricing-bottom-cta">
         <div class="pricing-bottom-cta__inner">
@@ -212,7 +219,7 @@ import { useFooterStore } from 'src/stores/footer-store';
 import { useAuthStore } from 'src/stores/auth-store';
 import { openTawkChat } from 'src/utils/openTawkChat';
 import { getImageUrl } from 'src/utils/imageUtils';
-import pricingFallbackImg from 'assets/pricing.svg';
+import DownloadSection from 'components/LandingPage/DownloadSection.vue';
 
 defineOptions({ name: 'PricingPage' });
 
@@ -253,7 +260,8 @@ const {
 
 const { setBillingInterval, fetchPricing } = pricingStore;
 
-const heroImageSrc = computed(() => getImageUrl(heroImage.value) || pricingFallbackImg);
+// The hero illustration comes from the CMS chooser, or the hero runs copy-only.
+const heroImageSrc = computed(() => getImageUrl(heroImage.value));
 
 onMounted(() => {
   fetchPricing();
@@ -719,6 +727,10 @@ function onPlanCta(plan) {
     grid-template-columns: 1.1fr 0.9fr;
     gap: 36px;
     margin-bottom: 36px;
+  }
+
+  .pricing-hero--no-art {
+    grid-template-columns: 1fr;
   }
 
   .pricing-grid {

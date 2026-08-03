@@ -90,6 +90,7 @@
       <ShowcaseSection />
       <AiSection />
       <PopularNodesSection />
+      <DownloadSection />
     </template>
   </q-page>
 </template>
@@ -108,6 +109,7 @@ import HowItWorksSection from 'components/LandingPage/HowItWorksSection.vue';
 import ShowcaseSection from 'components/LandingPage/ShowcaseSection.vue';
 import AiSection from 'components/LandingPage/AiSection.vue';
 import PopularNodesSection from 'components/LandingPage/PopularNodesSection.vue';
+import DownloadSection from 'components/LandingPage/DownloadSection.vue';
 
 defineOptions({
   name: 'IndexPage',

@@ -140,16 +140,16 @@ module.exports = configure((ctx) => ({
   ],
 
   // https://v2.quasar.dev/quasar-cli-vite/quasar-config-js#property-sourcefiles
-  // sourceFiles: {
-  //   rootComponent: 'src/App.vue',
-  //   router: 'src/router/index',
-  //   store: 'src/store/index',
-  //   registerServiceWorker: 'src-pwa/register-service-worker',
-  //   serviceWorker: 'src-pwa/custom-service-worker',
-  //   pwaManifestFile: 'src-pwa/manifest.json',
-  //   electronMain: 'src-electron/electron-main',
-  //   electronPreload: 'src-electron/electron-preload'
-  // },
+  sourceFiles: {
+    // Everything else keeps the Quasar defaults (rootComponent, router, store, pwa*).
+    //
+    // Only the two Electron entries are overridden: Quasar hands these straight to
+    // esbuild as entryPoints, and esbuild (0.14.51) treats an entry point without a
+    // leading "./" as a *package* path -> "Could not resolve src-electron/electron-main".
+    // Absolute paths sidestep the ambiguity entirely.
+    electronMain: path.join(__dirname, 'src-electron/electron-main.js'),
+    electronPreload: path.join(__dirname, 'src-electron/electron-preload.js'),
+  },
 
   // https://v2.quasar.dev/quasar-cli-vite/developing-ssr/configuring-ssr
   ssr: {
@@ -211,13 +211,19 @@ module.exports = configure((ctx) => ({
 
       appId: 'com.ruzivoflow.app',
       productName: 'Ruzivoflow',
-      icon: path.join(__dirname, 'src/assets/logo/favicon.png'),
+      copyright: `Copyright © ${new Date().getFullYear()} Ruzivoflow`,
 
-      // Unsigned Windows: skip rcedit/sign so app-builder does not download winCodeSign.
-      // Without symlink privileges, extracting that cache fails (electron-builder issue #8149).
-      // Set true again when code-signing or after Developer Mode / admin / pre-seeded cache.
+      // Multi-resolution (16 -> 256) Ruzivoflow mark. src/assets/logo/favicon.png
+      // was a single 265x265 PNG, which is not what Windows wants for shell icons.
+      icon: path.join(__dirname, 'src-electron/icons/icon.ico'),
+
       win: {
-        signAndEditExecutable: false,
+        icon: path.join(__dirname, 'src-electron/icons/icon.ico'),
+
+        // NOTE: signAndEditExecutable must stay on (its default). Setting it to
+        // false short-circuits winPackager.signApp(), which also skips rcedit —
+        // so Ruzivoflow.exe keeps the stock Electron icon and no version info.
+        // Without a certificate electron-builder just skips the signing step.
 
         target: [
           {
@@ -231,10 +237,33 @@ module.exports = configure((ctx) => ({
         ],
       },
 
+      // Standard assisted wizard: Welcome -> License-free -> Install location ->
+      // Shortcuts -> Progress -> Finish. Custom pages live in build/installer.nsh.
       nsis: {
-        oneClick: true,
-        perMachine: false,
-        allowToChangeInstallationDirectory: false,
+        oneClick: false,
+        perMachine: true, // installs into Program Files for all users (UAC prompt)
+        allowElevation: true,
+        allowToChangeInstallationDirectory: true,
+
+        // Created unconditionally here; build/installer.nsh removes whichever
+        // one the user unticked on the Shortcuts page.
+        createDesktopShortcut: true,
+        createStartMenuShortcut: true,
+        shortcutName: 'Ruzivoflow',
+        menuCategory: false,
+
+        runAfterFinish: true,
+        deleteAppDataOnUninstall: false,
+        // Not a JS template literal — electron-builder interpolates ${version}
+        // itself, so the placeholder has to survive as a literal string.
+        // eslint-disable-next-line no-template-curly-in-string
+        uninstallDisplayName: 'Ruzivoflow ${version}',
+
+        installerIcon: path.join(__dirname, 'src-electron/icons/icon.ico'),
+        uninstallerIcon: path.join(__dirname, 'src-electron/icons/icon.ico'),
+        installerHeaderIcon: path.join(__dirname, 'src-electron/icons/icon.ico'),
+
+        include: path.join(__dirname, 'build/installer.nsh'),
       },
     },
   },

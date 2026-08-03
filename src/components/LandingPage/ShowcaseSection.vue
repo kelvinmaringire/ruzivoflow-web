@@ -1,6 +1,6 @@
 <template>
   <section v-if="showcase" class="showcase lp-section">
-    <div class="lp-wrap showcase__grid">
+    <div class="lp-wrap showcase__grid" :class="{ 'showcase__grid--no-art': !imgSrc }">
       <div class="showcase__copy" v-reveal>
         <SectionHeading
           :eyebrow="showcase.eyebrow"
@@ -17,7 +17,7 @@
         </ul>
       </div>
 
-      <div class="showcase__visual" v-reveal="{ delay: 100 }">
+      <div v-if="imgSrc" class="showcase__visual" v-reveal="{ delay: 100 }">
         <div class="showcase__frame">
           <div class="showcase__frame-bar">
             <span /><span /><span />
@@ -44,14 +44,15 @@ import { storeToRefs } from 'pinia';
 import { useHomePageStore } from '../../stores/homepage-store';
 import { getImageUrl } from '../../utils/imageUtils';
 import SectionHeading from './SectionHeading.vue';
-import pipelineShot from '../../assets/documentation/tutorials/your_first_pipeline.webp';
 
 defineOptions({ name: 'ShowcaseSection' });
 
 const homePageStore = useHomePageStore();
 const { showcase } = storeToRefs(homePageStore);
 
-const imgSrc = computed(() => getImageUrl(showcase.value?.image) || pipelineShot);
+// The framed screenshot — and the badge pinned to it — appear only once an
+// editor picks an image.
+const imgSrc = computed(() => getImageUrl(showcase.value?.image));
 </script>
 
 <style scoped>
@@ -184,6 +185,10 @@ const imgSrc = computed(() => getImageUrl(showcase.value?.image) || pipelineShot
   .showcase__grid {
     grid-template-columns: 0.85fr 1.15fr;
     gap: 56px;
+  }
+
+  .showcase__grid--no-art {
+    grid-template-columns: 1fr;
   }
 }
 </style>

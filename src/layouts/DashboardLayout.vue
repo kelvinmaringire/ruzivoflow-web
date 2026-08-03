@@ -109,6 +109,7 @@
                 </q-item>
 
                 <q-item
+                  v-if="showHomepageLink"
                   v-close-popup
                   clickable
                   class="dash-account-menu__item"
@@ -171,6 +172,10 @@ const hasWorkflows = computed(() => (workflows.value?.length || 0) > 0);
 const publicHomeRoute = computed(() => (
   Platform.is.electron ? { name: 'editor-home' } : { name: 'homepage' }
 ));
+
+// The desktop app has no public marketing site, so a "Homepage" entry there
+// just pointed back at the node editor the header already links to.
+const showHomepageLink = computed(() => !Platform.is.electron);
 
 const accountSubtitle = computed(() => {
   const { profile } = authStore;

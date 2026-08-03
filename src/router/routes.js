@@ -1,4 +1,5 @@
 import { Platform } from 'quasar';
+import { hasValidStoredSession } from '../stores/auth-store';
 
 const authChildren = [
   { path: 'login', name: 'login', component: () => import('pages/Auth/LoginPage.vue') },
@@ -89,7 +90,15 @@ const electronRoutes = [
     path: '/',
     component: () => import('layouts/ElectronLayout.vue'),
     children: [
-      { path: '', redirect: { name: 'login' } },
+      // The desktop app has no public landing page, so "/" is where every
+      // launch starts. Sending it straight to `login` unconditionally meant a
+      // stored, still-valid session was ignored and the user had to sign in
+      // again on every restart — the browser keeps you signed in for the
+      // access token's full lifetime, and the app now matches that.
+      {
+        path: '',
+        redirect: () => ({ name: hasValidStoredSession() ? 'editor-home' : 'login' }),
+      },
       { path: 'privacy-policy', name: 'privacy-policy', component: () => import('pages/PrivacyPolicyPage.vue') },
       { path: 'terms-of-service', name: 'terms-of-service', component: () => import('pages/TermsOfServicePage.vue') },
     ],
