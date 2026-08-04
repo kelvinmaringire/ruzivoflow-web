@@ -37,6 +37,10 @@ onMounted(async () => {
   isLoading.value = true;
   try {
     await homePageStore.fetchHomePageData();
+  } catch (error) {
+    // The store rethrows; the template already covers the empty case with its
+    // "not available" banner, so swallow it rather than leaving an unhandled
+    // rejection behind.
   } finally {
     isLoading.value = false;
   }
