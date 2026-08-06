@@ -485,7 +485,18 @@ const connectedSourceHtmlIds = computed(() => new Set(
   incomingConnections.value.map((c) => c.sourceId).filter(Boolean),
 ));
 
-function resolveSourceNode(explicitHtmlId, matcher, fallbackIndex) {
+/**
+ * Works out which connected node fills a slot: an explicit choice first, then
+ * a node that identifies itself as the right kind, then connection order.
+ *
+ * `conflicts` is what stops the positional fallback from pressing a node into
+ * the wrong slot. The fallback exists for inputs that identify as neither
+ * (a node whose response carries no recognisable shape), but a node that
+ * positively identifies as the *other* role is not one of those — filling the
+ * data slot with a second Train node offers a run the backend can only
+ * reject. Leaving the slot empty surfaces it here instead.
+ */
+function resolveSourceNode(explicitHtmlId, matcher, fallbackIndex, conflicts) {
   const explicit = nodeByHtmlId(explicitHtmlId);
   if (explicit?.html_id && connectedSourceHtmlIds.value.has(explicit.html_id)) {
     return explicit;
@@ -500,15 +511,18 @@ function resolveSourceNode(explicitHtmlId, matcher, fallbackIndex) {
     const only = orderedSourceNodes.value[0] ?? null;
     return matcher(only) ? only : null;
   }
-  return orderedSourceNodes.value[fallbackIndex] ?? null;
+
+  const candidate = orderedSourceNodes.value[fallbackIndex] ?? null;
+  if (!candidate || conflicts?.(candidate)) return null;
+  return candidate;
 }
 
 const modelSourceNode = computed(
-  () => resolveSourceNode(modelSourceHtmlId.value, isModelSourceNode, 0),
+  () => resolveSourceNode(modelSourceHtmlId.value, isModelSourceNode, 0, isDataSourceNode),
 );
 
 const dataSourceNode = computed(
-  () => resolveSourceNode(dataSourceHtmlId.value, isDataSourceNode, 1),
+  () => resolveSourceNode(dataSourceHtmlId.value, isDataSourceNode, 1, isModelSourceNode),
 );
 
 const hasModelSource = computed(() => Boolean(modelSourceNode.value));
