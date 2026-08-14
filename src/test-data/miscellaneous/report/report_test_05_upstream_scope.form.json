@@ -1,0 +1,12 @@
+{
+  "description": "Two independent pipelines on one canvas, a Report on each. scope=upstream keeps this report to its own branch.",
+  "node_item_id": 44,
+  "format": "pdf",
+  "title": "Orders Branch Only",
+  "file_name": "orders_branch",
+  "scope": "upstream",
+  "use_ai": false,
+  "expected": {
+    "note": "Covers this node's ancestry PLUS the charts branching off those ancestors — without that second part the report would contain no charts at all, since chart nodes are leaves and can never be an ancestor of anything. The unrelated pipeline's nodes are excluded from Data Sources and Methodology."
+  }
+}

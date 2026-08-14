@@ -1,0 +1,21 @@
+{
+  "description": "Replace mode — destructive. Drops the destination table and recreates it from the upstream columns; everything already in it is lost.",
+  "node_item_id": 32,
+  "db_type": "postgresql",
+  "host": "localhost",
+  "port": 5432,
+  "database": "ruzivoflow_test",
+  "username": "postgres",
+  "password": "your_password",
+  "table": "orders_loaded",
+  "if_exists": "replace",
+  "chunksize": null,
+  "return_full_table": true,
+  "expected": {
+    "rows_written": 13,
+    "rows_in_table": 13,
+    "stats": { "rows": 13, "columns": 9 },
+    "ui": "The panel shows a red warning banner under the mode picker, the Write button turns red, and clicking it opens a confirm dialog before anything is dropped.",
+    "note": "Run after write_sql_test_02 to see 26 rows collapse back to 13. A workflow run does NOT confirm — set this mode deliberately. Needs a DB user with DROP rights."
+  }
+}

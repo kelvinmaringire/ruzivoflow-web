@@ -94,6 +94,92 @@ describe('evaluateConnection', () => {
     expect(result.reason).toBe('Inspect accepts only one incoming connection.');
   });
 
+  it('wires Write SQL as a one-in, one-out table node', () => {
+    // Unlike Save File, Write SQL is not a dead end — it republishes the
+    // destination table, so a chart or transform can follow it.
+    const upstream = node('n1', { name: 'Cleaning' });
+    const writeSql = node('n2', { name: 'Write SQL' });
+    const chart = node('n3', { name: 'Bar Chart' });
+
+    expect(maxIncomingConnections(writeSql)).toBe(1);
+    expect(evaluateConnection(upstream, writeSql)).toEqual({ allowed: true });
+    expect(evaluateConnection(writeSql, chart)).toEqual({ allowed: true });
+  });
+
+  it('takes a table in and emits a document from Report', () => {
+    const upstream = node('n1', { name: 'Aggregation' });
+    const report = node('n2', { name: 'Report' });
+
+    expect(maxIncomingConnections(report)).toBe(1);
+    expect(evaluateConnection(upstream, report)).toEqual({ allowed: true });
+  });
+
+  it('will not let a Report feed a node that wants a table', () => {
+    // Report emits "document", which only connects to "document". That is what
+    // stops its generated file being mistaken for a dataset by a transform or
+    // chart node — a delivery node (Send Mail) is what accepts it.
+    const report = node('n1', { name: 'Report' });
+
+    const result = evaluateConnection(report, node('n2', { name: 'Bar Chart' }));
+    expect(result.allowed).toBe(false);
+    expect(result.reason).toMatch(/document/);
+  });
+
+  it('accepts either a table or a document into Send Mail', () => {
+    // Send Mail's one input port is typed "attachment", which both "table" and
+    // "document" widen into (nodeConnectionRules.json dataTypes). One port, not
+    // two, because the node sends exactly one thing — so wiring a second source
+    // in is refused rather than silently picking one of them.
+    const sendMail = node('n3', { name: 'Send Mail' });
+
+    expect(maxIncomingConnections(sendMail)).toBe(1);
+    expect(evaluateConnection(node('n1', { name: 'Aggregation' }), sendMail))
+      .toEqual({ allowed: true });
+    expect(evaluateConnection(node('n2', { name: 'Report' }), sendMail))
+      .toEqual({ allowed: true });
+  });
+
+  it('refuses a second source into Send Mail', () => {
+    const table = node('n1', { name: 'Aggregation' });
+    const report = node('n2', { name: 'Report' });
+    const sendMail = node('n3', { name: 'Send Mail' });
+
+    const result = evaluateConnection(report, sendMail, [table]);
+    expect(result.allowed).toBe(false);
+    expect(result.reason).toMatch(/only one incoming connection/);
+  });
+
+  it('lets Send Mail pass its table on to a Save File', () => {
+    // The send sits mid-pipeline rather than truncating it: what comes out is
+    // the upstream table (or a delivery receipt after a Report).
+    const sendMail = node('n1', { name: 'Send Mail' });
+    const saveFile = node('n2', { name: 'Save File' });
+
+    expect(evaluateConnection(sendMail, saveFile)).toEqual({ allowed: true });
+  });
+
+  it('resolves the send_mail alias to its rule', () => {
+    const source = node('n1', { original_name: 'report' });
+    const target = node('n2', { original_name: 'send_mail' });
+    expect(evaluateConnection(source, target)).toEqual({ allowed: true });
+  });
+
+  it('cannot wire a chart into a Report (charts have no output port)', () => {
+    // The reason the Report node scopes by workflow rather than by ancestry.
+    const chart = node('n1', { name: 'Bar Chart' });
+    const report = node('n2', { name: 'Report' });
+
+    const result = evaluateConnection(chart, report);
+    expect(result.allowed).toBe(false);
+    expect(result.reason).toMatch(/no output/);
+  });
+
+  it('resolves the write_sql alias to its rule', () => {
+    const source = node('n1', { original_name: 'read_csv' });
+    const target = node('n2', { original_name: 'write_sql' });
+    expect(evaluateConnection(source, target)).toEqual({ allowed: true });
+  });
+
   it('reports 1 max incoming connection for single-input nodes and 0 for sources', () => {
     expect(maxIncomingConnections(node('n1', { name: 'Read CSV' }))).toBe(0);
     expect(maxIncomingConnections(node('n1', { name: 'Inspect' }))).toBe(1);

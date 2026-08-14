@@ -1,0 +1,16 @@
+{
+  "description": "One report to a distribution list nobody on it can see. Wire to a Report.",
+  "node_item_id": 42,
+  "to": "reports@example.com",
+  "cc": "",
+  "bcc": "alice@example.com, bob@example.com, carol@example.com",
+  "subject": "Q1 Regional Revenue Report",
+  "body": "Hi all,\n\nThe Q1 regional revenue report is attached.",
+  "attach_output": true,
+  "attachment_format": "csv",
+  "attachment_name": "",
+  "expected": {
+    "attachment_kind": "report",
+    "note": "Bcc is set on the message for routing but Gmail strips it from the delivered copy, so no recipient sees the list. The delivery receipt records bcc_count, not the addresses — a receipt saved to a file should not leak a distribution list either."
+  }
+}

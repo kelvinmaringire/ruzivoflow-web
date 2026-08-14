@@ -1,0 +1,44 @@
+{
+  "description": "Send Mail fixtures: email the previous node's output — a Report as its generated PDF/Word file, or any table as CSV, JSON or Excel — from noreply@ruzivoflow.com with the Ruzivoflow contact signature appended.",
+  "exampleWorkflow": "Read CSV → Cleaning → Aggregation → Report → Send Mail (and Aggregation → Send Mail for the table case)",
+  "source_file": "../../data-manipulation/_shared/orders.json",
+  "how_to_use_source": "The shared Orders sample (13 rows, 9 columns), read in, cleaned and aggregated to revenue by region. Hang a Report off the Aggregation for the document case, and a second Send Mail directly off the Aggregation for the table case — the same node handles both.",
+  "form_files": {
+    "report_pdf": "send_mail_test_01_report_pdf.form.json",
+    "table_csv": "send_mail_test_02_table_csv.form.json",
+    "table_excel": "send_mail_test_03_table_excel.form.json",
+    "notification_only": "send_mail_test_04_notification_only.form.json",
+    "bcc_distribution": "send_mail_test_05_bcc_distribution.form.json"
+  },
+  "prerequisites": [
+    "GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET and GMAIL_REFRESH_TOKEN must be set on the server. Mint the refresh token once with: python manage.py gmail_authorize --redirect-uri <a URI registered on the OAuth client>.",
+    "noreply@ruzivoflow.com must be a VERIFIED 'Send mail as' alias on the sending Google account (Gmail settings → Accounts and Import → Send mail as). Without it Gmail rewrites the From header to the real account and recipients see it — the node sends anyway and shows an amber warning saying exactly this.",
+    "Use a real address you control as the recipient. These fixtures send actual email; there is no dry-run mode, by design."
+  ],
+  "setup_steps": [
+    "Build Read CSV → Cleaning → Aggregation and Apply each node so the table has real output.",
+    "Add a Report node off the Aggregation and press Generate report — the Send Mail node attaches the file the Report already produced, so it has to exist first.",
+    "Add a Send Mail node and connect the Report into its left port. Note that a table connects into the SAME port: it is typed 'attachment', which both 'table' and 'document' widen into.",
+    "Try dragging a second source into that port — it is refused. The node sends exactly one thing, so it takes exactly one input.",
+    "Paste send_mail_test_01_report_pdf.form.json, change 'to' to your own address, press Send email and confirm the dialog. Screenshot the delivery receipt panel and the received email showing the From address, the signature footer and the PDF attachment.",
+    "Add a second Send Mail wired straight to the Aggregation and use send_mail_test_02_table_csv.form.json — the format toggle appears for a table and is hidden for a Report.",
+    "Switch to send_mail_test_03_table_excel.form.json to show the same rows arriving as .xlsx.",
+    "Use send_mail_test_04_notification_only.form.json to show a plain 'the run finished' message with no attachment at all.",
+    "Use send_mail_test_05_bcc_distribution.form.json to show a report going to a list nobody on it can see.",
+    "Wire a Save File after the Report → Send Mail node and run it: the output is a one-row delivery receipt, so Save File records a send log rather than the data."
+  ],
+  "notes": [
+    "Nothing is sent when the panel is saved. Editing the subject, switching CSV to Excel, or fixing a typo runs the handler but returns config-only — every other node guards an expensive action this way, and this one guards an irreversible one.",
+    "The Send email button asks for confirmation and names the recipients, because a misaddressed report cannot be recalled.",
+    "In a full workflow run Send Mail runs AFTER the Report that feeds it — the Report is deferred to the end of the execution order and everything downstream of it moves with it — so the attachment always exists before anything tries to send it.",
+    "A Send Mail node with an empty 'to' is skipped during a workflow run rather than failing it, so an unconfigured node left on the canvas stays inert.",
+    "Recipients see noreply@ruzivoflow.com. Reply-To points at the same unmonitored address, and Auto-Submitted/X-Auto-Response-Suppress stop vacation responders replying to it at all — which is why the signature carries real contact details.",
+    "The signature is read live from Wagtail's Footer settings, the same record that renders the site footer, so changing the phone number in the admin changes it in outgoing mail too. If that record is unreachable the built-in defaults are used and the send is never blocked on it.",
+    "A Report attachment keeps the file name configured on the Report node, not the name on disk: Django suffixes a colliding upload, so a regenerated report is stored as q1_review_ff3ZQxz.pdf while the recipient still sees q1_review.pdf.",
+    "Gmail caps a message at 25 MB including the base64-encoded attachment. The node checks before sending and says so in a sentence rather than surfacing a 413 — Excel is several times larger than the same data as CSV, so that is the first thing to switch.",
+    "The message body is treated as text, not markup, in both the plain and HTML halves: a message containing < or & reads the same in each and cannot inject markup into mail sent on the user's behalf.",
+    "A multi-line subject is folded to one line. A newline in a header would otherwise let a pasted subject inject further headers, such as a Bcc.",
+    "Send Mail is gated off the Starter plan. Every send goes through one shared Google account with a per-day recipient cap, so free-tier volume is a cap and a sender reputation shared with every paying customer.",
+    "Save Code exports this node as smtplib + EmailMessage reading SMTP_* from the environment, not as the Gmail API: the deployment's refresh token is not the script author's to use, and no secret is written into the export."
+  ]
+}

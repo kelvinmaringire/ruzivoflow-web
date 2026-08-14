@@ -1,0 +1,32 @@
+{
+  "description": "The full deliverable — every section on, PDF, Gemini narrative. This is the fixture to screenshot for the docs.",
+  "node_item_id": 41,
+  "format": "pdf",
+  "title": "Q1 Regional Revenue Report",
+  "subtitle": "January - March 2026",
+  "author": "Analytics Team",
+  "file_name": "q1_regional_revenue",
+  "scope": "workflow",
+  "sections": {
+    "cover": true,
+    "executive_summary": true,
+    "introduction": true,
+    "data_sources": true,
+    "methodology": true,
+    "charts": true,
+    "tables": true,
+    "metrics": true,
+    "findings": true,
+    "conclusion": true,
+    "appendix": true
+  },
+  "table_max_rows": 15,
+  "include_all_tables": false,
+  "use_ai": true,
+  "ai_instructions": "Focus on which regions carry the quarter and call out any that under-performed.",
+  "expected": {
+    "format": "pdf",
+    "report": { "source_count": 1, "chart_count": 1, "narrative_by": "gemini" },
+    "note": "Cover page, numbered contents, then Executive Summary through Appendix. The Analysis section holds the bar chart as an embedded image with its caption; Results holds the aggregated table."
+  }
+}

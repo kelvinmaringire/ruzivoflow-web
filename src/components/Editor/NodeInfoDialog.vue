@@ -88,6 +88,8 @@ import SaveFile from 'src/components/Editor/DataManipulation/SaveFile.vue';
 import GetApi from 'src/components/Editor/DataManipulation/GetApi.vue';
 import ReadSQL from 'src/components/Editor/DataManipulation/ReadSQL.vue';
 import RestAPI from 'src/components/Editor/MiscellaneousData/RestAPI.vue';
+import WriteSQL from 'src/components/Editor/MiscellaneousData/WriteSQL.vue';
+import Report from 'src/components/Editor/MiscellaneousData/Report.vue';
 import PythonCode from 'src/components/Editor/MiscellaneousData/PythonCode.vue';
 import BarChart from 'src/components/Editor/Visualization/BarChart.vue';
 import BoxPlot from 'src/components/Editor/Visualization/BoxPlot.vue';
@@ -102,6 +104,7 @@ import Inspect from 'src/components/Editor/DataManipulation/Inspect.vue';
 import SchemaEditor from 'src/components/Editor/DataManipulation/SchemaEditor.vue';
 import Merge from 'src/components/Editor/DataManipulation/Merge.vue';
 import FuzzyJoin from 'src/components/Editor/MiscellaneousData/FuzzyJoin.vue';
+import SendMail from 'src/components/Editor/MiscellaneousData/SendMail.vue';
 import ConditionRouter from 'src/components/Editor/MiscellaneousData/ConditionRouter.vue';
 import FeatureRank from 'src/components/Editor/MachineLearning/FeatureRank.vue';
 import FeatureSelect from 'src/components/Editor/MachineLearning/FeatureSelect.vue';
@@ -133,6 +136,8 @@ const componentMap = {
   'Save File': SaveFile,
   'Get API': GetApi,
   'Read SQL': ReadSQL,
+  'Write SQL': WriteSQL,
+  Report,
   'Rest API': RestAPI,
   'Python Code': PythonCode,
   'Bar Chart': BarChart,
@@ -148,6 +153,7 @@ const componentMap = {
   'Schema Editor': SchemaEditor,
   Merge,
   'Fuzzy Join': FuzzyJoin,
+  'Send Mail': SendMail,
   'Condition Router': ConditionRouter,
   'Feature Rank': FeatureRank,
   'Feature Select': FeatureSelect,
@@ -173,6 +179,9 @@ const PANEL_ALIASES = {
   read_json: 'Read JSON',
   read_excel: 'Read Excel',
   read_sql: 'Read SQL',
+  write_sql: 'Write SQL',
+  WriteSQL: 'Write SQL',
+  report: 'Report',
   save_file: 'Save File',
   bar_chart: 'Bar Chart',
   BarChart: 'Bar Chart',
@@ -214,6 +223,10 @@ const PANEL_ALIASES = {
   fuzzy_join: 'Fuzzy Join',
   FuzzyJoin: 'Fuzzy Join',
   'fuzzy-join': 'Fuzzy Join',
+  send_mail: 'Send Mail',
+  SendMail: 'Send Mail',
+  'send-mail': 'Send Mail',
+  send_email: 'Send Mail',
   condition_router: 'Condition Router',
   ConditionRouter: 'Condition Router',
   'condition-router': 'Condition Router',

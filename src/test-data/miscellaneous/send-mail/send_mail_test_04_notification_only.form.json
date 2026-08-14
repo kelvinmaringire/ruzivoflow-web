@@ -1,0 +1,16 @@
+{
+  "description": "No attachment at all — a 'the scheduled run finished' notification. Pair with the Scheduler.",
+  "node_item_id": 44,
+  "to": "ops@example.com",
+  "cc": "",
+  "bcc": "",
+  "subject": "Nightly revenue pipeline finished",
+  "body": "The nightly revenue pipeline completed successfully. The figures are on the dashboard; nothing is attached to this message.",
+  "attach_output": false,
+  "attachment_format": "csv",
+  "attachment_name": "",
+  "expected": {
+    "attachment_kind": "none",
+    "note": "With attach_output off the node does not need anything upstream to have produced a file, so it never blocks on an ungenerated report. The signature is still appended."
+  }
+}

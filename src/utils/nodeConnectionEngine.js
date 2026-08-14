@@ -54,6 +54,12 @@ const NODE_NAME_ALIASES = {
   python_code: 'Python Code',
   rest_api: 'Rest API',
   REST_API: 'Rest API',
+  write_sql: 'Write SQL',
+  WriteSQL: 'Write SQL',
+  report: 'Report',
+  Report: 'Report',
+  send_mail: 'Send Mail',
+  SendMail: 'Send Mail',
   condition_router: 'Condition Router',
   ConditionRouter: 'Condition Router',
   fuzzy_join: 'Fuzzy Join',
@@ -139,13 +145,21 @@ export function evaluateConnection(sourceNodeItem, targetNodeItem, existingSourc
     };
   }
 
-  // Greedy port accounting: remove one matching slot per already-connected source.
+  // Greedy port accounting: remove one matching slot per already-connected
+  // source. The slot match widens types exactly as the acceptance check below
+  // does — an already-connected source has to consume the same slot it was
+  // allowed through. Comparing raw output types here instead let a second
+  // source into Send Mail, whose one port is typed "attachment" while its
+  // sources output "table"/"document": nothing was seen as occupying the slot,
+  // so the port never filled up.
   const remaining = [...targetPorts];
   existingSourceNodeItems.forEach((existing) => {
     const existingRule = ruleFor(existing);
     if (!existingRule) return;
     const existingOutputs = outputTypes(existingRule);
-    const matchIdx = remaining.findIndex((slot) => existingOutputs.includes(slot));
+    const matchIdx = remaining.findIndex(
+      (slot) => existingOutputs.some((type) => expandCompatibleTypes(type).includes(slot)),
+    );
     if (matchIdx !== -1) remaining.splice(matchIdx, 1);
   });
 
