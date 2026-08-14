@@ -84,6 +84,7 @@
 
     <template v-else>
       <HeroComponent />
+      <PainPointsSection />
       <AudienceSection />
       <CapabilitiesSection />
       <HowItWorksSection />
@@ -103,6 +104,7 @@ import { useHomePageStore } from 'src/stores/homepage-store';
 import { extractErrorMessage } from 'src/utils/editorNodeUtils';
 
 import HeroComponent from 'components/LandingPage/HeroComponent.vue';
+import PainPointsSection from 'components/LandingPage/PainPointsSection.vue';
 import AudienceSection from 'components/LandingPage/AudienceSection.vue';
 import CapabilitiesSection from 'components/LandingPage/CapabilitiesSection.vue';
 import HowItWorksSection from 'components/LandingPage/HowItWorksSection.vue';
@@ -142,7 +144,7 @@ useMeta(() => {
   const meta = {
     keywords: {
       name: 'keywords',
-      content: 'data workflow, node editor, data visualization, no-code data pipeline, data automation, ETL, machine learning',
+      content: 'business data automation, automate Excel reports, spreadsheet automation, no-code data workflows, automated reporting, recurring reports, data cleaning, report scheduling',
     },
   };
 

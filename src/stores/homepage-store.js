@@ -32,6 +32,11 @@ export const useHomePageStore = defineStore('homepage', {
      * editor left empty comes back null and its component renders nothing —
      * nothing on the homepage is hardcoded here.
      */
+    /** The "does your business do this?" checklist that opens the page. */
+    painPointsSection(state) {
+      return state.homepage?.painPoints ?? null;
+    },
+
     audienceSection(state) {
       return state.homepage?.audiences ?? null;
     },

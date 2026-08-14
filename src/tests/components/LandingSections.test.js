@@ -4,6 +4,7 @@ import {
 import { mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 
+import PainPointsSection from 'src/components/LandingPage/PainPointsSection.vue';
 import AudienceSection from 'src/components/LandingPage/AudienceSection.vue';
 import PopularNodesSection from 'src/components/LandingPage/PopularNodesSection.vue';
 import ShowcaseSection from 'src/components/LandingPage/ShowcaseSection.vue';
@@ -34,6 +35,49 @@ function mountWith(component, homepage) {
   useHomePageStore().homepage = homepage;
   return mount(component, MOUNT_OPTIONS);
 }
+
+describe('PainPointsSection', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+  });
+
+  it('renders the checklist and the closing note the CMS provides', () => {
+    const wrapper = mountWith(PainPointsSection, {
+      painPoints: {
+        eyebrow: 'Sound familiar?',
+        title: 'Does your business do this every week?',
+        subtitle: 'Hours of the same manual work.',
+        note: 'Ruzivoflow automates each of these.',
+        items: [
+          { icon: 'content_copy', title: 'Copy data between spreadsheets', description: 'Every week.' },
+          { icon: 'schedule', title: 'Send the same report every Monday', description: 'By hand.' },
+        ],
+      },
+    });
+
+    expect(wrapper.find('.section-heading__eyebrow').text()).toBe('Sound familiar?');
+
+    const items = wrapper.findAll('.pain__item');
+    expect(items).toHaveLength(2);
+    expect(items[0].find('.pain__title').text()).toBe('Copy data between spreadsheets');
+    expect(items[0].find('.pain__icon > *').attributes('name')).toBe('content_copy');
+    expect(wrapper.find('.pain__note').text()).toContain('Ruzivoflow automates each of these.');
+  });
+
+  it('hides the closing note when an editor clears it', () => {
+    const wrapper = mountWith(PainPointsSection, {
+      painPoints: { title: 'Does your business do this?', note: '', items: [] },
+    });
+
+    expect(wrapper.find('.pain__note').exists()).toBe(false);
+  });
+
+  it('renders nothing when the CMS carries no pain points section', () => {
+    const wrapper = mountWith(PainPointsSection, {});
+
+    expect(wrapper.find('.pain').exists()).toBe(false);
+  });
+});
 
 describe('AudienceSection', () => {
   beforeEach(() => {

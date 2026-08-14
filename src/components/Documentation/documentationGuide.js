@@ -121,55 +121,82 @@ export const GUIDE_PAGES = {
   'getting-started/introduction': {
     id: 'introduction',
     title: 'Introduction',
-    lead: 'A friendly overview of Ruzivoflow — what it is, how workflows work, and where to go next.',
+    lead: 'What Ruzivoflow is in plain terms — and how one workflow replaces the data work your team repeats every week.',
     screenshot: ruzivoflowScreenshot,
     sections: [
       {
         id: 'what-is',
         title: 'What is Ruzivoflow?',
         icon: 'auto_awesome',
-        body: `Ruzivoflow is a visual workflow builder for data processing, analytics, and machine learning. Instead of writing long scripts, you drag nodes onto a canvas and connect them into a complete pipeline.
+        body: `Ruzivoflow automates the repetitive work businesses do with data. Instead of opening the same files, cleaning the same columns and rebuilding the same report every week, you drag and drop the steps onto a canvas once — and after that it runs on a click, or on a schedule.
 
-Each node does one job—read CSV, Excel, or JSON files; clean and filter tables; join datasets; call APIs; run custom Python; create interactive charts; train and use machine learning models; or export results. Connect those steps left to right to process data from start to finish.
+Each block does one job: read a file (CSV, JSON, Excel); pull rows from a database or an online system; clean and filter; combine sources; total things up by month, branch or rep; draw the chart; produce a PDF or Word report; email it to whoever needs it.
 
-Every workflow is saved as a reusable graph, so you can edit it later and run it again with new data.`,
+You describe the process the same way you would explain it to a colleague, and it is saved as a workflow you can open, change and run again on next month's data.
+
+If you are technical, the same canvas gives you SQL, HTTP APIs, custom Python and machine learning where you want them — and any workflow can be exported as Python or a Jupyter notebook.`,
+      },
+      {
+        id: 'sound-familiar',
+        title: 'Does this sound familiar?',
+        icon: 'checklist',
+        type: 'list',
+        body: 'Ruzivoflow exists for the work that happens between the raw file and the finished report.',
+        items: [
+          'Copying data from one file into another, every week.',
+          'Cleaning the same columns — dates, duplicates, inconsistent names — before anyone can use the numbers.',
+          'Combining one file per branch, per rep or per month into a single view.',
+          'Reconciling two systems by hand and chasing the differences.',
+          'Rebuilding the same charts and the same management pack from scratch.',
+          'Exporting, attaching and emailing the same report every Monday morning.',
+        ],
+        calloutVariant: 'tip',
+        callout: 'If you can describe the steps you take by hand, you can build them here — and hand them over, because the process ends up on screen instead of in one person\'s head.',
+      },
+      {
+        id: 'where-excel-fits',
+        title: 'Where your current tools fit in',
+        icon: 'table_view',
+        body: `Ruzivoflow does not replace the tools you already use. Excel is still the best place to look at data and work with it by hand, and the systems your data comes from carry on as they are.
+
+What Ruzivoflow takes over is the part you **repeat**: the same opening, cleaning, combining and formatting, done identically every time. Your data goes in as it comes, and results come back out as CSV, JSON, a workbook, a PDF or a Word document — or straight into someone's inbox.`,
       },
       {
         id: 'how-it-works',
-        title: 'How it works',
+        title: 'The four ideas behind it',
         icon: 'schema',
         type: 'list',
-        body: 'Four ideas are enough to get started:',
+        body: 'That is all the vocabulary you need to get started:',
         items: [
-          '**Workflow** — A named project that holds your nodes and connections.',
-          '**Node** — One step in the pipeline (for example Read CSV, Filter, or Bar Chart).',
-          '**Connection** — A line from one node’s right (output) port to another node’s left (input) port. Data flows left → right.',
-          '**Panel** — The settings window that opens when you double-click a node. Use **Apply** buttons to run that step.',
+          '**Workflow** — One named process, for example "Weekly sales pack". It holds all the steps and how they are joined up.',
+          '**Node** — One step in that process (Read CSV, Cleaning, Aggregation, Bar Chart, Report, Send Mail).',
+          '**Connection** — A line from one node’s right (output) port to the next node’s left (input) port. Data flows left → right, in the order the work happens.',
+          '**Panel** — The settings window that opens when you double-click a node. Use its **Apply** button to run that step and see the result.',
+        ],
+      },
+      {
+        id: 'what-you-can-build',
+        title: 'What businesses build with it',
+        icon: 'construction',
+        type: 'list',
+        items: [
+          'A weekly sales pack: read the export, clean it, total by rep and region, chart it, email the PDF.',
+          'Branch or store consolidation: combine one file per location into a single monthly view.',
+          'A reconciliation: compare two sources and send only the exceptions to whoever has to fix them.',
+          'A management report generated as PDF or Word, on a schedule, with no one preparing it.',
+          'A live check on a system through its API, so numbers come from the source rather than a re-export.',
+          'And when you need it: forecasting, grouping similar customers, or a step of custom Python.',
         ],
       },
       {
         id: 'ai',
-        title: 'AI that helps you build',
+        title: 'AI that builds it for you',
         icon: 'smart_toy',
-        body: `Ruzivoflow includes an AI assistant so you can move faster. Describe what you want—for example, “Load an Excel file, remove duplicate rows, group sales by month, create a bar chart, and export to CSV”—and it can place the nodes and connections for you.
+        body: `You can also start by describing the job. Attach your file and say what you want in plain English — for example, “load this file, remove duplicate rows, total sales by month, make a bar chart and export to CSV” — and the assistant places the steps and connections on the canvas for you.
 
-In the **Python Code** node, AI can also generate code for custom logic. You always review the result before applying it.`,
+In the **Python Code** node, the assistant can also write the code for a step nothing standard covers. You always review it before it runs.`,
         calloutVariant: 'tip',
-        callout: 'AI is a helper, not a replacement for checking previews. Always open a node and confirm the table or chart looks right.',
-      },
-      {
-        id: 'what-you-can-build',
-        title: 'What you can build',
-        icon: 'construction',
-        type: 'list',
-        items: [
-          'Clean and reshape spreadsheet or JSON data.',
-          'Join tables, summarize with Aggregation, and export results.',
-          'Build interactive charts without leaving the workflow.',
-          'Train LightGBM models, evaluate them, and predict on new rows.',
-          'Group similar rows with Clustering.',
-          'Pull or push data with HTTP APIs, or run custom Python.',
-        ],
+        callout: 'AI is a helper, not a replacement for checking your numbers. Open each node and confirm the table or chart looks right before you send anything out.',
       },
       {
         id: 'next',

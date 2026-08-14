@@ -274,7 +274,7 @@ useMeta(() => {
   const meta = {
     keywords: {
       name: 'keywords',
-      content: 'Ruzivoflow pricing, data workflow plans, node editor pricing, starter plan, pro plan, enterprise plan',
+      content: 'Ruzivoflow pricing, spreadsheet automation pricing, automated reporting plans, business data automation cost, starter plan, pro plan, enterprise plan',
     },
   };
 
