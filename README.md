@@ -11,8 +11,8 @@ which lives in a separate repo.
 
 ## Features
 
-- **Data ingestion** — pull data from CSV, Excel, JSON, APIs, and databases
-- **Data cleaning** — remove duplicates, handle missing values, standardize formats
+- **Data ingestion** — pull data from CSV, Excel, JSON, APIs, and databases.
+- **Data cleaning** — remove duplicates, handle missing values, standardize formats.
 - **Data transformation** — reshape, merge, and aggregate datasets with drag-and-drop nodes
 - **Visualization** — turn data into bar charts, heatmaps, scatter plots, and more
 - **Machine learning** — train, evaluate, and deploy models without leaving the canvas
