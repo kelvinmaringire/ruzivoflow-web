@@ -16,8 +16,15 @@
 
     <template v-else>
       <div class="upstream-preview q-mb-md">
+        <PlotlyTablePreview
+          v-if="hasHoldoutPreview"
+          v-model:preview-max-rows="previewMaxRows"
+          title="Holdout data"
+          :response-data="holdoutPreviewResponse"
+          show-row-toggle
+        />
         <div
-          v-if="holdoutStatsSummary"
+          v-else-if="holdoutStatsSummary"
           class="editor-node-placeholder upstream-preview__empty"
         >
           <q-icon
@@ -27,9 +34,6 @@
           />
           <div class="text-body2">
             Holdout data resolved from Split Data upstream.
-          </div>
-          <div class="upstream-preview__meta text-caption q-mt-xs">
-            {{ holdoutStatsSummary }}
           </div>
         </div>
         <div
@@ -57,6 +61,12 @@
           <div class="text-body2">
             Connect after Train and run Split Data so holdout metadata is available.
           </div>
+        </div>
+        <div
+          v-if="holdoutStatsSummary"
+          class="upstream-preview__meta text-caption q-mt-xs"
+        >
+          {{ holdoutStatsSummary }}
         </div>
       </div>
 
@@ -441,8 +451,15 @@ import {
 import { useQuasar } from 'quasar';
 import { useEditorStore } from 'src/stores/editor-store';
 import { useNodePanelClear } from 'src/composables/useNodePanelClear';
+import { useNodeTablePreviewRows } from 'src/composables/useNodeTablePreviewRows';
 import { extractErrorMessage } from 'src/utils/editorNodeUtils';
 import { usePlotlyFigureHost } from 'src/components/Editor/Visualization/utils/usePlotlyFigureHost';
+import PlotlyTablePreview from '../PlotlyTable/PlotlyTablePreview.vue';
+import {
+  hasTablePreviewData,
+  normalizePreviewRows,
+  readPreviewMaxRowsFromFormData,
+} from '../PlotlyTable/plotlyTable';
 
 defineOptions({ name: 'EvaluationNodePanel' });
 
@@ -531,6 +548,7 @@ const props = defineProps({
 
 const $q = useQuasar();
 const editorStore = useEditorStore();
+const { previewMaxRows } = useNodeTablePreviewRows();
 
 const average = ref('weighted');
 const thresholdNodeItemId = ref(null);
@@ -907,6 +925,26 @@ const figureOptions = computed(() => Object.keys(plotlyFigures.value || {}).map(
   value: key,
 })));
 
+/**
+ * The raw holdout rows the backend previewed for this node. It keeps them off
+ * `plotly_figure` — that carries the evaluation chart — so the table is rebuilt
+ * here into the shape PlotlyTablePreview reads.
+ */
+const holdoutPreviewResponse = computed(() => {
+  const rd = outputResponseData.value;
+  const figure = rd?.holdout_preview ?? rd?.holdoutPreview;
+  if (!figure) return null;
+  return {
+    plotly_figure: figure,
+    stats: rd.stats ?? null,
+    preview_max_rows: rd.preview_max_rows ?? previewMaxRows.value,
+  };
+});
+
+const hasHoldoutPreview = computed(
+  () => hasTablePreviewData(holdoutPreviewResponse.value),
+);
+
 const holdoutStatsSummary = computed(() => {
   const splitMeta = splitHoldoutMeta.value;
   const stats = outputResponseData.value?.stats;
@@ -986,6 +1024,8 @@ const {
 function restoreFromFormData(fd) {
   if (!fd || typeof fd !== 'object') return;
 
+  const savedPreviewRows = readPreviewMaxRowsFromFormData(fd);
+  if (savedPreviewRows != null) previewMaxRows.value = savedPreviewRows;
   average.value = normalizeAverage(fd.average);
   thresholdNodeItemId.value = normalizeOptionalNumber(
     fd.threshold_node_item_id ?? fd.thresholdNodeItemId,
@@ -999,6 +1039,7 @@ function buildFormData() {
   const payload = {
     node_item_id: nodeItem.value.id,
     average: average.value,
+    preview_max_rows: normalizePreviewRows(previewMaxRows.value),
   };
 
   if (thresholdNodeItemId.value != null) {
@@ -1088,6 +1129,7 @@ function resetLocalState() {
   average.value = 'weighted';
   thresholdNodeItemId.value = null;
   classificationThreshold.value = null;
+  previewMaxRows.value = normalizePreviewRows(null);
 }
 
 const { clearConfiguration } = useNodePanelClear({

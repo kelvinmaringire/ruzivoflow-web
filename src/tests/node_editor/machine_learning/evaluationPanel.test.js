@@ -735,6 +735,95 @@ describe('the holdout summary line', () => {
   });
 });
 
+describe('the holdout table preview', () => {
+  const TABLE_FIGURE = {
+    data: [{
+      type: 'table',
+      header: { values: [['age'], ['churned']] },
+      cells: { values: [['31', '44'], ['0', '1']] },
+    }],
+  };
+
+  it('reads the table the backend built for the holdout rows', () => {
+    const { wrapper } = mountPanel({
+      responseData: {
+        holdout_preview: TABLE_FIGURE,
+        preview_max_rows: 10,
+        stats: { rows: 100, columns: 2, column_names: ['age', 'churned'] },
+      },
+    });
+
+    expect(wrapper.vm.hasHoldoutPreview).toBe(true);
+    expect(wrapper.vm.holdoutPreviewResponse).toEqual({
+      plotly_figure: TABLE_FIGURE,
+      stats: { rows: 100, columns: 2, column_names: ['age', 'churned'] },
+      preview_max_rows: 10,
+    });
+  });
+
+  it('accepts the camelCase spelling', () => {
+    const { wrapper } = mountPanel({ responseData: { holdoutPreview: TABLE_FIGURE } });
+
+    expect(wrapper.vm.hasHoldoutPreview).toBe(true);
+  });
+
+  it('falls back to the toggle when the response names no row count', () => {
+    const { wrapper } = mountPanel({ responseData: { holdout_preview: TABLE_FIGURE } });
+
+    expect(wrapper.vm.holdoutPreviewResponse.preview_max_rows).toBe(5);
+  });
+
+  it('keeps the evaluation chart out of the table', () => {
+    /** `plotly_figure` on this node is the confusion matrix or parity plot —
+     * showing it as a data preview would put a chart where rows belong. */
+    const { wrapper } = mountPanel({
+      responseData: { plotly_figure: { data: [{ x: [0, 1], y: [0, 1] }] } },
+    });
+
+    expect(wrapper.vm.hasHoldoutPreview).toBe(false);
+    expect(wrapper.vm.holdoutPreviewResponse).toBeNull();
+  });
+
+  it('shows nothing before the backend has previewed anything', () => {
+    const { wrapper } = mountPanel();
+
+    expect(wrapper.vm.hasHoldoutPreview).toBe(false);
+    expect(wrapper.vm.holdoutPreviewResponse).toBeNull();
+  });
+
+  it('hands the table to the preview component at the top of the panel', () => {
+    const { wrapper } = mountPanel({
+      responseData: { holdout_preview: TABLE_FIGURE, preview_max_rows: 10 },
+    });
+    const preview = wrapper.findComponent({ name: 'PlotlyTablePreview' });
+
+    expect(preview.exists()).toBe(true);
+    expect(preview.props('title')).toBe('Holdout data');
+    expect(preview.props('responseData').plotly_figure).toEqual(TABLE_FIGURE);
+    expect(preview.props('previewMaxRows')).toBe(5);
+  });
+
+  it('leaves the placeholder in place when there is no table yet', () => {
+    const { wrapper } = mountPanel();
+
+    expect(wrapper.findComponent({ name: 'PlotlyTablePreview' }).exists()).toBe(false);
+  });
+
+  it('starts on five rows and restores a saved size', () => {
+    expect(mountPanel().wrapper.vm.previewMaxRows).toBe(5);
+    setActivePinia(createPinia());
+    expect(mountPanel({ formData: { preview_max_rows: 10 } }).wrapper.vm.previewMaxRows).toBe(10);
+  });
+
+  it('puts the size back to five when the panel is cleared', () => {
+    const { wrapper } = mountPanel({ formData: { preview_max_rows: 10 } });
+
+    wrapper.vm.clearConfiguration();
+
+    expect(wrapper.vm.previewMaxRows).toBe(5);
+  });
+});
+
 describe('the threshold guard', () => {
   it('refuses a threshold outside zero to one', async () => {
     const { wrapper, store } = mountPanel();
@@ -804,13 +893,23 @@ describe('running an evaluation', () => {
 });
 
 describe('the payload sent to the backend', () => {
-  it('always carries the averaging mode', () => {
+  it('always carries the averaging mode and the preview size', () => {
     const { wrapper } = mountPanel();
 
     expect(wrapper.vm.buildFormData()).toEqual({
       node_item_id: NODE_ITEM_ID,
       average: 'weighted',
+      preview_max_rows: 5,
     });
+  });
+
+  it('carries the row count the holdout preview toggle is on', () => {
+    /** The backend builds the holdout table, so the toggle only takes effect
+     * on the next run — it has to travel with the payload. */
+    const { wrapper } = mountPanel();
+    wrapper.vm.previewMaxRows = 10;
+
+    expect(wrapper.vm.buildFormData().preview_max_rows).toBe(10);
   });
 
   it('sends nothing about the holdout or the model', () => {

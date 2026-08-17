@@ -11,8 +11,8 @@
     "bcc_distribution": "send_mail_test_05_bcc_distribution.form.json"
   },
   "prerequisites": [
-    "GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET and GMAIL_REFRESH_TOKEN must be set on the server. Mint the refresh token once with: python manage.py gmail_authorize --redirect-uri <a URI registered on the OAuth client>.",
-    "noreply@ruzivoflow.com must be a VERIFIED 'Send mail as' alias on the sending Google account (Gmail settings → Accounts and Import → Send mail as). Without it Gmail rewrites the From header to the real account and recipients see it — the node sends anyway and shows an amber warning saying exactly this.",
+    "EMAIL_BACKEND, EMAIL_HOST, EMAIL_HOST_USER and EMAIL_HOST_PASSWORD must be set on the server. EMAIL_HOST_PASSWORD is a 16-character Google app password from myaccount.google.com/apppasswords, which requires 2-Step Verification on the account; the ordinary account password is refused by smtp.gmail.com.",
+    "By default recipients see EMAIL_HOST_USER, because Gmail rewrites the From header to the authenticated account. To send as noreply@ruzivoflow.com instead, verify it as a 'Send mail as' alias on that account (Gmail settings → Accounts and Import → Send mail as) and then set MAIL_FROM_ADDRESS. Setting MAIL_FROM_ADDRESS without the verified alias makes the node show an amber warning saying exactly this, and sends anyway.",
     "Use a real address you control as the recipient. These fixtures send actual email; there is no dry-run mode, by design."
   ],
   "setup_steps": [
@@ -32,13 +32,13 @@
     "The Send email button asks for confirmation and names the recipients, because a misaddressed report cannot be recalled.",
     "In a full workflow run Send Mail runs AFTER the Report that feeds it — the Report is deferred to the end of the execution order and everything downstream of it moves with it — so the attachment always exists before anything tries to send it.",
     "A Send Mail node with an empty 'to' is skipped during a workflow run rather than failing it, so an unconfigured node left on the canvas stays inert.",
-    "Recipients see noreply@ruzivoflow.com. Reply-To points at the same unmonitored address, and Auto-Submitted/X-Auto-Response-Suppress stop vacation responders replying to it at all — which is why the signature carries real contact details.",
+    "Recipients see whatever MAIL_FROM_ADDRESS resolves to — the authenticated account unless a verified send-as alias says otherwise. Reply-To points at that same address, and Auto-Submitted/X-Auto-Response-Suppress stop vacation responders replying to it at all — which is why the signature carries real contact details.",
     "The signature is read live from Wagtail's Footer settings, the same record that renders the site footer, so changing the phone number in the admin changes it in outgoing mail too. If that record is unreachable the built-in defaults are used and the send is never blocked on it.",
     "A Report attachment keeps the file name configured on the Report node, not the name on disk: Django suffixes a colliding upload, so a regenerated report is stored as q1_review_ff3ZQxz.pdf while the recipient still sees q1_review.pdf.",
     "Gmail caps a message at 25 MB including the base64-encoded attachment. The node checks before sending and says so in a sentence rather than surfacing a 413 — Excel is several times larger than the same data as CSV, so that is the first thing to switch.",
     "The message body is treated as text, not markup, in both the plain and HTML halves: a message containing < or & reads the same in each and cannot inject markup into mail sent on the user's behalf.",
     "A multi-line subject is folded to one line. A newline in a header would otherwise let a pasted subject inject further headers, such as a Bcc.",
     "Send Mail is gated off the Starter plan. Every send goes through one shared Google account with a per-day recipient cap, so free-tier volume is a cap and a sender reputation shared with every paying customer.",
-    "Save Code exports this node as smtplib + EmailMessage reading SMTP_* from the environment, not as the Gmail API: the deployment's refresh token is not the script author's to use, and no secret is written into the export."
+    "Save Code exports this node as smtplib + EmailMessage reading SMTP_* from the environment rather than the server's own credentials: the deployment's app password is not the script author's to use, and no secret is written into the export."
   ]
 }

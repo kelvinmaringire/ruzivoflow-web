@@ -206,6 +206,49 @@
 
     <!-- Result -->
     <template v-if="reportSummary">
+      <!--
+        A miniature of the document's first page. Rendered on white inside the
+        dark panel on purpose: it is a preview of a printed sheet, and showing
+        it in the editor's own colours would misrepresent what the reader of
+        the PDF actually receives.
+      -->
+      <div class="report-sheet q-mb-sm">
+        <div class="report-sheet__letterhead">
+          <img
+            :src="brandLogo"
+            :alt="footerStore.brand"
+            class="report-sheet__logo"
+          >
+          <div class="report-sheet__contact">
+            <div
+              v-for="line in contactLines"
+              :key="line"
+            >
+              {{ line }}
+            </div>
+          </div>
+        </div>
+        <div class="report-sheet__rule" />
+        <div class="report-sheet__title">
+          {{ reportSummary.title }}
+        </div>
+        <div
+          v-if="reportSummary.subtitle"
+          class="report-sheet__subtitle"
+        >
+          {{ reportSummary.subtitle }}
+        </div>
+        <div class="report-sheet__meta">
+          <div>Workflow: {{ reportSummary.workflow_name || '—' }}</div>
+          <div v-if="reportSummary.author">
+            Prepared by: {{ reportSummary.author }}
+          </div>
+          <div v-if="generatedAtLabel">
+            Generated: {{ generatedAtLabel }}
+          </div>
+        </div>
+      </div>
+
       <div class="report-result q-mb-sm">
         <div class="report-result__head">
           <q-icon :name="formatIcon" size="22px" />
@@ -320,8 +363,10 @@ import { ref, computed, watch } from 'vue';
 import { useQuasar } from 'quasar';
 import { api } from 'src/boot/axios';
 import { useEditorStore } from 'src/stores/editor-store';
+import { useFooterStore } from 'src/stores/footer-store';
 import { useNodePanelClear } from 'src/composables/useNodePanelClear';
 import { extractErrorMessage } from 'src/utils/editorNodeUtils';
+import brandLogo from 'src/assets/logo/logo.png';
 
 defineOptions({ name: 'ReportNodePanel' });
 
@@ -331,6 +376,9 @@ const props = defineProps({
 
 const $q = useQuasar();
 const editorStore = useEditorStore();
+// Fetched once in App.vue and falling back to built-in defaults when the API
+// is unreachable, so reading it here never needs its own request or guard.
+const footerStore = useFooterStore();
 
 const formatOptions = [
   { label: 'PDF', value: 'pdf', icon: 'picture_as_pdf' },
@@ -451,6 +499,32 @@ const fileNameHint = computed(() => {
 });
 
 const reportSummary = computed(() => nodeItem.value?.response_data?.report || null);
+
+/**
+ * The letterhead, mirroring the one the renderers draw on the document
+ * (node_editor/utils/reporting/branding.py). Contact details come from the
+ * footer store — the same Wagtail record the backend reads — so the preview
+ * and the file cannot show different numbers.
+ *
+ * The website is a literal here because FooterSettings has no field for it;
+ * the backend's own DEFAULTS carry it the same way.
+ */
+const WEBSITE_LABEL = 'ruzivoflow.com';
+
+const contactLines = computed(() => {
+  const { email, phone, address } = footerStore.contact || {};
+  return [email, phone, address, WEBSITE_LABEL].filter(Boolean);
+});
+
+const generatedAtLabel = computed(() => {
+  const raw = reportSummary.value?.generated_at;
+  if (!raw) return '';
+  const when = new Date(raw);
+  if (Number.isNaN(when.getTime())) return '';
+  return when.toLocaleString(undefined, {
+    day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit',
+  });
+});
 
 const narrativeAuthorLabel = computed(() => (
   reportSummary.value?.narrative_by === 'gemini' ? 'Gemini narrative' : 'Ruzivoflow narrative'
@@ -643,6 +717,72 @@ defineExpose({ clearConfiguration });
   border: 1px solid rgba(125, 211, 252, 0.38);
   color: #bae6fd;
   font-size: 11px;
+}
+
+/*
+  The document preview. Colours are hard-coded rather than taken from the
+  editor's CSS variables because this block is a picture of a printed page:
+  it has to stay white and ink-dark whatever theme the canvas is wearing.
+  They match node_editor/utils/reporting/theme.py — INK, INK_SOFT, ACCENT and
+  BRAND — so the miniature and the file agree.
+*/
+.report-sheet {
+  padding: 12px 14px 14px;
+  border-radius: var(--enp-radius-sm);
+  background: #ffffff;
+  color: #0f172a;
+  box-shadow: 0 4px 14px rgba(2, 6, 23, 0.45);
+}
+
+.report-sheet__letterhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.report-sheet__logo {
+  /* The mark is ~4.8:1; height drives the size so the wordmark stays legible
+     at panel width without overwhelming the title beneath it. */
+  height: 22px;
+  width: auto;
+  flex-shrink: 0;
+}
+
+.report-sheet__contact {
+  text-align: right;
+  font-size: 9px;
+  line-height: 1.45;
+  color: #475569;
+  overflow-wrap: anywhere;
+}
+
+.report-sheet__rule {
+  height: 2px;
+  background: #ff9800;
+  margin: 8px 0 12px;
+}
+
+.report-sheet__title {
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #0f172a;
+}
+
+.report-sheet__subtitle {
+  margin-top: 4px;
+  font-size: 12px;
+  color: #475569;
+}
+
+.report-sheet__meta {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #e2e8f0;
+  font-size: 10px;
+  line-height: 1.6;
+  color: #475569;
 }
 
 .report-result {
