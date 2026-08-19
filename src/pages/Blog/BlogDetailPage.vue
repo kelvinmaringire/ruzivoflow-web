@@ -69,9 +69,9 @@
 
         <div class="post-content-card q-mb-xl">
           <div
-            v-if="post.content"
+            v-if="postHtml"
             class="post-content"
-            v-html="post.content"
+            v-html="postHtml"
           />
         </div>
 
@@ -119,6 +119,10 @@ const route = useRoute();
 const blogStore = useBlogStore();
 
 const post = computed(() => blogStore.post);
+// The API expands Wagtail's stored rich text (embeds, internal links) into
+// browser-ready HTML as `content_html`; `content` is the raw fallback for
+// responses that predate it.
+const postHtml = computed(() => post.value?.content_html || post.value?.content || '');
 const excerpt = computed(() => htmlToExcerpt(post.value?.content, 200));
 
 const autoKeywords = computed(() => {
@@ -356,5 +360,23 @@ onMounted(() => {
   background-color: transparent;
   padding: 0;
   border: 0;
+}
+
+/*
+ * Wagtail bakes the oEmbed provider's own pixel dimensions into the iframe
+ * (YouTube hands back a 200x113 thumbnail-sized player), so the embed has to
+ * be re-sized here or the video shows up as a postage stamp.
+ */
+.post-content :deep(iframe) {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  border-radius: 12px;
+  margin: 1.5em auto;
+  background: rgba(0, 0, 0, 0.4);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
 }
 </style>
