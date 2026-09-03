@@ -1,0 +1,27 @@
+{
+  "description": "The same content as a Word document, with real heading styles.",
+  "node_item_id": 2,
+  "format": "docx",
+  "file_name": "company-policies",
+  "title": "Company Policies",
+  "heading_column": "document",
+  "expected": {
+    "document_stats": {
+      "format": "docx",
+      "extension": ".docx",
+      "rows_written": 10,
+      "rows_skipped": 2,
+      "paragraphs": 12,
+      "sections": 4,
+      "characters": 1491
+    },
+    "file_name": "company-policies.docx",
+    "styles_used": [
+      "Title",
+      "Heading 1"
+    ],
+    "why_real_styles": "Bold text would look the same and would not appear in the Word navigation pane or a generated table of contents, which is most of the reason to choose .docx over .pdf. Open the file and the navigation pane lists the sections.",
+    "about_37000_bytes": "A .docx is a zip of XML, so most of that is the template rather than your text. Not published as an exact number — it moves with the python-docx version.",
+    "no_page_count": "Word decides pagination when it opens the file, so there is no page count to report here."
+  }
+}

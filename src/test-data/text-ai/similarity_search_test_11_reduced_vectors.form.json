@@ -1,0 +1,22 @@
+{
+  "description": "Vectors that Text Embedding narrowed. Refused, because the query cannot be put through the same projection.",
+  "node_item_id": 2,
+  "query": "How can I reset my password?",
+  "vector_column": "embedding",
+  "top_k": 10,
+  "upstream_text_embedding": {
+    "provider": "spacy",
+    "spacy_model": "en_core_web_md",
+    "text_column": "text",
+    "output_column": "embedding",
+    "dimensions": 64
+  },
+  "expected": {
+    "error": "The stored vectors are 64-dimensional but \"en_core_web_md\" embeds this query to 300. If the upstream Text Embedding node reduced its dimensions, it did so with a projection fitted on that corpus, which a new query cannot be put through — set that node's dimensions back to 300, or clear the vector column here and let this node embed the text itself.",
+    "note": "The tempting shortcut is to narrow the query vector to 64 as well, and it would produce a full ranking that looks fine. It would also be wrong: Text Embedding narrows with a Truncated SVD fitted on the whole corpus, and fitting the same thing on a single query row is degenerate and quietly falls back to dropping columns. Two different projections, scores that sort convincingly and mean nothing.",
+    "the_two_fixes": [
+      "Set the Text Embedding node's dimensions back to the model's native 300 and reuse the vectors, as fixture 07 does.",
+      "Clear the vector column here. The node then embeds the corpus itself, and the reduced column is simply carried along unused."
+    ]
+  }
+}

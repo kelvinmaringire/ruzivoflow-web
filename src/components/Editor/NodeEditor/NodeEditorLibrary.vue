@@ -15,7 +15,7 @@
             :header-class="cat.header_class"
           >
             <q-card flat class="node-library-card">
-              <q-card-section class="node-library-card__body q-pt-sm q-pb-md">
+              <q-card-section class="node-library-card__body q-pt-sm q-pb-sm">
                 <div
                   v-for="(chunk, chunkIndex) in cat.chunk_nodes"
                   :key="chunkIndex"
@@ -143,11 +143,44 @@ function onLibraryDragStart(node, event) {
   color: #e2e8f0;
 }
 
+/*
+ * Six headers now share the column (five categories plus AI Assistant), and
+ * the shell is a fixed `100vh - 68px` - so every pixel a collapsed header
+ * takes is a pixel the open category's node grid does not get. Quasar's stock
+ * q-item is 48px tall with 4px margins, which spent 330px on headers alone.
+ * Trimmed to 38px with 2px margins, that comes down to ~256px.
+ */
 .node-library :deep(.q-expansion-item__container > .q-item) {
+  min-height: 38px;
+  padding: 2px 10px;
   border-radius: 12px;
-  margin: 4px 2px;
+  margin: 2px;
   background: rgba(2, 6, 23, 0.45);
   border: 1px solid rgba(148, 163, 184, 0.12);
+}
+
+/*
+ * The horizontal trim matters vertically too: the column can be as narrow as
+ * 240px, and at Quasar's 56px avatar gutter "Machine Learning" wrapped onto a
+ * second line, making that one header taller than the rest. Narrowing the
+ * gutter and the label keeps every name on one line.
+ */
+.node-library :deep(.q-item__section--avatar) {
+  min-width: 34px;
+  padding-right: 8px;
+}
+
+.node-library :deep(.q-item__section--avatar > .q-icon),
+.node-library :deep(.q-expansion-item__toggle-icon) {
+  font-size: 20px;
+}
+
+.node-library :deep(.q-item__section--main ~ .q-item__section--side) {
+  padding-left: 4px;
+}
+
+.node-library :deep(.q-item__label) {
+  font-size: 13.5px;
 }
 
 .node-library :deep(.q-expansion-item__container > .q-item:hover) {

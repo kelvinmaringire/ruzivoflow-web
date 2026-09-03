@@ -1,0 +1,47 @@
+{
+  "description": "Word tokens, the default. Contractions stay whole and punctuation is dropped.",
+  "node_item_id": 2,
+  "mode": "word",
+  "output_mode": "column",
+  "expected": {
+    "token_stats": {
+      "mode": "word",
+      "text_column": "text",
+      "total_tokens": 66,
+      "unique_tokens": 64,
+      "rows_in": 14,
+      "rows_out": 14,
+      "mean_tokens_per_row": 4.71
+    },
+    "columns": [
+      "sample_id",
+      "kind",
+      "text",
+      "tokens",
+      "tokens_count"
+    ],
+    "row_1": [
+      "I",
+      "love",
+      "RuzivoFlow"
+    ],
+    "row_2": [
+      "It's",
+      "a",
+      "well",
+      "known",
+      "fact",
+      "really"
+    ],
+    "row_3": [
+      "We",
+      "bought",
+      "3",
+      "items",
+      "for",
+      "45",
+      "dollars"
+    ],
+    "note": "Row 2 is the pair of word rules in one line: the apostrophe inside \"It's\" is kept so it stays a single token, while the hyphen in \"well-known\" is a boundary and splits it in two."
+  }
+}

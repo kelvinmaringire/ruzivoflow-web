@@ -32,6 +32,16 @@
             <q-btn
               flat
               rounded
+              label="Services"
+              :to="{ name: 'services' }"
+              class="nav-btn"
+              :class="{ 'nav-active': isNavActive('services') }"
+              icon="design_services"
+            />
+
+            <q-btn
+              flat
+              rounded
               label="Pricing"
               :to="{ name: 'pricing' }"
               class="nav-btn"
@@ -112,6 +122,22 @@
           </q-item-section>
           <q-item-section>
             <q-item-label>Home</q-item-label>
+          </q-item-section>
+        </q-item>
+
+        <q-item
+          clickable
+          v-ripple
+          class="drawer-item"
+          :class="{ 'drawer-active': isNavActive('services') }"
+          :to="{ name: 'services' }"
+          @click="leftDrawerOpen = false"
+        >
+          <q-item-section avatar>
+            <q-icon name="design_services" />
+          </q-item-section>
+          <q-item-section>
+            <q-item-label>Services</q-item-label>
           </q-item-section>
         </q-item>
 
@@ -244,6 +270,7 @@ const showHomeNav = computed(() => !Platform.is.electron);
 
 const navActiveGroups = {
   homepage: ['homepage'],
+  services: ['services'],
   pricing: ['pricing'],
   'public-documentation': ['public-documentation'],
   blog: ['blog-index', 'blog-post', 'blog-category', 'blog-tag'],

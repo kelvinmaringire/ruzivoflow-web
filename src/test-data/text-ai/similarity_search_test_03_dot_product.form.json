@@ -1,0 +1,24 @@
+{
+  "description": "Dot product: unbounded, and vector length counts. The cheapest metric and the hardest to read.",
+  "node_item_id": 2,
+  "query": "How can I reset my password?",
+  "metric": "dot",
+  "top_k": 10,
+  "expected": {
+    "search_stats": {
+      "metric": "dot",
+      "returned_rows": 10,
+      "best_similarity": 30.150211,
+      "worst_similarity": 6.322575
+    },
+    "top_four": [
+      { "rank": 1, "article_id": 2, "similarity": 30.150211 },
+      { "rank": 2, "article_id": 1, "similarity": 20.610648 },
+      { "rank": 3, "article_id": 3, "similarity": 20.248506 },
+      { "rank": 4, "article_id": 10, "similarity": 8.194449 }
+    ],
+    "note": "Same top three again, but look at ranks 2 and 3. Cosine separates them by 0.083 out of 1; dot product separates them by 0.362 out of 20, nearly a tie. The difference is vector length leaking into the score, which is exactly what cosine removes.",
+    "why_it_is_offered_anyway": "On already normalised vectors, dot product and cosine are the same number and dot is cheaper. It is the right choice when the vectors upstream were normalised and the wrong one otherwise.",
+    "do_not": "Set a minimum score on this metric expecting it to mean what it means for cosine. 6.3 here is a poor match while 0.6 on cosine is a decent one. The panel refuses to colour scores on this metric for the same reason."
+  }
+}

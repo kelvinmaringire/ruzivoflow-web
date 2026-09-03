@@ -1,0 +1,9 @@
+{
+  "description": "An unsupported mode. Refused by name rather than falling back to word, which would silently give the wrong tokens.",
+  "node_item_id": 2,
+  "mode": "syllable",
+  "expected": {
+    "error": "Unknown tokenization mode \"syllable\". Available: word, sentence, subword, character.",
+    "note": "The AI Assistant's completeness check reports the same message before a run rather than letting the workflow die on this node."
+  }
+}

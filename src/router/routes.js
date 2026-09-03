@@ -22,6 +22,7 @@ const publicSiteChildren = [
     name: 'public-documentation',
     component: () => import('pages/Dashboard/Documentation/DocumentationPage.vue'),
   },
+  { path: 'services', name: 'services', component: () => import('pages/ServicesPage.vue') },
   { path: 'pricing', name: 'pricing', component: () => import('pages/PricingPage.vue') },
   { path: 'privacy-policy', name: 'privacy-policy', component: () => import('pages/PrivacyPolicyPage.vue') },
   { path: 'terms-of-service', name: 'terms-of-service', component: () => import('pages/TermsOfServicePage.vue') },

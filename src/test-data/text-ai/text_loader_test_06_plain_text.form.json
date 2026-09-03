@@ -1,0 +1,14 @@
+{
+  "description": "The plain-text copy, split by paragraph. Read alongside test 03: the same document in two formats has to produce the same segments.",
+  "node_item_id": 1,
+  "file_id": 123,
+  "split_mode": "paragraph",
+  "strip_whitespace": true,
+  "drop_empty_segments": true,
+  "expected": {
+    "file_type": "txt",
+    "stats": { "rows": 21, "columns": 6 },
+    "text_stats": { "segments": 21, "characters": 2965, "words": 491, "pages": 1, "longest_segment": 283 },
+    "note": "Matches test 03's PDF exactly on rows, characters and words. Only the page column differs: null here, 1/2/3 there."
+  }
+}

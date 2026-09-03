@@ -1,0 +1,33 @@
+{
+  "description": "All sixteen types, including the two that are off by default. Shows what they cost.",
+  "node_item_id": 2,
+  "output_mode": "entities",
+  "entity_types": [
+    "PERSON", "ORGANIZATION", "LOCATION", "DATE", "TIME", "MONEY", "PERCENT",
+    "PRODUCT", "EVENT", "GROUP", "WORK_OF_ART", "LAW", "LANGUAGE", "QUANTITY",
+    "ORDINAL", "NUMBER"
+  ],
+  "expected": {
+    "ner_stats": {
+      "entities_found": 35,
+      "type_counts": {
+        "DATE": 10,
+        "ORGANIZATION": 9,
+        "LOCATION": 7,
+        "PERSON": 3,
+        "NUMBER": 2,
+        "PERCENT": 1,
+        "MONEY": 1,
+        "TIME": 1,
+        "ORDINAL": 1
+      }
+    },
+    "row_14_wakes_up": [
+      { "entity": "3,000", "type": "NUMBER" },
+      { "entity": "first", "type": "ORDINAL" }
+    ],
+    "note": "Three more entities than the default nine types, and all three are figures nobody was looking for. Row 14 goes from correctly empty to two rows of \"3,000\" and \"first\".",
+    "why_they_are_off_by_default": "On sixteen short snippets it is three extra rows. On a corpus of any size it is a NUMBER for every figure and an ORDINAL for every \"first\", which buries the names underneath.",
+    "when_to_turn_them_on": "When the figures are the point — extracting quantities from invoices, or ranks from a results table. Then narrow to those types rather than adding them to the nine."
+  }
+}

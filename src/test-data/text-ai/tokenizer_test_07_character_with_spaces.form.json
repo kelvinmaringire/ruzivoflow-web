@@ -1,0 +1,25 @@
+{
+  "description": "Characters including the spaces between words.",
+  "node_item_id": 2,
+  "mode": "character",
+  "include_whitespace": true,
+  "output_mode": "column",
+  "expected": {
+    "token_stats": {
+      "total_tokens": 372,
+      "unique_tokens": 51,
+      "mean_tokens_per_row": 26.57
+    },
+    "row_14": [
+      "c",
+      "a",
+      "f",
+      "é",
+      " ",
+      "中",
+      "文"
+    ],
+    "most_frequent_token": " ",
+    "note": "372 tokens is exactly the character count of the whole text column — with whitespace kept, nothing is dropped. One more unique token than fixture 06: the space itself, which is now the most frequent."
+  }
+}

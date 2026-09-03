@@ -1,0 +1,13 @@
+{
+  "description": "A spaCy pipeline this server does not have. Refused by name, with the install command in the message — never a silent fall back to lexical vectors.",
+  "node_item_id": 2,
+  "provider": "spacy",
+  "execute_embedding": true,
+  "spacy_model": "en_core_web_xl",
+  "dimensions": 300,
+  "expected": {
+    "verified_automatically": true,
+    "error": "The spaCy model \"en_core_web_xl\" is not installed on this server. An administrator can install it with: python -m spacy download en_core_web_xl. Until then, switch the provider to TF-IDF for local lexical vectors.",
+    "note": "en_core_web_xl does not exist, so this fixture fails the same way on every machine — including one with the real models installed, which is what makes it checkable. The message has to name the model and the command because this is the node's one failure that a user cannot fix from the panel: it is an install on the server. Falling back to TF-IDF automatically would be the worst possible behaviour — the user would get lexical vectors while believing they had semantic ones."
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "description": "Byte-pair encoding with 40 merges learned from these 14 rows. Row 11 is the clearest demonstration in the fixture set.",
+  "node_item_id": 2,
+  "mode": "subword",
+  "num_merges": 40,
+  "output_mode": "column",
+  "expected": {
+    "token_stats": {
+      "mode": "subword",
+      "num_merges": 40,
+      "total_tokens": 194,
+      "unique_tokens": 72,
+      "mean_tokens_per_row": 13.86
+    },
+    "row_9": [
+      "runn",
+      "##ing",
+      "runn",
+      "##er",
+      "run",
+      "##s",
+      "runn",
+      "##y"
+    ],
+    "row_11": [
+      "tokeniz",
+      "##e",
+      "tokeniz",
+      "##er",
+      "tokeniz",
+      "##ing",
+      "tokeniz",
+      "##at",
+      "##ion"
+    ],
+    "row_12": [
+      "mode",
+      "##l",
+      "mode",
+      "##ll",
+      "##ing",
+      "mode",
+      "##ll",
+      "##ed",
+      "mode",
+      "##l",
+      "##s"
+    ],
+    "note": "Four different words in row 11 share the stem 'tokeniz', with the endings split off and marked ##. That shared piece is what makes subword tokens useful: a model sees the same stem four times instead of four unrelated words. Strip the ## marks and join, and every original word comes back exactly."
+  }
+}

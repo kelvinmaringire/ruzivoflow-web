@@ -1,0 +1,13 @@
+{
+  "description": "A full-width vector spread across columns. Refused, with the fix named in the message.",
+  "node_item_id": 2,
+  "provider": "tfidf",
+  "execute_embedding": true,
+  "dimensions": 3072,
+  "output_mode": "columns",
+  "expected": {
+    "verified_automatically": true,
+    "error": "3072 dimensions is too many to spread across columns (limit 512). Lower the dimensions, or keep the output as a single vector column.",
+    "note": "The same 3072 dimensions are fine as a single JSON column — it is the column explosion that is refused, not the width. 3072 columns is not a table anyone can use and pandas handles it badly. Only reachable with tfidf: the spacy provider is capped at its model's own width (300), so it cannot ask for 3072 in the first place."
+  }
+}

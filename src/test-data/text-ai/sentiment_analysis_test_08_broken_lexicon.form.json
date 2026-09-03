@@ -1,0 +1,12 @@
+{
+  "description": "A domain word whose score is not a number. Refused with the word named.",
+  "node_item_id": 2,
+  "scale": "three",
+  "extra_lexicon": {
+    "wicked": "very good"
+  },
+  "expected": {
+    "error": "extra_lexicon[\"wicked\"] is \"very good\", which is not a number between -1 and 1.",
+    "note": "The message names the offending word rather than the field, because a real lexicon has dozens of entries and 'extra_lexicon is invalid' would send you hunting through all of them."
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "description": "The lexical provider on the same eight rows. Free, offline, no model download — and on rows this short it beats the semantic one, which is the surprise worth measuring.",
+  "node_item_id": 2,
+  "provider": "tfidf",
+  "execute_embedding": true,
+  "dimensions": 8,
+  "output_mode": "vector",
+  "output_column": "embedding",
+  "normalize": true,
+  "expected": {
+    "verified_automatically": true,
+    "embedding_stats": {
+      "provider": "tfidf",
+      "semantic": false,
+      "model": "tfidf+svd",
+      "text_column": "text",
+      "dimensions": 8,
+      "requested_dimensions": 8,
+      "output_mode": "vector",
+      "normalized": true,
+      "rows_embedded": 8,
+      "empty_rows": 0
+    },
+    "top_similar_pairs": [
+      {
+        "row_a": 0,
+        "row_b": 1,
+        "similarity": 0.687
+      },
+      {
+        "row_a": 1,
+        "row_b": 7,
+        "similarity": 0.5679
+      }
+    ],
+    "twins_found": 2,
+    "twins_total": 8,
+    "note": "2 of 8 rows find their real twin. Worse, look at the second-best pair: 'This smartphone is great' matched with 'Photo quality is outstanding' at 0.57, on the strength of the word \"is\". Both hits are accidental — rows 1 and 2 match on this/is, not on meaning. So TF-IDF gets 2 of 8 for the wrong reasons and spaCy (fixture 01) gets 1 of 8 for a different wrong reason: neither model can do much with four-word fragments that share no vocabulary. Neither number is evidence that lexical beats semantic in general — on twenty-word paraphrases spaCy gets 8 of 16 and TF-IDF 6. Read this pair of fixtures as the measurement of how short is too short, not as a ranking of the providers."
+  }
+}

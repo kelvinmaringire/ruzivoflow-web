@@ -1,0 +1,98 @@
+[
+  {
+    "review_id": 1,
+    "expected_sentiment": "Positive",
+    "feature": "plain",
+    "text": "Excellent service and very fast delivery"
+  },
+  {
+    "review_id": 2,
+    "expected_sentiment": "Negative",
+    "feature": "plain",
+    "text": "The support was terrible and nobody replied"
+  },
+  {
+    "review_id": 3,
+    "expected_sentiment": "Neutral",
+    "feature": "lukewarm",
+    "text": "It was okay I suppose"
+  },
+  {
+    "review_id": 4,
+    "expected_sentiment": "Negative",
+    "feature": "negation",
+    "text": "I do not love this product"
+  },
+  {
+    "review_id": 5,
+    "expected_sentiment": "Positive",
+    "feature": "double negation",
+    "text": "This is not bad at all"
+  },
+  {
+    "review_id": 6,
+    "expected_sentiment": "Positive",
+    "feature": "lexical negator",
+    "text": "No problem at all with the order"
+  },
+  {
+    "review_id": 7,
+    "expected_sentiment": "Negative",
+    "feature": "negation at distance",
+    "text": "I would not recommend this to anyone"
+  },
+  {
+    "review_id": 8,
+    "expected_sentiment": "Negative",
+    "feature": "intensifier",
+    "text": "Absolutely terrible packaging"
+  },
+  {
+    "review_id": 9,
+    "expected_sentiment": "Negative",
+    "feature": "diminisher",
+    "text": "The delay was slightly annoying"
+  },
+  {
+    "review_id": 10,
+    "expected_sentiment": "Negative",
+    "feature": "contrast",
+    "text": "The food was great but the service was appalling"
+  },
+  {
+    "review_id": 11,
+    "expected_sentiment": "Positive",
+    "feature": "contrast",
+    "text": "The delivery was slow but the product is excellent"
+  },
+  {
+    "review_id": 12,
+    "expected_sentiment": "Positive",
+    "feature": "shouting",
+    "text": "GREAT value for money"
+  },
+  {
+    "review_id": 13,
+    "expected_sentiment": "Positive",
+    "feature": "exclamation",
+    "text": "Brilliant support!!!"
+  },
+  {
+    "review_id": 14,
+    "expected_sentiment": "Neutral",
+    "feature": "no sentiment words",
+    "text": "The package arrived on Tuesday afternoon"
+  },
+  {
+    "review_id": 15,
+    "expected_sentiment": "Positive",
+    "feature": "domain slang",
+    "text": "That trick was sick"
+  },
+  {
+    "review_id": 16,
+    "expected_sentiment": "Positive",
+    "feature": "emphatic",
+    "text": "I absolutely love this product"
+  }
+]

@@ -1,0 +1,38 @@
+{
+  "description": "The defaults. Every grammar rule the node has, measured against 16 reviews with known answers.",
+  "node_item_id": 2,
+  "scale": "three",
+  "neutral_band": 0.25,
+  "include_score": true,
+  "include_polarity": true,
+  "expected": {
+    "sentiment_stats": {
+      "scale": "three",
+      "model": "en_core_web_md",
+      "text_column": "text",
+      "output_column": "sentiment",
+      "rows": 16,
+      "neutral_band": 0.25,
+      "rows_without_sentiment_words": 2,
+      "label_counts": {
+        "Negative": 6,
+        "Neutral": 3,
+        "Positive": 7
+      }
+    },
+    "accuracy_against_expected_sentiment": "15/16",
+    "the_one_miss": {
+      "review_id": 15,
+      "text": "That trick was sick",
+      "expected": "Positive",
+      "got": "Neutral",
+      "why": "'sick' is praise in this register and a complaint in most others. No general lexicon can know which. Fixture 03 fixes it."
+    },
+    "columns_added": [
+      "sentiment",
+      "sentiment_score",
+      "sentiment_polarity"
+    ],
+    "note": "Both negation directions, both contrast directions, the intensifier and the diminisher, shouting and exclamation marks all land. The two rows counted as having no sentiment words are 14 (a factual sentence, correctly Neutral) and 15 (the slang, wrongly Neutral) — which is how that count earns its place in the panel."
+  }
+}

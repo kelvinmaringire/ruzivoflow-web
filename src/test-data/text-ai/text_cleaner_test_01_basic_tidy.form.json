@@ -1,0 +1,40 @@
+{
+  "description": "The Basic tidy preset: fix the markup and the spacing, leave the words alone. Nothing is lowercased and no words are dropped.",
+  "node_item_id": 2,
+  "operations": {
+    "remove_html": true,
+    "normalize_unicode": true,
+    "remove_urls": false,
+    "remove_emails": false,
+    "remove_emojis": false,
+    "strip_accents": false,
+    "lowercase": false,
+    "remove_punctuation": false,
+    "remove_special_characters": false,
+    "remove_stopwords": false,
+    "collapse_spaces": true,
+    "normalize_whitespace": false
+  },
+  "text_columns": [
+    "review"
+  ],
+  "output_mode": "replace",
+  "expected": {
+    "clean_stats": {
+      "operations": [
+        "remove_html",
+        "normalize_unicode",
+        "collapse_spaces"
+      ],
+      "columns_cleaned": [
+        "review"
+      ],
+      "characters_before": 683,
+      "characters_after": 628,
+      "characters_removed": 55
+    },
+    "row_1": " Absolutely brilliant little speaker. Tom & I use it daily.",
+    "row_8": "Arrived damaged.\n\n Box was crushed\nand nobody replied.",
+    "note": "Row 8 keeps its line breaks — collapse_spaces only squashes runs of spaces and tabs. Normalize whitespace is what flattens it to one line."
+  }
+}

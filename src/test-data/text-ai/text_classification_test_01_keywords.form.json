@@ -1,0 +1,74 @@
+{
+  "description": "Keyword matching, multiclass. The method that can decline: both out-of-scope rows come back unclassified.",
+  "node_item_id": 2,
+  "method": "keywords",
+  "classification_type": "multiclass",
+  "labels": [
+    {
+      "name": "Payment",
+      "keywords": [
+        "payment",
+        "card",
+        "billing",
+        "declined",
+        "charged"
+      ]
+    },
+    {
+      "name": "Account",
+      "keywords": [
+        "log in",
+        "login",
+        "password",
+        "account",
+        "sign in"
+      ]
+    },
+    {
+      "name": "Delivery",
+      "keywords": [
+        "order",
+        "delivery",
+        "parcel",
+        "shipping",
+        "arrived"
+      ]
+    },
+    {
+      "name": "Refund",
+      "keywords": [
+        "refund",
+        "money back",
+        "return my money",
+        "reimbursed"
+      ]
+    }
+  ],
+  "expected": {
+    "classification_stats": {
+      "method": "keywords",
+      "classification_type": "multiclass",
+      "text_column": "text",
+      "output_column": "label",
+      "rows": 14,
+      "unclassified": 2,
+      "fallback_label": "unclassified",
+      "label_counts": {
+        "Account": 3,
+        "Delivery": 4,
+        "Payment": 2,
+        "Refund": 3,
+        "unclassified": 2
+      }
+    },
+    "accuracy_against_expected_label": "13/14",
+    "the_one_miss": {
+      "message_id": 3,
+      "text": "I was charged twice for one order",
+      "expected": "Payment",
+      "got": "Delivery",
+      "why": "'charged' scores 1/5 for Payment and 'order' scores 1/5 for Delivery. A tie is broken on the label name, and Delivery sorts before Payment. Adding 'charged twice' to Payment fixes it."
+    },
+    "note": "Rows 13 and 14 match no keyword at all, so they score zero everywhere and get the fallback. That is the behaviour the examples method cannot reproduce."
+  }
+}

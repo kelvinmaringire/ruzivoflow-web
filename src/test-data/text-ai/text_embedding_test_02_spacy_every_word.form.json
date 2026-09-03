@@ -1,0 +1,38 @@
+{
+  "description": "The same rows with pooling set to every word instead of content words only. One setting, and it is the difference between a mediocre result and a useless one.",
+  "node_item_id": 2,
+  "provider": "spacy",
+  "execute_embedding": true,
+  "spacy_model": "en_core_web_md",
+  "pooling": "mean",
+  "dimensions": 300,
+  "output_mode": "vector",
+  "output_column": "embedding",
+  "normalize": true,
+  "expected": {
+    "verified_automatically": true,
+    "requires_spacy_model": "en_core_web_md",
+    "embedding_stats": {
+      "provider": "spacy",
+      "pooling": "mean",
+      "dimensions": 300,
+      "vector_source": "static",
+      "rows_embedded": 8
+    },
+    "top_similar_pairs": [
+      {
+        "row_a": 0,
+        "row_b": 3,
+        "similarity": 0.9018
+      },
+      {
+        "row_a": 2,
+        "row_b": 5,
+        "similarity": 0.8218
+      }
+    ],
+    "twins_found": 0,
+    "twins_total": 8,
+    "note": "0 of 8, against fixture 01's 1 of 8 on identical data. Look at the top pair: 'I love this phone' and 'Charge does not last long at all' at 0.90, which is a very high score for two rows with nothing in common. That is what averaging in the/this/is/does/not/at/all does — the function words are most of a four-word row, they are the same function words in every row, and they pull everything toward one bland centre. Content-word pooling is the default for this reason."
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "description": "Binary with four labels. Refused, with both fixes named.",
+  "node_item_id": 2,
+  "method": "keywords",
+  "classification_type": "binary",
+  "labels": [
+    {
+      "name": "Payment",
+      "keywords": [
+        "payment",
+        "card",
+        "billing",
+        "declined",
+        "charged"
+      ]
+    },
+    {
+      "name": "Account",
+      "keywords": [
+        "log in",
+        "login",
+        "password",
+        "account",
+        "sign in"
+      ]
+    },
+    {
+      "name": "Delivery",
+      "keywords": [
+        "order",
+        "delivery",
+        "parcel",
+        "shipping",
+        "arrived"
+      ]
+    },
+    {
+      "name": "Refund",
+      "keywords": [
+        "refund",
+        "money back",
+        "return my money",
+        "reimbursed"
+      ]
+    }
+  ],
+  "expected": {
+    "error": "Binary classification needs exactly two labels, but 4 were given. Switch the type to multiclass, or remove the extra labels.",
+    "note": "Silently using the first two would be worse: the run would succeed and quietly ignore half the configuration."
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "description": "The same settings as fixture 04, on a table sorted by document first. Two sections instead of four.",
+  "node_item_id": 2,
+  "format": "txt",
+  "title": "Company Policies",
+  "heading_column": "document",
+  "upstream_sort": {
+    "by": [
+      "document",
+      "section_id"
+    ],
+    "note": "Sort upstream of this node — it writes rows in the order it receives them and never reorders them itself."
+  },
+  "expected": {
+    "document_stats": {
+      "sections": 2,
+      "rows_written": 10,
+      "paragraphs": 12,
+      "bytes": 1611
+    },
+    "section_order": [
+      "Client Terms",
+      "Staff Handbook"
+    ],
+    "note": "58 bytes smaller than fixture 04, which is the two repeated headings and their underlines. Same words, better document.",
+    "the_lesson": "The heading column tracks changes in row order, so the sort is the thing that decides your sections. Check the section count in the panel against the number of documents you expected."
+  }
+}

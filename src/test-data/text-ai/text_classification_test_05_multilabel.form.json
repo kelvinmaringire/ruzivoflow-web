@@ -1,0 +1,68 @@
+{
+  "description": "Every label scored independently. The honest answer to an ambiguous message.",
+  "node_item_id": 2,
+  "method": "keywords",
+  "classification_type": "multilabel",
+  "labels": [
+    {
+      "name": "Payment",
+      "keywords": [
+        "payment",
+        "card",
+        "billing",
+        "declined",
+        "charged"
+      ]
+    },
+    {
+      "name": "Account",
+      "keywords": [
+        "log in",
+        "login",
+        "password",
+        "account",
+        "sign in"
+      ]
+    },
+    {
+      "name": "Delivery",
+      "keywords": [
+        "order",
+        "delivery",
+        "parcel",
+        "shipping",
+        "arrived"
+      ]
+    },
+    {
+      "name": "Refund",
+      "keywords": [
+        "refund",
+        "money back",
+        "return my money",
+        "reimbursed"
+      ]
+    }
+  ],
+  "multilabel_threshold": 0.2,
+  "expected": {
+    "classification_stats": {
+      "classification_type": "multilabel",
+      "multilabel_threshold": 0.2,
+      "rows": 14,
+      "unclassified": 2,
+      "label_counts": {
+        "Account": 3,
+        "Delivery": 4,
+        "Payment": 3,
+        "Refund": 3
+      }
+    },
+    "row_3": [
+      "Delivery",
+      "Payment"
+    ],
+    "row_13": [],
+    "note": "Row 3 gets both labels instead of an arbitrary one — the tie that multiclass had to break is simply not a tie here. Rows 13 and 14 get an empty list rather than a fallback label, because multilabel already has a way to say 'none': no labels."
+  }
+}

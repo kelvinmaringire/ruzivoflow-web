@@ -1,0 +1,17 @@
+{
+  "description": "The token column renamed. Useful when 'tokens' would collide with something already in the table.",
+  "node_item_id": 2,
+  "mode": "word",
+  "output_column": "word",
+  "output_mode": "column",
+  "expected": {
+    "columns": [
+      "sample_id",
+      "kind",
+      "text",
+      "word",
+      "word_count"
+    ],
+    "note": "The count column follows the name: word_count, not tokens_count. In one-row-per-token output the same setting renames the single token column instead."
+  }
+}

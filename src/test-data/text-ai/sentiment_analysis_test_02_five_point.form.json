@@ -1,0 +1,34 @@
+{
+  "description": "The same reviews split more finely. Very Positive and Very Negative are reserved for emphatic wording.",
+  "node_item_id": 2,
+  "scale": "five",
+  "neutral_band": 0.25,
+  "strong_band": 0.72,
+  "expected": {
+    "sentiment_stats": {
+      "scale": "five",
+      "rows": 16,
+      "strong_band": 0.72,
+      "label_counts": {
+        "Very Negative": 2,
+        "Negative": 4,
+        "Neutral": 3,
+        "Positive": 2,
+        "Very Positive": 5
+      }
+    },
+    "accuracy_against_expected_sentiment": "15/16",
+    "the_distinction_it_adds": {
+      "review_id_2": {
+        "text": "The support was terrible and nobody replied",
+        "got": "Negative"
+      },
+      "review_id_8": {
+        "text": "Absolutely terrible packaging",
+        "got": "Very Negative"
+      },
+      "why": "Both are complaints; only one is emphatic. If the strong band were low enough to catch the first, the five-point scale would be a relabelled three-point one."
+    },
+    "note": "All five labels are used. Agreement is judged generously — a 'Very Positive' still agrees with a person's 'Positive' — so the score matches the three-point run at 15 of 16, with the same slang row missing."
+  }
+}

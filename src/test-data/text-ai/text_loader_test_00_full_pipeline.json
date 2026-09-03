@@ -1,0 +1,49 @@
+{
+  "description": "Text Loader fixtures: the same sample handbook as a PDF, a Word file and plain text, so every split mode and every supported format can be shown from one document.",
+  "exampleWorkflow": "Text Loader → Filter → Save File",
+  "source_files": {
+    "pdf": "service_handbook.pdf",
+    "docx": "service_handbook.docx",
+    "txt": "service_handbook.txt"
+  },
+  "how_to_use_source": "Upload service_handbook.pdf in the node's file picker (and the .docx / .txt copies for the format tests). They are checked in as real files rather than built from JSON, because a PDF cannot be assembled by hand the way orders.xlsx can.",
+  "form_files": {
+    "whole_document": "text_loader_test_01_whole_document.form.json",
+    "by_page": "text_loader_test_02_by_page.form.json",
+    "by_paragraph": "text_loader_test_03_by_paragraph.form.json",
+    "chunked": "text_loader_test_04_chunked.form.json",
+    "word_with_table": "text_loader_test_05_word_with_table.form.json",
+    "plain_text": "text_loader_test_06_plain_text.form.json",
+    "keep_everything": "text_loader_test_07_keep_blank_segments.form.json",
+    "unsupported_format": "text_loader_test_08_unsupported_format.form.json"
+  },
+  "about_the_documents": [
+    "A fictional 'Meridian Logistics - Service Handbook'. Three PDF pages of prose — a title and banner, then sections 1-6, each a heading followed by two or three paragraphs — plus a fourth page holding only a diagram, so the fixtures have a real empty page to show drop_empty_segments working on.",
+    "The PDF and the .txt hold identical text — 491 words in 21 paragraphs — which is what makes them useful together: the same document read two ways must produce the same segments.",
+    "The Word copy is deliberately NOT identical. It keeps sections 1, 2, 5 and 6 and replaces section 3's prose with a 4-row table, so the in-document-order table reading has something to prove. It is 331 words in 16 paragraphs.",
+    "Nothing in them is real. The banner on page 1 says so, so a screenshot of this fixture can never be mistaken for a customer's document."
+  ],
+  "setup_steps": [
+    "Upload service_handbook.pdf and add a Text Loader node pointing at it.",
+    "Click Load Text with the defaults — one row holding the whole document, 3005 characters. Screenshot this for the Split into setting.",
+    "Switch Split into to 'Page' and Load Text again: 3 rows from a 4-page file, with the page column filled in 1, 2, 3. Page 4 is the diagram and holds no text, so it is dropped. This is the column a Filter downstream searches on.",
+    "Turn 'Drop blank segments' off (text_loader_test_07_keep_blank_segments.form.json) and load again: page 4 reappears as an empty row, and the character total does not move.",
+    "Switch to 'Paragraph': 21 rows, the longest 283 characters. Compare against text_loader_test_06_plain_text.form.json on service_handbook.txt — same 21 rows, same 491 words, because it is the same document.",
+    "Switch to 'Fixed-size chunk' with the defaults (1000 / 100): 4 rows, each at most 1000 characters, each repeating the last 100 characters of the row before it. Set the overlap to 500 and back to see the row count change.",
+    "Swap the file for service_handbook.docx and load it on 'Paragraph': the delivery-commitments table arrives as segment 9, between 'Nothing in this handbook is a contract...' and '5. Escalation' — where a reader would meet it, not appended at the end.",
+    "Paste text_loader_test_08_unsupported_format.form.json against any .csv in Documents to show the refusal naming the formats it does read.",
+    "For the scanned-PDF path, print any page to PDF as an image (or use a real scan) and load it: the node refuses with an OCR message rather than handing back an empty table."
+  ],
+  "notes": [
+    "The output is an ordinary table, so everything downstream already works on it: Filter on the text column to keep only matching pages, Aggregation to count words per page, Save File to export.",
+    "Columns are always segment_index, source, page, text, characters, words. page is a nullable integer — a real number, filled in only for PDFs — so a downstream filter on page compares numbers, not strings.",
+    "A PDF has no blank lines of its own; its paragraph breaks are vertical gaps on the page. The node reads pages in layout mode to recover them, which is why 'Paragraph' gives 21 rows here instead of silently falling back to 3 page-sized ones.",
+    "Because layout mode also pads each line with the spaces that position it horizontally, the node strips that padding back off. This applies to PDFs only — indentation inside a .txt is content and is left alone.",
+    "'Page' on a .txt or .docx is not an error: those formats have exactly one page, so it behaves like 'Whole document'.",
+    "The panel shortens each segment in the preview table. The parquet handed to the next node always holds the full text.",
+    "Chunk size and overlap only travel with 'Fixed-size chunk'. Switching back to another mode drops them from formData rather than leaving a stale number for Save Code and the AI Assistant to read as configuration that matters.",
+    "chunk_size is clamped to 50-20000 and the overlap to below the chunk size — an overlap at or above it would make every window start where the last one did. The panel says so before Load Text rather than silently correcting the number afterwards.",
+    "Chunk mode's character total is higher than the document's (3305 vs 3005 here) because the overlap is counted in every chunk that repeats it. That is expected, not double-reading.",
+    "The AI Assistant reaches for this node on its own: attaching a .pdf, .docx, .txt or .md now suggests text_loader, and the document preview it is shown is the extracted text rather than the file's raw bytes."
+  ]
+}

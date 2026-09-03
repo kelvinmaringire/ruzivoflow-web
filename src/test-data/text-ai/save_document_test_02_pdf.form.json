@@ -1,0 +1,25 @@
+{
+  "description": "The same content as a PDF. One page, and every markup character survives.",
+  "node_item_id": 2,
+  "format": "pdf",
+  "file_name": "company-policies",
+  "expected": {
+    "document_stats": {
+      "format": "pdf",
+      "extension": ".pdf",
+      "rows_written": 10,
+      "rows_skipped": 2,
+      "paragraphs": 12,
+      "characters": 1491,
+      "pages": 1
+    },
+    "file_name": "company-policies.pdf",
+    "about_2554_bytes": "Not published as an exact number. A PDF embeds a creation date and a document id, so two runs of the same workflow produce files of the same length but not the same bytes. Everything else here is exact.",
+    "the_escaping_case": {
+      "section_id": 4,
+      "text_contains": "cost > budget, or if the client is Marks & Spencer",
+      "why_it_matters": "ReportLab parses a small HTML dialect in its paragraphs. Unescaped, > and & either render wrong or raise from inside the parser — and text arriving from a cleaner or a person contains them regularly. Extract the text back out of the PDF and it reads &, not &amp;."
+    },
+    "note": "Only the PDF reports a page count. The other two formats have no pages, and reporting 1 for them would be a number that means nothing."
+  }
+}

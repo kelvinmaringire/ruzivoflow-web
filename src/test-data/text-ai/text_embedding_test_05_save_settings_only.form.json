@@ -1,0 +1,15 @@
+{
+  "description": "Settings without the execute flag. The node stores the configuration and embeds nothing — the guard that stops a panel save from re-embedding the whole table.",
+  "node_item_id": 2,
+  "provider": "spacy",
+  "execute_embedding": false,
+  "dimensions": 300,
+  "expected": {
+    "verified_automatically": true,
+    "message_contains": "Press Embed",
+    "preserve_previous_output": true,
+    "no_embedding_stats": true,
+    "note": "Whatever the last real run produced stays on the node rather than being blanked. This is the state the panel's 'Save settings only' button produces, and the state a freshly configured node is in until Embed is pressed. Nothing here costs money any more — the cost is server time, and on a large table that is still not something to spend on every keystroke."
+  },
+  "spacy_model": "en_core_web_md"
+}

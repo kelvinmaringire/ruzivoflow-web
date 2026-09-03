@@ -1,0 +1,14 @@
+{
+  "description": "A table whose text column is entirely empty.",
+  "node_item_id": 2,
+  "format": "txt",
+  "upstream_filter": {
+    "keep": "sections 6 and 7 only",
+    "note": "Filter the corpus down to the empty and whitespace-only rows before this node."
+  },
+  "expected": {
+    "error": "Every row of \"text\" is empty, so there is nothing to write. Check that the column is the right one.",
+    "note": "Writing a document containing nothing would look like it worked, and the file would sit in Documents as evidence that it had. An empty table has its own message: \"There is nothing to save — the input table is empty.\"",
+    "the_likeliest_cause": "A filter upstream that matched nothing, or the wrong text column on a table where that column happens to be blank."
+  }
+}

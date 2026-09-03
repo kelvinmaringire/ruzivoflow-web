@@ -1,0 +1,9 @@
+{
+  "description": "An output shape the node does not have.",
+  "node_item_id": 2,
+  "output_mode": "highlighted",
+  "expected": {
+    "error": "Unknown output shape \"highlighted\". Available: entities, columns, annotated.",
+    "note": "Named rather than quietly falling back to the entity table, which would change the row count of everything downstream without saying so."
+  }
+}

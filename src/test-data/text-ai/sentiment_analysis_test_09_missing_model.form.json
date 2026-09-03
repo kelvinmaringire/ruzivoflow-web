@@ -1,0 +1,10 @@
+{
+  "description": "A spaCy pipeline that is not installed. The node's one failure a user cannot fix from the panel, so it names the command an administrator should run.",
+  "node_item_id": 2,
+  "scale": "three",
+  "spacy_model": "en_core_web_trf",
+  "expected": {
+    "error": "The spaCy model \"en_core_web_trf\" is not installed on this server. An administrator can install it with: python -m spacy download en_core_web_trf.",
+    "note": "The name is a well-formed model name on purpose — a malformed one would fail an earlier check and never reach this message. Whether a given pipeline is installed is deliberately not something the AI Assistant refuses a plan over."
+  }
+}

@@ -1,0 +1,72 @@
+[
+  {
+    "sample_id": 1,
+    "kind": "word",
+    "text": "I love RuzivoFlow"
+  },
+  {
+    "sample_id": 2,
+    "kind": "word",
+    "text": "It's a well-known fact, really!"
+  },
+  {
+    "sample_id": 3,
+    "kind": "word",
+    "text": "We bought 3 items for 45 dollars"
+  },
+  {
+    "sample_id": 4,
+    "kind": "sentence",
+    "text": "One. Two! Three? Four."
+  },
+  {
+    "sample_id": 5,
+    "kind": "sentence",
+    "text": "Dr. Moyo arrived. He was late."
+  },
+  {
+    "sample_id": 6,
+    "kind": "sentence",
+    "text": "J. R. Tolkien wrote it. Everyone knows."
+  },
+  {
+    "sample_id": 7,
+    "kind": "sentence",
+    "text": "Cost 3.5 million. That is a lot."
+  },
+  {
+    "sample_id": 8,
+    "kind": "sentence",
+    "text": "She said \"stop.\" Then she left."
+  },
+  {
+    "sample_id": 9,
+    "kind": "subword",
+    "text": "running runner runs runny"
+  },
+  {
+    "sample_id": 10,
+    "kind": "subword",
+    "text": "quick quickly quicker quickest"
+  },
+  {
+    "sample_id": 11,
+    "kind": "subword",
+    "text": "tokenize tokenizer tokenizing tokenization"
+  },
+  {
+    "sample_id": 12,
+    "kind": "subword",
+    "text": "model modelling modelled models"
+  },
+  {
+    "sample_id": 13,
+    "kind": "character",
+    "text": "abc"
+  },
+  {
+    "sample_id": 14,
+    "kind": "character",
+    "text": "café 中文"
+  }
+]

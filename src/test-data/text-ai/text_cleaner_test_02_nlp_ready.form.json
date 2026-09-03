@@ -1,0 +1,49 @@
+{
+  "description": "The NLP ready preset: the usual preparation for tokenising, embedding or classifying. Keeps accents and symbols.",
+  "node_item_id": 2,
+  "operations": {
+    "remove_html": true,
+    "normalize_unicode": true,
+    "remove_urls": true,
+    "remove_emails": true,
+    "remove_emojis": true,
+    "strip_accents": false,
+    "lowercase": true,
+    "remove_punctuation": true,
+    "remove_special_characters": false,
+    "remove_stopwords": true,
+    "collapse_spaces": false,
+    "normalize_whitespace": true
+  },
+  "text_columns": [
+    "review"
+  ],
+  "output_mode": "replace",
+  "expected": {
+    "clean_stats": {
+      "operations": [
+        "remove_html",
+        "normalize_unicode",
+        "remove_urls",
+        "remove_emails",
+        "remove_emojis",
+        "lowercase",
+        "remove_punctuation",
+        "remove_stopwords",
+        "normalize_whitespace"
+      ],
+      "columns_cleaned": [
+        "review"
+      ],
+      "characters_before": 683,
+      "characters_after": 348,
+      "characters_removed": 335
+    },
+    "row_1": "absolutely brilliant little speaker tom use daily",
+    "row_3": "omg product amazing best purchase year",
+    "row_4": "café quality steam wand naïve doubt finish lovely",
+    "row_6": "cost $249 + 15 import duty © 2026 → still worth roughly £200",
+    "row_7": "best ones good one price asking",
+    "note": "Row 4 still has its accents and row 6 still has its symbols — this preset leaves both alone. The % in row 6 IS gone, because a percent sign is punctuation, not a symbol. Compare with Letters only."
+  }
+}

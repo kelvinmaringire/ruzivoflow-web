@@ -1,0 +1,42 @@
+{
+  "description": "Text Classification fixtures: 14 customer support messages, each carrying the label it should get, so 'did it work' is a number rather than an impression.",
+  "exampleWorkflow": "Read JSON → Text Classification → Aggregation",
+  "source_file": "support_messages.json",
+  "how_to_use_source": "Upload support_messages.json in a Read JSON node and connect it into a Text Classification node. The expected_label column is ground truth — compare it against the label column after each run to score the settings you chose.",
+  "form_files": {
+    "keywords_multiclass": "text_classification_test_01_keywords.form.json",
+    "examples_multiclass": "text_classification_test_02_examples.form.json",
+    "examples_min_confidence": "text_classification_test_03_examples_min_confidence.form.json",
+    "binary": "text_classification_test_04_binary.form.json",
+    "multilabel": "text_classification_test_05_multilabel.form.json",
+    "renamed_output": "text_classification_test_06_renamed_output.form.json",
+    "labels_without_keywords": "text_classification_test_07_labels_without_keywords.form.json",
+    "binary_with_too_many_labels": "text_classification_test_08_binary_too_many_labels.form.json",
+    "unknown_method": "text_classification_test_09_unknown_method.form.json"
+  },
+  "about_the_data": [
+    "14 rows, columns message_id (int), expected_label (text), text (text). The text column is 355 characters in total.",
+    "Twelve messages belong to one of four labels — Payment, Account, Delivery, Refund — three each.",
+    "Two rows (13 and 14: 'I like the packaging', 'Thanks for the quick help yesterday') belong to NO label. Their expected_label is 'none'. They are the rows that separate a method which can say 'I do not know' from one that always guesses.",
+    "Row 3, 'I was charged twice for one order', is deliberately ambiguous: it carries a Payment keyword (charged) and a Delivery keyword (order). It is the row that shows what each method does with a genuinely mixed message.",
+    "The example texts in the examples fixtures are NOT these fourteen sentences. If they were, that method would be scored on memorising the answers rather than on generalising to them."
+  ],
+  "setup_steps": [
+    "Read JSON on support_messages.json → connect into Text Classification. Apply the Read JSON node first so the classifier can see its columns.",
+    "Paste text_classification_test_01_keywords.form.json and press Classify. Score it against expected_label: 13 of 14. Both out-of-scope rows come back 'unclassified', which is the right answer.",
+    "Look at the one miss, row 3. 'charged' scores for Payment and 'order' scores for Delivery, both 1 keyword out of 5, and the tie is broken on the label name — so Delivery wins alphabetically. Add 'charged twice' to Payment's keywords and it flips.",
+    "Switch to text_classification_test_02_examples.form.json: 12 of 14. It gets row 3 right, because it learned the pattern rather than the words — but it puts both out-of-scope rows in Refund, because it has no way to decline.",
+    "Try text_classification_test_03_examples_min_confidence.form.json to give it one. It now rejects both out-of-scope rows — and four genuine ones with them, taking the score to 10 of 14. That trade is the fixture's whole point.",
+    "Paste text_classification_test_05_multilabel.form.json and look at row 3 again: ['Delivery', 'Payment']. Multilabel is the honest answer to an ambiguous message; multiclass has to pick one.",
+    "Finish with fixtures 07 to 09 to see the three configurations the node refuses, each naming the fix."
+  ],
+  "notes": [
+    "The label column is what Train wants as its target_column. The realistic use of this node is to label a few hundred rows here, then build a real model with Text Embedding → Split Data → Train on those labels.",
+    "Keywords scores by the SHARE of a label's keywords found, not the raw count, so a label with one precise keyword is not automatically beaten by one with twenty vague ones.",
+    "Ties are broken on the label name so two runs of the same workflow always agree. Row 3 is a tie, which is why it lands on Delivery rather than Payment.",
+    "min_confidence is a blunt instrument on the examples method. On this data the confidences of in-scope rows (0.289 to 0.481) and out-of-scope rows (0.296 to 0.304) OVERLAP, so no threshold rejects only the out-of-scope ones. If 'none of these' has to be a possible answer, keywords is the method to use.",
+    "That overlap is a consequence of four short examples per label, not a bug. More examples separate the confidences further apart.",
+    "Both methods are deterministic: the same input always gives the same answer.",
+    "Neither method uses a language model. Everything runs on the server with no API key and no per-run cost."
+  ]
+}

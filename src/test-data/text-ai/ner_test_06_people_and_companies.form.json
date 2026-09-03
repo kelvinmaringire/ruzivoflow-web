@@ -1,0 +1,17 @@
+{
+  "description": "Two types only. The type filter is the cheapest way to cut the noise, and dates are most of the noise here.",
+  "node_item_id": 2,
+  "output_mode": "entities",
+  "entity_types": ["PERSON", "ORGANIZATION"],
+  "expected": {
+    "ner_stats": {
+      "entities_found": 12,
+      "type_counts": {
+        "ORGANIZATION": 9,
+        "PERSON": 3
+      }
+    },
+    "note": "32 entities down to 12. DATE alone accounted for 10 of the 32 — including \"the third quarter\", \"this week\" and \"season\", none of which anyone asked for.",
+    "who_is_mentioned_where": "This is the shape to feed Aggregation grouped by entity. On the full type list the same aggregation is mostly a count of dates."
+  }
+}

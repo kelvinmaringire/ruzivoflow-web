@@ -1,0 +1,29 @@
+{
+  "description": "One token per character, whitespace dropped.",
+  "node_item_id": 2,
+  "mode": "character",
+  "output_mode": "column",
+  "expected": {
+    "token_stats": {
+      "mode": "character",
+      "total_tokens": 322,
+      "unique_tokens": 50,
+      "mean_tokens_per_row": 23.0
+    },
+    "row_13": [
+      "a",
+      "b",
+      "c"
+    ],
+    "row_14": [
+      "c",
+      "a",
+      "f",
+      "é",
+      "中",
+      "文"
+    ],
+    "most_frequent_token": "e",
+    "note": "Row 14 shows characters are counted by Unicode character, not by byte: é is one token and each CJK character is one token."
+  }
+}

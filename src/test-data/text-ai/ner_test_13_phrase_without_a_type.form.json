@@ -1,0 +1,14 @@
+{
+  "description": "A custom phrase with nothing to call it.",
+  "node_item_id": 2,
+  "output_mode": "entities",
+  "extra_entities": [
+    {
+      "text": "Buddie"
+    }
+  ],
+  "expected": {
+    "error": "Custom entity \"Buddie\" has no type.",
+    "note": "There is no sensible default. The point of a custom phrase is to say what something is, so a phrase with no type is a half-typed row rather than a configuration — which is why the panel treats it as absent until both halves are filled in and never sends it at all."
+  }
+}

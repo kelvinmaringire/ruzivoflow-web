@@ -1,0 +1,21 @@
+{
+  "description": "A title and a heading per document — and the reason row order matters more than you would expect.",
+  "node_item_id": 2,
+  "format": "txt",
+  "title": "Company Policies",
+  "heading_column": "document",
+  "expected": {
+    "document_stats": {
+      "title": "Company Policies",
+      "heading_column": "document",
+      "rows_written": 10,
+      "sections": 4,
+      "paragraphs": 12,
+      "bytes": 1669
+    },
+    "four_sections_from_two_documents": "The document column runs Staff Handbook, Client Terms, Staff Handbook, Client Terms down the rows. A heading is written whenever the value changes, so changing back writes it again — four headings from two documents.",
+    "why_not_group_them": "Grouping would silently reorder the document. The rows are in the order the pipeline put them, and a save node is not the place to decide that order was wrong.",
+    "the_fix": "Sort by the heading column upstream. Fixture 05 does exactly that and gets two sections.",
+    "in_plain_text": "The title is underlined with = and each heading with -, which reads in a terminal and is also valid Markdown, so the structure survives anything downstream that treats the file as Markdown."
+  }
+}

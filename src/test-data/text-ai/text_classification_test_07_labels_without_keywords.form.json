@@ -1,0 +1,23 @@
+{
+  "description": "Labels that look complete but have nothing to match on. Refused by name — this is the configuration that would otherwise run fine and label the whole table 'unclassified'.",
+  "node_item_id": 2,
+  "method": "keywords",
+  "classification_type": "multiclass",
+  "labels": [
+    {
+      "name": "Payment",
+      "keywords": [
+        "payment",
+        "card"
+      ]
+    },
+    {
+      "name": "Refund",
+      "keywords": []
+    }
+  ],
+  "expected": {
+    "error": "These labels have no keywords: Refund. Every label needs at least one.",
+    "note": "The panel refuses this before the run too, so it never reaches the server. The AI Assistant's completeness check reports the same message rather than letting a planned workflow die on this node."
+  }
+}

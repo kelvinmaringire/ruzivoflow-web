@@ -1,0 +1,16 @@
+{
+  "description": "Page mode with drop_empty_segments off. The handbook's last page is a diagram with no text on it — the case this toggle exists for.",
+  "node_item_id": 1,
+  "file_id": 121,
+  "split_mode": "page",
+  "strip_whitespace": true,
+  "drop_empty_segments": false,
+  "expected": {
+    "file_type": "pdf",
+    "split_mode": "page",
+    "stats": { "rows": 4, "columns": 6 },
+    "page_column": [1, 2, 3, 4],
+    "characters": 3001,
+    "note": "4 rows against test 02's 3, and the same 3001 characters — the extra row is page 4, empty. Turn the toggle back on and it disappears again. This is what a scanned page looks like to an extractor, which is why the node refuses a PDF where EVERY page comes back like this rather than handing over a table of blanks."
+  }
+}

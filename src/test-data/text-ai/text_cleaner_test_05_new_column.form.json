@@ -1,0 +1,40 @@
+{
+  "description": "Same cleaning as NLP ready, written to review_clean instead of over the top. Use this while experimenting — the original stays readable.",
+  "node_item_id": 2,
+  "operations": {
+    "remove_html": true,
+    "normalize_unicode": true,
+    "remove_urls": true,
+    "remove_emails": true,
+    "remove_emojis": true,
+    "strip_accents": false,
+    "lowercase": true,
+    "remove_punctuation": true,
+    "remove_special_characters": false,
+    "remove_stopwords": true,
+    "collapse_spaces": false,
+    "normalize_whitespace": true
+  },
+  "text_columns": [
+    "review"
+  ],
+  "output_mode": "new_column",
+  "output_suffix": "_clean",
+  "expected": {
+    "clean_stats": {
+      "columns_cleaned": [
+        "review"
+      ],
+      "output_columns": [
+        "review_clean"
+      ],
+      "output_mode": "new_column",
+      "characters_before": 683,
+      "characters_after": 348
+    },
+    "stats": {
+      "columns": 5
+    },
+    "note": "The output table gains a column (4 -> 5): review is untouched and review_clean holds the cleaned text. characters_before still measures review, characters_after measures review_clean."
+  }
+}

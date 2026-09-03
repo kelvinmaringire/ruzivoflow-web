@@ -1,0 +1,34 @@
+{
+  "description": "Every operation off — a valid node that does nothing. The panel warns about it and the AI Assistant flags it as incomplete.",
+  "node_item_id": 2,
+  "operations": {
+    "remove_html": false,
+    "normalize_unicode": false,
+    "remove_urls": false,
+    "remove_emails": false,
+    "remove_emojis": false,
+    "strip_accents": false,
+    "lowercase": false,
+    "remove_punctuation": false,
+    "remove_special_characters": false,
+    "remove_stopwords": false,
+    "collapse_spaces": false,
+    "normalize_whitespace": false
+  },
+  "text_columns": [
+    "review"
+  ],
+  "output_mode": "replace",
+  "expected": {
+    "clean_stats": {
+      "operations": [],
+      "columns_cleaned": [
+        "review"
+      ],
+      "characters_before": 683,
+      "characters_after": 683,
+      "characters_removed": 0
+    },
+    "note": "The text comes through byte for byte. This is the state a freshly dropped node is in, which is why the panel says 'Nothing ticked — the text would pass through unchanged'."
+  }
+}

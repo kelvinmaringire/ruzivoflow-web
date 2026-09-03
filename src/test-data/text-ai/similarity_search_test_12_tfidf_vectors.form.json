@@ -1,0 +1,18 @@
+{
+  "description": "Vectors from Text Embedding's tfidf provider. Refused by name, and this is the refusal that matters most.",
+  "node_item_id": 2,
+  "query": "How can I reset my password?",
+  "vector_column": "embedding",
+  "top_k": 10,
+  "upstream_text_embedding": {
+    "provider": "tfidf",
+    "text_column": "text",
+    "output_column": "embedding"
+  },
+  "expected": {
+    "error": "The vectors in this table were built by Text Embedding's \"tfidf\" provider, whose vector space is fitted on the corpus it was given and not saved. A new query cannot be placed in that space, so the scores would be meaningless. Set that node's provider to spaCy and run it again, or clear the vector column here and let this node embed the text itself.",
+    "why_it_is_refused_rather_than_scored": "TF-IDF vectors and a spaCy query vector are both just rows of floats. Nothing about their shapes says they came from different spaces, so the arithmetic succeeds, the column sorts, and the top result looks like an answer. A wrong answer that looks right is worse than an error, so the node reads the provider off the upstream node and stops.",
+    "note": "The provider is read from the Text Embedding node's own report, not guessed from the numbers, because provenance is not something a column of floats can carry. The panel greys the search out for the same reason before the run reaches the server.",
+    "tfidf_is_not_useless": "It is a good local embedding for clustering and for feature columns, where every vector is built in the same run. It is only unusable here, where a brand new string has to enter a space that was fitted and discarded."
+  }
+}

@@ -1,0 +1,50 @@
+[
+  {
+    "review_id": 1,
+    "customer": "A. Moyo",
+    "rating": 5,
+    "review": "<p>Absolutely <b>brilliant</b> little speaker.</p><script>track('r1')</script> Tom &amp; I use it daily."
+  },
+  {
+    "review_id": 2,
+    "customer": "B. Ncube",
+    "rating": 2,
+    "review": "Broke in a week. Details at https://example.com/complaints/482 or email support@example.co.uk for the case file."
+  },
+  {
+    "review_id": 3,
+    "customer": "C. Dube",
+    "rating": 5,
+    "review": "OMG!!! This product is AMAZING 😍😍 🇿🇼 ❤️ Best purchase this year"
+  },
+  {
+    "review_id": 4,
+    "customer": "D. Sibanda",
+    "rating": 4,
+    "review": "Café-quality steam wand, naïve of me to doubt it. Ｔｈｅ finish is lovely too."
+  },
+  {
+    "review_id": 5,
+    "customer": "E. Chirwa",
+    "rating": 3,
+    "review": "It's fine — don't expect miracles, but it isn’t bad either... “adequate” is the word."
+  },
+  {
+    "review_id": 6,
+    "customer": "F. Banda",
+    "rating": 4,
+    "review": "Cost: $249 + 15% import duty © 2026 → still worth it, roughly £200 all-in."
+  },
+  {
+    "review_id": 7,
+    "customer": "G. Phiri",
+    "rating": 5,
+    "review": "This is the best of the ones that I have had and it is a very good one for the price that they are asking."
+  },
+  {
+    "review_id": 8,
+    "customer": "H. Zulu",
+    "rating": 1,
+    "review": "Arrived    damaged.\n\n\tBox   was crushed  \nand nobody replied.   "
+  }
+]

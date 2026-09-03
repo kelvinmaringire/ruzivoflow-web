@@ -1,0 +1,25 @@
+{
+  "description": "spaCy's own labels instead of this node's friendlier ones.",
+  "node_item_id": 2,
+  "output_mode": "entities",
+  "use_spacy_labels": true,
+  "expected": {
+    "ner_stats": {
+      "labels": "spacy",
+      "entities_found": 32,
+      "type_counts": {
+        "DATE": 10,
+        "ORG": 9,
+        "GPE": 7,
+        "PERSON": 3,
+        "PERCENT": 1,
+        "MONEY": 1,
+        "TIME": 1
+      }
+    },
+    "same_entities_different_names": "32 either way. ORGANIZATION becomes ORG, LOCATION becomes GPE.",
+    "all_seven_locations_are_gpe_on_this_data": "GPE is spaCy's label for countries, cities and states — Harare, Johannesburg, Davos, Bulawayo. LOC (rivers, regions) and FAC (buildings) also fold into LOCATION, but nothing here produced one: the only building in the corpus, Rainbow Towers, is a miss until fixture 02 adds it.",
+    "the_type_filter_still_uses_this_nodes_names": "entity_types is written as LOCATION even with this on. Otherwise turning the labels on would silently empty a filtered result, which is the worst kind of setting.",
+    "when_to_use_it": "When the distinction between a city, a river and a building matters, or when the output feeds something else that already speaks spaCy."
+  }
+}

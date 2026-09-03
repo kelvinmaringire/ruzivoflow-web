@@ -1,0 +1,46 @@
+{
+  "description": "Tokenizer fixtures: 14 short samples, each written to exercise one mode or one edge case that breaks naive tokenizers.",
+  "exampleWorkflow": "Read JSON → Tokenizer → Aggregation",
+  "source_file": "tokenizer_samples.json",
+  "how_to_use_source": "Upload tokenizer_samples.json in a Read JSON node and connect it into a Tokenizer. The realistic chain is Text Loader → Text Cleaner → Tokenizer, but a fixed JSON table gives quotable row numbers that do not move when the cleaner changes.",
+  "form_files": {
+    "word": "tokenizer_test_01_word.form.json",
+    "word_with_punctuation": "tokenizer_test_02_word_with_punctuation.form.json",
+    "sentence": "tokenizer_test_03_sentence.form.json",
+    "subword": "tokenizer_test_04_subword.form.json",
+    "subword_more_merges": "tokenizer_test_05_subword_more_merges.form.json",
+    "character": "tokenizer_test_06_character.form.json",
+    "character_with_spaces": "tokenizer_test_07_character_with_spaces.form.json",
+    "rows_output": "tokenizer_test_08_rows_output.form.json",
+    "named_column": "tokenizer_test_09_named_column.form.json",
+    "unknown_mode": "tokenizer_test_10_unknown_mode.form.json"
+  },
+  "about_the_data": [
+    "14 rows, columns sample_id (int), kind (text), text (text). The text column is 372 characters in total.",
+    "The kind column says which mode each row is there for, so a fixture's output can be read against the rows that matter.",
+    "Rows 1-3 are word cases: a plain sentence, a contraction plus a hyphenated word, and digits.",
+    "Rows 4-8 are the sentence traps: plain terminators, an abbreviation (Dr.), initials (J. R.), a decimal (3.5), and a quoted sentence ending .\" — every one of which a naive split-on-full-stop gets wrong.",
+    "Rows 9-12 are morphological families (running/runner/runs, tokenize/tokenizer/tokenizing/tokenization), which is what byte-pair encoding needs in order to learn an affix rather than memorise a word.",
+    "Rows 13-14 are character cases, including an accented letter and two CJK characters."
+  ],
+  "setup_steps": [
+    "Read JSON on tokenizer_samples.json → connect into Tokenizer. Apply the Read JSON node first so the tokenizer can see its columns.",
+    "Leave the mode on **Word** and Tokenize: 66 tokens, 64 unique. Row 2 shows the two word rules — \"It's\" survives as one token, \"well-known\" splits in two.",
+    "Turn on **Keep punctuation** to see the count jump to 87, with '.' as the most frequent token in the whole table.",
+    "Switch to **Sentence**: 21 tokens from 14 rows. Read rows 5 to 8 — the abbreviation, the initials, the decimal and the quote all stay intact.",
+    "Switch to **Subword** with the default merges lowered to 40 and look at row 11: tokenize/tokenizer/tokenizing/tokenization all share the piece 'tokeniz', with ##e, ##er, ##ing and ##at ##ion as continuations. That is byte-pair encoding doing its job.",
+    "Raise the merges to 150 and watch the total fall from 194 to 172 — longer pieces, fewer of them.",
+    "Switch to **Character**: 322 tokens, 50 unique. Turn on **Keep spaces** and both numbers rise (372 and 51), because a space is now a token.",
+    "Set the output to **One row per token** and Tokenize: 14 rows become 66, each carrying its sample_id and kind. Follow with an Aggregation grouped on token with a count and you have a word-frequency table.",
+    "Paste tokenizer_test_10_unknown_mode.form.json to see an unsupported mode refused by name."
+  ],
+  "notes": [
+    "The tokens column is JSON text, not a list — that is how it is stored on the way to the next node, so what the preview shows and what the next node reads are the same thing.",
+    "Subword mode learns its merge table from the column it is pointed at, every run. The same data always gives the same table (ties are broken on the pair, not on dictionary order), but a different dataset gives a different vocabulary.",
+    "Subword tokens are NOT GPT's or BERT's. Those ship a pretrained vocabulary this app does not carry. Use this for features, vocabulary analysis and out-of-vocabulary rates; use the model's own tokenizer when the tokens have to match a specific transformer.",
+    "Stripping the ## marks and joining the pieces always rebuilds the original word — segmentation is lossless.",
+    "A word never seen during training still segments, into shorter pieces. That is the point of subword tokenizing: there is no out-of-vocabulary hole.",
+    "In one-row-per-token output, rows that tokenize to nothing drop out. None of these 14 samples is empty, so 14 rows give 66 without any loss.",
+    "The node picks a column called 'text' when you do not name one, which is what Text Loader and this fixture both produce."
+  ]
+}

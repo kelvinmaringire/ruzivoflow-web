@@ -1,0 +1,18 @@
+{
+  "description": "Fixed-size overlapping windows across the whole document — the shape a retrieval or embedding step downstream wants.",
+  "node_item_id": 1,
+  "file_id": 121,
+  "split_mode": "chunk",
+  "chunk_size": 1000,
+  "chunk_overlap": 100,
+  "strip_whitespace": true,
+  "drop_empty_segments": true,
+  "expected": {
+    "file_type": "pdf",
+    "split_mode": "chunk",
+    "stats": { "rows": 4, "columns": 6 },
+    "text_stats": { "segments": 4, "characters": 3305, "words": 545, "pages": 3, "longest_segment": 1000 },
+    "at_chunk_size_400_overlap_40": { "rows": 9, "longest_segment": 400 },
+    "note": "3305 characters against the document's 3005: the 100-character overlap is counted again in each of the three chunks that repeat it. page is null — chunks are cut across the joined document, so they do not belong to one page."
+  }
+}

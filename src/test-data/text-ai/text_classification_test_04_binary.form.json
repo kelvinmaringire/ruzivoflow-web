@@ -1,0 +1,44 @@
+{
+  "description": "Exactly two labels. Everything that is neither falls back, which is what binary classification means on a mixed inbox.",
+  "node_item_id": 2,
+  "method": "keywords",
+  "classification_type": "binary",
+  "labels": [
+    {
+      "name": "Payment",
+      "keywords": [
+        "payment",
+        "card",
+        "billing",
+        "declined",
+        "charged"
+      ]
+    },
+    {
+      "name": "Refund",
+      "keywords": [
+        "refund",
+        "money back",
+        "return my money",
+        "reimbursed"
+      ]
+    }
+  ],
+  "expected": {
+    "classification_stats": {
+      "classification_type": "binary",
+      "labels": [
+        "Payment",
+        "Refund"
+      ],
+      "rows": 14,
+      "unclassified": 8,
+      "label_counts": {
+        "Payment": 3,
+        "Refund": 3,
+        "unclassified": 8
+      }
+    },
+    "note": "8 of 14 unclassified is correct, not a failure: the Account and Delivery messages are not one of the two labels on offer. Row 3 lands on Payment here — with Delivery removed there is no tie left to lose."
+  }
+}

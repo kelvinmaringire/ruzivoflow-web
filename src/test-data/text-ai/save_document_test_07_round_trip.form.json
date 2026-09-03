@@ -1,0 +1,26 @@
+{
+  "description": "Save it, then load it again. The claim this node is built on, in all three formats.",
+  "node_item_id": 2,
+  "format": "txt",
+  "title": "Company Policies",
+  "downstream_text_loader": {
+    "split_mode": "paragraph",
+    "note": "Download the file this node wrote, upload it, and read it with a Text Loader set to paragraph mode."
+  },
+  "expected": {
+    "segments_after_reloading": {
+      "txt": 13,
+      "pdf": 13,
+      "docx": 13
+    },
+    "characters_after_reloading": {
+      "txt": 1524,
+      "pdf": 1507,
+      "docx": 1507
+    },
+    "why_13_and_not_12": "The title is a paragraph too: 12 body paragraphs plus the title block.",
+    "why_the_txt_is_17_characters_longer": "Its title block carries the ===== underline, which the other two formats express as a style rather than as characters. 1507 + 16 underline characters + the newline joining them = 1524.",
+    "what_this_proves": "What this node writes, Text Loader can read — including the & and > from section 4 and the em dash from section 5, in every format. A PDF that opens but whose text cannot be extracted would pass every other check in this folder.",
+    "the_full_circle": "Text Loader → Text Cleaner → Save Document → Text Loader is a real thing to run once, to satisfy yourself that nothing is lost in the middle."
+  }
+}

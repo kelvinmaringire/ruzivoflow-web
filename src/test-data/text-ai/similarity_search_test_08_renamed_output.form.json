@@ -1,0 +1,19 @@
+{
+  "description": "A renamed score column and no rank column, for a workflow that already has a rank of its own.",
+  "node_item_id": 2,
+  "query": "How can I reset my password?",
+  "top_k": 3,
+  "output_column": "match_score",
+  "include_rank": false,
+  "expected": {
+    "search_stats": {
+      "output_column": "match_score",
+      "returned_rows": 3,
+      "top_k": 3,
+      "best_similarity": 0.831645,
+      "worst_similarity": 0.707342
+    },
+    "columns": ["article_id", "topic", "text", "match_score"],
+    "note": "The rows come back in the same order with or without the rank column — the sort is on the score, and the rank is only a label written on top of it. Turn it off when the next node inserts its own, so two columns called rank never end up in one table."
+  }
+}

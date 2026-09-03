@@ -114,6 +114,15 @@ import Train from 'src/components/Editor/MachineLearning/Train.vue';
 import Evaluation from 'src/components/Editor/MachineLearning/Evaluation.vue';
 import Predict from 'src/components/Editor/MachineLearning/Predict.vue';
 import Clustering from 'src/components/Editor/MachineLearning/Clustering.vue';
+import TextLoader from 'src/components/Editor/TextAI/TextLoader.vue';
+import TextCleaner from 'src/components/Editor/TextAI/TextCleaner.vue';
+import Tokenizer from 'src/components/Editor/TextAI/Tokenizer.vue';
+import TextEmbedding from 'src/components/Editor/TextAI/TextEmbedding.vue';
+import TextClassification from 'src/components/Editor/TextAI/TextClassification.vue';
+import SentimentAnalysis from 'src/components/Editor/TextAI/SentimentAnalysis.vue';
+import SimilaritySearch from 'src/components/Editor/TextAI/SimilaritySearch.vue';
+import NER from 'src/components/Editor/TextAI/NER.vue';
+import SaveDocument from 'src/components/Editor/TextAI/SaveDocument.vue';
 
 const props = defineProps({
   modelValue: Boolean,
@@ -163,6 +172,15 @@ const componentMap = {
   Evaluation,
   Predict,
   Clustering,
+  'Text Loader': TextLoader,
+  'Text Cleaner': TextCleaner,
+  Tokenizer,
+  'Text Embedding': TextEmbedding,
+  'Text Classification': TextClassification,
+  'Sentiment Analysis': SentimentAnalysis,
+  'Similarity Search': SimilaritySearch,
+  'Entity Recognition': NER,
+  'Save Document': SaveDocument,
 };
 
 /** Backend may send snake_case or legacy labels; normalize to `componentMap` keys. */
@@ -251,6 +269,34 @@ const PANEL_ALIASES = {
   model_predict: 'Predict',
   clustering: 'Clustering',
   Clustering: 'Clustering',
+  text_loader: 'Text Loader',
+  textLoader: 'Text Loader',
+  load_text: 'Text Loader',
+  text_cleaner: 'Text Cleaner',
+  textCleaner: 'Text Cleaner',
+  clean_text: 'Text Cleaner',
+  tokenizer: 'Tokenizer',
+  tokenize: 'Tokenizer',
+  text_embedding: 'Text Embedding',
+  textEmbedding: 'Text Embedding',
+  embed_text: 'Text Embedding',
+  text_classification: 'Text Classification',
+  textClassification: 'Text Classification',
+  classify_text: 'Text Classification',
+  sentiment_analysis: 'Sentiment Analysis',
+  sentimentAnalysis: 'Sentiment Analysis',
+  sentiment: 'Sentiment Analysis',
+  similarity_search: 'Similarity Search',
+  similaritySearch: 'Similarity Search',
+  search_similar: 'Similarity Search',
+  ner: 'Entity Recognition',
+  NER: 'Entity Recognition',
+  named_entity_recognition: 'Entity Recognition',
+  'Named Entity Recognition': 'Entity Recognition',
+  extract_entities: 'Entity Recognition',
+  save_document: 'Save Document',
+  saveDocument: 'Save Document',
+  write_document: 'Save Document',
 };
 
 const panelComponent = computed(() => {

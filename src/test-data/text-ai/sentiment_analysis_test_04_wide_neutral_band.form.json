@@ -1,0 +1,22 @@
+{
+  "description": "The neutral band widened to 0.45. More rows sit on the fence — including some that should not.",
+  "node_item_id": 2,
+  "scale": "three",
+  "neutral_band": 0.45,
+  "expected": {
+    "sentiment_stats": {
+      "neutral_band": 0.45,
+      "label_counts": {
+        "Negative": 6,
+        "Neutral": 5,
+        "Positive": 5
+      }
+    },
+    "accuracy_against_expected_sentiment": "13/16",
+    "newly_neutral": [
+      5,
+      6
+    ],
+    "note": "Rows 5 and 6 — 'This is not bad at all' and 'No problem at all' — are real opinions expressed mildly, and a wide band cannot tell them from indifference. Widen this only when you would rather miss opinions than invent them."
+  }
+}

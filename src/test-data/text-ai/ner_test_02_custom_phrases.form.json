@@ -1,0 +1,47 @@
+{
+  "description": "Five phrases the model does not know. This is the fixture that matters most on local data — it takes 24 right answers to 28.",
+  "node_item_id": 2,
+  "output_mode": "entities",
+  "extra_entities": [
+    { "text": "Tendai Mabhena", "type": "PERSON" },
+    { "text": "ZWL 3,000", "type": "MONEY" },
+    { "text": "Econet Wireless", "type": "ORGANIZATION" },
+    { "text": "Delta Corporation", "type": "ORGANIZATION" },
+    { "text": "Rainbow Towers", "type": "LOCATION" }
+  ],
+  "expected": {
+    "ner_stats": {
+      "rows": 16,
+      "output_rows": 35,
+      "entities_found": 35,
+      "unique_entities": 29,
+      "custom_patterns": 5,
+      "custom_matches": 7,
+      "type_counts": {
+        "DATE": 10,
+        "ORGANIZATION": 9,
+        "LOCATION": 8,
+        "PERSON": 4,
+        "MONEY": 2,
+        "PERCENT": 1,
+        "TIME": 1
+      }
+    },
+    "against_expected_entities": {
+      "exact": 28,
+      "of": 33,
+      "missed": 5,
+      "extra": 7,
+      "rows_entirely_right": [1, 2, 4, 7, 8, 9, 11, 14, 15, 16]
+    },
+    "what_the_five_phrases_fixed": [
+      "Row 7: the model read \"Tendai Mabhena\" as an ORGANIZATION. Now a PERSON.",
+      "Row 8: \"ZWL 3,000\" was not recognised at all — the model knows $ and £, not ZWL. Now MONEY.",
+      "Row 9: it found Delta Corporation and missed Econet Wireless in the same sentence. Now both.",
+      "Row 4: \"Rainbow Towers\" was not recognised. Now a LOCATION."
+    ],
+    "seven_matches_from_five_phrases": "Econet Wireless appears in rows 3, 9 and 10, so one pattern earns three matches. custom_matches counts matches; custom_patterns counts phrases.",
+    "note": "Six rows go from partly right to entirely right. The four remaining misses need a different fix, not another phrase — see fixture 09.",
+    "the_correction_replaces_rather_than_adds": "Row 7 returns one entity, not two. A custom phrase wins over any model entity overlapping the same characters, so the table cannot end up asserting that \"Tendai Mabhena\" is both a PERSON and an ORGANIZATION."
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "description": "A scale the node does not have.",
+  "node_item_id": 2,
+  "scale": "seven",
+  "expected": {
+    "error": "Unknown sentiment scale \"seven\". Available: three, five.",
+    "note": "Named rather than silently falling back to three, which would produce a perfectly good table answering a question nobody asked."
+  }
+}
