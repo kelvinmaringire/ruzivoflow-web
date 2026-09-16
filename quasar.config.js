@@ -63,6 +63,24 @@ module.exports = configure((ctx) => ({
       // Rollup's default 500 KiB warning just doesn't know that. Same reasoning as
       // the electron build; applies here too now.
       viteConf.build.chunkSizeWarningLimit = 1400;
+
+      if (ctx.dev) {
+        // Vite pre-bundles at startup only what its scan reaches from the entry.
+        // Anything it first sees later — a bare import inside a lazily-loaded
+        // node panel, or one behind `await import()` — makes the dep optimizer
+        // re-run and force a FULL PAGE RELOAD. That is what made opening a node
+        // in the editor occasionally reload the whole app. Listing every runtime
+        // dependency `src/` imports leaves the optimizer nothing to discover.
+        // Keep this in sync with the bare specifiers used under `src/`.
+        viteConf.optimizeDeps = viteConf.optimizeDeps || {};
+        viteConf.optimizeDeps.include = [
+          ...(viteConf.optimizeDeps.include || []),
+          '@jsplumb/browser-ui',
+          'dompurify',
+          'monaco-editor',
+          'plotly.js-dist-min',
+        ];
+      }
     },
 
     vueRouterMode: 'history', // available values: 'hash', 'history'

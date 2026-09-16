@@ -36,6 +36,7 @@
         @stop="handleWorkflowStop"
         @save-code="handleSaveCode"
         @schedule="handleSchedule"
+        @node-prefetch="onNodePrefetch"
         @node-dblclick="onNodeDoubleClick"
         @node-contextmenu="onNodeRightClick"
         @canvas-contextmenu="onCanvasContextMenu"
@@ -145,6 +146,7 @@ import NodeEditorLibrary from 'src/components/Editor/NodeEditor/NodeEditorLibrar
 import NodeEditorCanvas from 'src/components/Editor/NodeEditor/NodeEditorCanvas.vue';
 import SaveCode from 'src/components/Editor/SaveCode.vue';
 import Scheduler from 'src/components/Editor/Scheduler.vue';
+import { preloadNodePanel } from 'src/components/Editor/nodePanels';
 import { useEditorStore } from 'src/stores/editor-store';
 import { usePricingStore } from 'src/stores/pricing-store';
 import { useNodeEditorRoute } from 'src/composables/nodeEditor/useNodeEditorRoute';
@@ -153,9 +155,11 @@ import { useWorkflowTransport } from 'src/composables/nodeEditor/useWorkflowTran
 import { useJsPlumbCanvas } from 'src/composables/nodeEditor/useJsPlumbCanvas';
 import { useNodeEditorAssistant } from 'src/composables/nodeEditor/useNodeEditorAssistant';
 
-const NodeInfoDialog = defineAsyncComponent(
-  () => import('src/components/Editor/NodeInfoDialog.vue'),
-);
+const loadNodeInfoDialog = () => import('src/components/Editor/NodeInfoDialog.vue');
+const NodeInfoDialog = defineAsyncComponent(loadNodeInfoDialog);
+
+/** Best-effort prefetch of the dialog shell; `import()` dedupes repeat calls. */
+const warmNodeInfoDialog = () => loadNodeInfoDialog().catch(() => {});
 
 const editorStore = useEditorStore();
 const pricingStore = usePricingStore();
@@ -305,6 +309,16 @@ onUnmounted(() => {
   nodeRunVisuals.clearNodeRunStates();
 });
 
+/**
+ * Warm the dialog shell and the node's own panel chunk on hover, so the second
+ * click of a double-click has nothing left to download. Both imports are
+ * idempotent — repeat hovers reuse the in-flight or settled promise.
+ */
+function onNodePrefetch(nodeItem) {
+  void warmNodeInfoDialog();
+  preloadNodePanel(nodeItem);
+}
+
 function onNodeDoubleClick(nodeItem) {
   nodeItemInfo.value = nodeItem;
   nodeInfoDialog.value = true;
@@ -312,6 +326,7 @@ function onNodeDoubleClick(nodeItem) {
 
 function onNodeRightClick(evt, nodeItem) {
   contextMenuNodeItem.value = nodeItem;
+  onNodePrefetch(nodeItem);
   nodeContextMenuRef.value?.show(evt);
 }
 

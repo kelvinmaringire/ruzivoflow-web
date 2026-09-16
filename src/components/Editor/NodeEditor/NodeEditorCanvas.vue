@@ -45,6 +45,7 @@
         :id="nodeItem.html_id"
         class="window jtk-node absolute"
         :style="nodeItem.style_object"
+        @pointerenter="$emit('node-prefetch', nodeItem)"
         @dblclick="$emit('node-dblclick', nodeItem)"
         @contextmenu.prevent="$emit('node-contextmenu', $event, nodeItem)"
       >
@@ -113,7 +114,7 @@ const props = defineProps({
   },
 });
 
-defineEmits(['node-dblclick', 'node-contextmenu', 'canvas-contextmenu', 'play', 'pause', 'stop', 'save-code', 'schedule', 'upgrade-to-pro']);
+defineEmits(['node-prefetch', 'node-dblclick', 'node-contextmenu', 'canvas-contextmenu', 'play', 'pause', 'stop', 'save-code', 'schedule', 'upgrade-to-pro']);
 
 const visibleNodeItems = computed(() => {
   if (!Array.isArray(props.nodeItems)) return [];
