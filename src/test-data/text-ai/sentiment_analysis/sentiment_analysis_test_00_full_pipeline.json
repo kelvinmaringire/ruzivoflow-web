@@ -1,0 +1,42 @@
+{
+  "description": "Sentiment Analysis fixtures: 16 product reviews, each carrying the sentiment a person would give it and a note saying which part of the engine it exercises.",
+  "exampleWorkflow": "Read JSON → Sentiment Analysis → Aggregation",
+  "source_file": "product_reviews.json",
+  "how_to_use_source": "Upload product_reviews.json in a Read JSON node and connect it into a Sentiment Analysis node. expected_sentiment is ground truth and feature says what each row is testing, so a wrong answer points straight at the rule that produced it.",
+  "form_files": {
+    "three_point": "sentiment_analysis_test_01_three_point.form.json",
+    "five_point": "sentiment_analysis_test_02_five_point.form.json",
+    "domain_lexicon": "sentiment_analysis_test_03_domain_lexicon.form.json",
+    "wide_neutral_band": "sentiment_analysis_test_04_wide_neutral_band.form.json",
+    "narrow_neutral_band": "sentiment_analysis_test_05_narrow_neutral_band.form.json",
+    "renamed_output": "sentiment_analysis_test_06_renamed_output.form.json",
+    "unknown_scale": "sentiment_analysis_test_07_unknown_scale.form.json",
+    "broken_lexicon": "sentiment_analysis_test_08_broken_lexicon.form.json",
+    "missing_model": "sentiment_analysis_test_09_missing_model.form.json"
+  },
+  "about_the_data": [
+    "16 rows, columns review_id (int), expected_sentiment (text), feature (text), text (text). The text column is 508 characters in total.",
+    "Every row is chosen to exercise one rule, named in the feature column: plain wording, a lukewarm review, negation, double negation, a lexical negator, negation at a distance, an intensifier, a diminisher, contrast in both directions, shouting, exclamation marks, a factual sentence with no sentiment words, domain slang, and emphatic praise.",
+    "Rows 4 to 7 are the negation set. They are the reason the node uses spaCy's parse rather than a word window: in row 7, 'not' and 'recommend' are three tokens apart and still have to connect.",
+    "Rows 10 and 11 are the same 'but' construction pointing opposite ways. A node that ignored contrast would get one of them wrong whichever way it guessed.",
+    "Row 15, 'That trick was sick', is the one the built-in lexicon cannot get right. It is there to be fixed by fixture 03, not to be fixed by the lexicon."
+  ],
+  "setup_steps": [
+    "Read JSON on product_reviews.json → connect into Sentiment Analysis. Apply the Read JSON node first.",
+    "Press Analyse with the defaults. Score it against expected_sentiment: 15 of 16. Every grammar rule lands — the negations, both contrasts, the intensifier, the shouting, the exclamation marks.",
+    "The one miss is row 15, the slang. Look at the panel: it reports 2 rows with no sentiment words, which is how you find a gap like this without reading every row.",
+    "Paste sentiment_analysis_test_03_domain_lexicon.form.json, which adds sick = 0.8, and press Analyse again: 16 of 16. That is the escape hatch working.",
+    "Switch to five-point (fixture 02). The distribution spreads across all five labels — plain 'terrible' stays Negative while 'absolutely terrible' becomes Very Negative, which is the whole point of the extra two labels.",
+    "Try the two band fixtures, 04 and 05, to feel the trade in both directions. Widening to 0.45 puts genuine opinions on the fence (13 of 16); narrowing to 0.1 stops 'it was okay' being neutral (14 of 16). The default sits between them at 15.",
+    "Finish with fixtures 07 to 09, the three configurations the node refuses."
+  ],
+  "notes": [
+    "Average the sentiment_polarity column, never the label — a label cannot be averaged. Follow with Aggregation grouped by month for sentiment over time.",
+    "The neutral band is the one setting worth tuning, and the fixtures measure both directions rather than describing them. The default of 0.25 scores highest on this data; that is what it was calibrated against.",
+    "On the five-point scale, agreement is judged generously here: 'Very Positive' counts as matching a person's 'Positive'. The five-point scale splits the same opinions more finely, it does not disagree with the three-point one.",
+    "Row 15 is the honest limit of any lexicon: it does not know your domain. The panel makes the gap visible by counting rows with no sentiment words, and extra_lexicon closes it.",
+    "Sarcasm is beyond the node entirely and there is no fixture pretending otherwise. For heavily ironic text, label a sample by hand and use Text Classification's examples method.",
+    "Do not strip punctuation upstream if you can avoid it: exclamation marks and capitals are signal to this node, and rows 12 and 13 depend on them.",
+    "Everything here is deterministic and offline. No API key, no per-run cost, and the same answer every time — which is what makes sentiment-over-time honest."
+  ]
+}

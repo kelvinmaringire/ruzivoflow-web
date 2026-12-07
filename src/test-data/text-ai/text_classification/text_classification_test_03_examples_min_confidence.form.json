@@ -1,0 +1,55 @@
+{
+  "description": "The examples method given a way to say 'I do not know'. Read the cost, not just the benefit.",
+  "node_item_id": 2,
+  "method": "examples",
+  "classification_type": "multiclass",
+  "labels": [
+    {
+      "name": "Payment",
+      "examples": [
+        "The payment did not go through",
+        "My credit card was rejected",
+        "Billing charged me the wrong amount",
+        "Could not complete the transaction"
+      ]
+    },
+    {
+      "name": "Account",
+      "examples": [
+        "Unable to sign in to my profile",
+        "I forgot my password",
+        "The login page rejects me",
+        "My account has been suspended"
+      ]
+    },
+    {
+      "name": "Delivery",
+      "examples": [
+        "The package has not turned up",
+        "My delivery is running late",
+        "Tracking says it never shipped",
+        "When will the courier come"
+      ]
+    },
+    {
+      "name": "Refund",
+      "examples": [
+        "I would like my money back",
+        "Please reimburse the purchase",
+        "How do I return this for credit",
+        "I am owed a repayment"
+      ]
+    }
+  ],
+  "min_confidence": 0.31,
+  "expected": {
+    "classification_stats": {
+      "rows": 14,
+      "unclassified": 6
+    },
+    "accuracy_against_expected_label": "10/14",
+    "out_of_scope_rows_rejected": "2/2",
+    "genuine_rows_lost": 4,
+    "note": "It does reject both out-of-scope rows. It also rejects four correct ones, so the score falls from 12 to 10. On this data the in-scope confidences (0.289-0.481) and out-of-scope confidences (0.296-0.304) overlap, so there is NO threshold that separates them cleanly. Raising it to 0.35 rejects nine rows and scores 7/14. When 'none of these' must be answerable, use keywords."
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "description": "The RAG pipeline: embed once with Text Embedding, then search the stored vectors. Requires a Text Embedding node between Read JSON and this one.",
+  "node_item_id": 2,
+  "query": "How can I reset my password?",
+  "vector_column": "embedding",
+  "top_k": 10,
+  "upstream_text_embedding": {
+    "provider": "spacy",
+    "spacy_model": "en_core_web_md",
+    "text_column": "text",
+    "output_column": "embedding"
+  },
+  "expected": {
+    "search_stats": {
+      "vectors": "column embedding",
+      "dimensions": 300,
+      "corpus_rows": 18,
+      "returned_rows": 10,
+      "best_similarity": 0.831645
+    },
+    "top_four": [
+      { "rank": 1, "article_id": 2, "similarity": 0.831645 },
+      { "rank": 2, "article_id": 1, "similarity": 0.790504 },
+      { "rank": 3, "article_id": 3, "similarity": 0.707342 },
+      { "rank": 4, "article_id": 10, "similarity": 0.34439 }
+    ],
+    "agreement_with_fixture_01": {
+      "same_order": true,
+      "rows_differing_at_all": "3 of 18",
+      "largest_difference": 0.000001,
+      "why": "Text Embedding rounds the vectors it stores to six decimals, so three rows land one unit off in the sixth decimal. Nothing else moves."
+    },
+    "note": "That agreement is the point of the fixture: reusing stored vectors is a speed decision, not a different search. The node embeds the query through Text Embedding's own spaCy path rather than a copy of it, which is what makes the two runs land on the same numbers.",
+    "when_to_use_it": "Once the corpus is large enough that re-embedding it on every query is the slow part. Eighteen rows is not that; eighteen thousand is.",
+    "what_it_will_refuse": "Vectors from the tfidf provider (fixture 12) and vectors that Text Embedding reduced below the model's native width (fixture 11). Both are spaces fitted on one corpus and not saved, so a new query cannot enter them."
+  }
+}

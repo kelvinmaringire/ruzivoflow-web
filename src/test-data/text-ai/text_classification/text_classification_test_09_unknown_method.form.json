@@ -1,0 +1,51 @@
+{
+  "description": "A method the node does not have.",
+  "node_item_id": 2,
+  "method": "zeroshot",
+  "classification_type": "multiclass",
+  "labels": [
+    {
+      "name": "Payment",
+      "keywords": [
+        "payment",
+        "card",
+        "billing",
+        "declined",
+        "charged"
+      ]
+    },
+    {
+      "name": "Account",
+      "keywords": [
+        "log in",
+        "login",
+        "password",
+        "account",
+        "sign in"
+      ]
+    },
+    {
+      "name": "Delivery",
+      "keywords": [
+        "order",
+        "delivery",
+        "parcel",
+        "shipping",
+        "arrived"
+      ]
+    },
+    {
+      "name": "Refund",
+      "keywords": [
+        "refund",
+        "money back",
+        "return my money",
+        "reimbursed"
+      ]
+    }
+  ],
+  "expected": {
+    "error": "Unknown classification method \"zeroshot\". Available: keywords, examples.",
+    "note": "Named rather than ignored. This node is standalone — there is no language-model method to fall back to, and pretending otherwise would be the wrong kind of helpful."
+  }
+}

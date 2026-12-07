@@ -1,0 +1,145 @@
+[
+  {
+    "article_id": 1,
+    "feature": "the worked example",
+    "expected_entities": [
+      { "text": "Emmerson Mnangagwa", "type": "PERSON" },
+      { "text": "Harare", "type": "LOCATION" },
+      { "text": "Monday", "type": "DATE" }
+    ],
+    "text": "President Emmerson Mnangagwa visited Harare on Monday."
+  },
+  {
+    "article_id": 2,
+    "feature": "the second worked example",
+    "expected_entities": [
+      { "text": "Microsoft", "type": "ORGANIZATION" },
+      { "text": "Johannesburg", "type": "LOCATION" }
+    ],
+    "text": "Microsoft opened an office in Johannesburg."
+  },
+  {
+    "article_id": 3,
+    "feature": "money and percent",
+    "expected_entities": [
+      { "text": "Econet Wireless", "type": "ORGANIZATION" },
+      { "text": "12%", "type": "PERCENT" },
+      { "text": "$45 million", "type": "MONEY" }
+    ],
+    "text": "Econet Wireless reported a 12% rise to $45 million in the third quarter."
+  },
+  {
+    "article_id": 4,
+    "feature": "time of day",
+    "expected_entities": [
+      { "text": "9am to 5pm", "type": "TIME" },
+      { "text": "Rainbow Towers", "type": "LOCATION" },
+      { "text": "Harare", "type": "LOCATION" }
+    ],
+    "text": "The launch event runs from 9am to 5pm at the Rainbow Towers in Harare."
+  },
+  {
+    "article_id": 5,
+    "feature": "product",
+    "expected_entities": [
+      { "text": "Apple", "type": "ORGANIZATION" },
+      { "text": "iPhone 15", "type": "PRODUCT" },
+      { "text": "September", "type": "DATE" }
+    ],
+    "text": "Apple announced the iPhone 15 in September."
+  },
+  {
+    "article_id": 6,
+    "feature": "event",
+    "expected_entities": [
+      { "text": "World Economic Forum", "type": "EVENT" },
+      { "text": "Davos", "type": "LOCATION" }
+    ],
+    "text": "Delegates flew in for the World Economic Forum in Davos."
+  },
+  {
+    "article_id": 7,
+    "feature": "local person",
+    "expected_entities": [
+      { "text": "Tendai Mabhena", "type": "PERSON" },
+      { "text": "last Friday", "type": "DATE" }
+    ],
+    "text": "Tendai Mabhena joined the board last Friday."
+  },
+  {
+    "article_id": 8,
+    "feature": "local currency",
+    "expected_entities": [
+      { "text": "ZWL 3,000", "type": "MONEY" },
+      { "text": "Tuesday", "type": "DATE" }
+    ],
+    "text": "The stand sold for ZWL 3,000 on Tuesday."
+  },
+  {
+    "article_id": 9,
+    "feature": "local organisations",
+    "expected_entities": [
+      { "text": "Delta Corporation", "type": "ORGANIZATION" },
+      { "text": "Econet Wireless", "type": "ORGANIZATION" }
+    ],
+    "text": "Delta Corporation and Econet Wireless both filed results."
+  },
+  {
+    "article_id": 10,
+    "feature": "founder and company",
+    "expected_entities": [
+      { "text": "Strive Masiyiwa", "type": "PERSON" },
+      { "text": "Econet Wireless", "type": "ORGANIZATION" },
+      { "text": "1998", "type": "DATE" }
+    ],
+    "text": "Strive Masiyiwa founded Econet Wireless in 1998."
+  },
+  {
+    "article_id": 11,
+    "feature": "two people",
+    "expected_entities": [
+      { "text": "Ann Ncube", "type": "PERSON" },
+      { "text": "Bob Moyo", "type": "PERSON" },
+      { "text": "Bulawayo", "type": "LOCATION" }
+    ],
+    "text": "Ann Ncube met Bob Moyo in Bulawayo."
+  },
+  {
+    "article_id": 12,
+    "feature": "repeated mention",
+    "expected_entities": [
+      { "text": "Harare", "type": "LOCATION" },
+      { "text": "Harare", "type": "LOCATION" }
+    ],
+    "text": "Harare is busy this week. Harare is growing fast."
+  },
+  {
+    "article_id": 13,
+    "feature": "date range",
+    "expected_entities": [
+      { "text": "January to March", "type": "DATE" }
+    ],
+    "text": "The rainy season runs from January to March each year."
+  },
+  {
+    "article_id": 14,
+    "feature": "numbers, off by default",
+    "expected_entities": [],
+    "text": "The report ran to 3,000 words and was the first of its kind."
+  },
+  {
+    "article_id": 15,
+    "feature": "lowercase",
+    "expected_entities": [
+      { "text": "microsoft", "type": "ORGANIZATION" },
+      { "text": "johannesburg", "type": "LOCATION" }
+    ],
+    "text": "microsoft opened an office in johannesburg."
+  },
+  {
+    "article_id": 16,
+    "feature": "no entities",
+    "expected_entities": [],
+    "text": "Nothing in this sentence names anything at all."
+  }
+]

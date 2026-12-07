@@ -1,0 +1,10 @@
+{
+  "description": "A text column that is not in the table.",
+  "node_item_id": 2,
+  "format": "txt",
+  "text_column": "body",
+  "expected": {
+    "error": "Column \"body\" is not in the input data. Available: section_id, document, feature, text.",
+    "note": "The available columns are listed, because the usual cause is a rename upstream and the answer is almost always visible in that list."
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "description": "The Word copy, split by paragraph. Its delivery-commitments table arrives in reading order rather than appended at the end — iterating doc.paragraphs alone would drop it entirely.",
+  "node_item_id": 1,
+  "file_id": 122,
+  "split_mode": "paragraph",
+  "strip_whitespace": true,
+  "drop_empty_segments": true,
+  "expected": {
+    "file_type": "docx",
+    "split_mode": "paragraph",
+    "stats": { "rows": 16, "columns": 6 },
+    "text_stats": { "segments": 16, "characters": 2011, "words": 331, "pages": 1, "longest_segment": 283 },
+    "table_segment_index": 9,
+    "table_segment_text": "Service\tCollection cut-off\tCommitted delivery\nStandard\t14:00\t2 working days\nPriority\t16:00\tnext working day\nOut of district\t14:00\tquoted per booking",
+    "note": "Cells are tab-separated, rows newline-separated, so the whole table is one segment. Shorter than the PDF/txt copies on purpose — the Word file swaps section 3's prose for this table. page is null: .docx has no pages."
+  }
+}

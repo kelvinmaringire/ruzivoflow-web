@@ -1,0 +1,49 @@
+{
+  "description": "All twelve operations. The most aggressive setting the node offers — useful for seeing the full effect, rarely what you want to ship.",
+  "node_item_id": 2,
+  "operations": {
+    "remove_html": true,
+    "normalize_unicode": true,
+    "remove_urls": true,
+    "remove_emails": true,
+    "remove_emojis": true,
+    "strip_accents": true,
+    "lowercase": true,
+    "remove_punctuation": true,
+    "remove_special_characters": true,
+    "remove_stopwords": true,
+    "collapse_spaces": true,
+    "normalize_whitespace": true
+  },
+  "text_columns": [
+    "review"
+  ],
+  "output_mode": "replace",
+  "expected": {
+    "clean_stats": {
+      "operations": [
+        "remove_html",
+        "normalize_unicode",
+        "remove_urls",
+        "remove_emails",
+        "remove_emojis",
+        "strip_accents",
+        "lowercase",
+        "remove_punctuation",
+        "remove_special_characters",
+        "remove_stopwords",
+        "collapse_spaces",
+        "normalize_whitespace"
+      ],
+      "columns_cleaned": [
+        "review"
+      ],
+      "characters_before": 683,
+      "characters_after": 340,
+      "characters_removed": 343
+    },
+    "row_3": "omg product amazing best purchase year",
+    "row_6": "cost 249 15 import duty 2026 still worth roughly 200",
+    "note": "Half the text is gone (343 of 683). Only 8 characters fewer than NLP ready, though — most of the reduction is stopwords and punctuation, which that preset already does."
+  }
+}

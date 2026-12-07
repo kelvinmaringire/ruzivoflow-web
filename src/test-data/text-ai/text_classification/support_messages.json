@@ -1,0 +1,72 @@
+[
+  {
+    "message_id": 1,
+    "expected_label": "Payment",
+    "text": "My payment failed"
+  },
+  {
+    "message_id": 2,
+    "expected_label": "Payment",
+    "text": "The card was declined again"
+  },
+  {
+    "message_id": 3,
+    "expected_label": "Payment",
+    "text": "I was charged twice for one order"
+  },
+  {
+    "message_id": 4,
+    "expected_label": "Account",
+    "text": "I cannot log in"
+  },
+  {
+    "message_id": 5,
+    "expected_label": "Account",
+    "text": "Reset my password please"
+  },
+  {
+    "message_id": 6,
+    "expected_label": "Account",
+    "text": "My account is locked after too many attempts"
+  },
+  {
+    "message_id": 7,
+    "expected_label": "Delivery",
+    "text": "Where is my order?"
+  },
+  {
+    "message_id": 8,
+    "expected_label": "Delivery",
+    "text": "Parcel still has not arrived"
+  },
+  {
+    "message_id": 9,
+    "expected_label": "Delivery",
+    "text": "Shipping took three weeks"
+  },
+  {
+    "message_id": 10,
+    "expected_label": "Refund",
+    "text": "I want a refund"
+  },
+  {
+    "message_id": 11,
+    "expected_label": "Refund",
+    "text": "Please return my money"
+  },
+  {
+    "message_id": 12,
+    "expected_label": "Refund",
+    "text": "How do I get reimbursed for this"
+  },
+  {
+    "message_id": 13,
+    "expected_label": "none",
+    "text": "I like the packaging"
+  },
+  {
+    "message_id": 14,
+    "expected_label": "none",
+    "text": "Thanks for the quick help yesterday"
+  }
+]

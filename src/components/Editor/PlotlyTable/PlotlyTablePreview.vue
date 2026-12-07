@@ -263,17 +263,26 @@ defineExpose({
 
 .plotly-table-preview__body {
   border-top: 1px solid var(--enp-border-soft, rgba(148, 163, 184, 0.12));
+  // Wide tables scroll inside their own box; never widen the host panel.
+  min-width: 0;
 }
 
 .plotly-table-plot-host-wrap {
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .plotly-table-plot-host {
   width: 100%;
+  max-width: 100%;
   min-height: min(160px, 24vh);
   max-height: min(720px, 70vh);
-  overflow: auto;
+  overflow-x: auto;
+  overflow-y: auto;
+  // Keep the editor canvas still once the table hits its left/right end.
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
   border-radius: var(--enp-radius-sm, 10px);
   border: 1px solid var(--enp-border-soft, rgba(148, 163, 184, 0.16));
   background: rgba(2, 6, 23, 0.35);
@@ -304,7 +313,16 @@ defineExpose({
   text-align: center;
 }
 
+// `node-panel-shared.scss` styles `.table-container`, but that sheet is imported
+// into each *node panel's* scoped block, so its selectors carry the panel's
+// data-v attribute and never reach this element — the legacy HTML table has to
+// bring its own horizontal scroll or it is clipped by the panel's overflow-x.
 .table-container {
   min-height: min(120px, 18vh);
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
 }
 </style>

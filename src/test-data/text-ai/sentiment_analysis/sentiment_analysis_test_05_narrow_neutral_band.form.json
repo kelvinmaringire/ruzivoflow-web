@@ -1,0 +1,21 @@
+{
+  "description": "The neutral band narrowed to 0.1. Almost nothing is allowed to be neutral.",
+  "node_item_id": 2,
+  "scale": "three",
+  "neutral_band": 0.1,
+  "expected": {
+    "sentiment_stats": {
+      "neutral_band": 0.1,
+      "label_counts": {
+        "Negative": 6,
+        "Neutral": 2,
+        "Positive": 8
+      }
+    },
+    "accuracy_against_expected_sentiment": "14/16",
+    "newly_positive": [
+      3
+    ],
+    "note": "Row 3, 'It was okay I suppose', becomes Positive — which is how a lukewarm review gets counted as praise. Narrow the band when you would rather force a call than let rows sit in the middle, and know that this is the cost."
+  }
+}

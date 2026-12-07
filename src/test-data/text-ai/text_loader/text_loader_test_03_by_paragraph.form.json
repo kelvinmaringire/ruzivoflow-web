@@ -1,0 +1,20 @@
+{
+  "description": "One row per paragraph, page numbers kept. The case that proves layout-mode extraction is doing its job — a PDF carries no blank lines, so without it this returns 3 page-sized rows instead of 21.",
+  "node_item_id": 1,
+  "file_id": 121,
+  "split_mode": "paragraph",
+  "strip_whitespace": true,
+  "drop_empty_segments": true,
+  "expected": {
+    "file_type": "pdf",
+    "split_mode": "paragraph",
+    "stats": { "rows": 21, "columns": 6 },
+    "text_stats": { "segments": 21, "characters": 2965, "words": 491, "pages": 3, "longest_segment": 283 },
+    "first_segments": [
+      "Meridian Logistics - Service Handbook",
+      "SAMPLE DOCUMENT - Ruzivoflow test fixture, not a real agreement.",
+      "1. Purpose"
+    ],
+    "note": "Identical row count, word count and character count to the same document as .txt (see test 06) — the two formats must agree."
+  }
+}

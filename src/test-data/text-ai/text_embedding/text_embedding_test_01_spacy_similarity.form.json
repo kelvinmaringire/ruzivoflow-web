@@ -1,0 +1,48 @@
+{
+  "description": "The default: local spaCy word vectors at the model's own 300-dimension width, averaged over content words. Free, offline, deterministic — and, on rows this short, not actually better than TF-IDF. That is the point of this fixture.",
+  "node_item_id": 2,
+  "provider": "spacy",
+  "execute_embedding": true,
+  "spacy_model": "en_core_web_md",
+  "pooling": "content",
+  "dimensions": 300,
+  "output_mode": "vector",
+  "output_column": "embedding",
+  "normalize": true,
+  "expected": {
+    "verified_automatically": true,
+    "requires_spacy_model": "en_core_web_md",
+    "why_gated": "Every number here is deterministic, but only on a server where the pipeline is installed. The suite skips these checks rather than failing when it is not, the same way it skips when the frontend checkout is missing.",
+    "embedding_stats": {
+      "provider": "spacy",
+      "semantic": true,
+      "model": "en_core_web_md",
+      "text_column": "text",
+      "dimensions": 300,
+      "requested_dimensions": 300,
+      "native_dimensions": 300,
+      "pooling": "content",
+      "vector_source": "static",
+      "reduced": false,
+      "output_mode": "vector",
+      "normalized": true,
+      "rows_embedded": 8,
+      "empty_rows": 0
+    },
+    "top_similar_pairs": [
+      {
+        "row_a": 0,
+        "row_b": 3,
+        "similarity": 0.7189
+      },
+      {
+        "row_a": 0,
+        "row_b": 2,
+        "similarity": 0.6808
+      }
+    ],
+    "twins_found": 1,
+    "twins_total": 8,
+    "note": "1 of 8 rows finds its real twin — fewer than the 2 TF-IDF manages on the same data (fixture 04). This is not a bug and not a bad install. A row vector here is the average of four word vectors, and averaging four things throws away word order and composition; en_core_web_md's table is pruned to 20,000 rows as well, so distinct words can share a vector. Averaged word vectors need sentences, not fragments. On twenty-word paraphrases the same provider gets 8 of 16 where TF-IDF gets 6 — that is the shape of text this is for."
+  }
+}

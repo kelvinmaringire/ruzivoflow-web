@@ -1,0 +1,24 @@
+{
+  "description": "New table path — the destination doesn't exist yet, so Write SQL creates it from the upstream columns and then reads it straight back.",
+  "node_item_id": 31,
+  "db_type": "postgresql",
+  "host": "localhost",
+  "port": 5432,
+  "database": "ruzivoflow_test",
+  "username": "postgres",
+  "password": "your_password",
+  "table": "orders_loaded",
+  "if_exists": "append",
+  "chunksize": null,
+  "return_full_table": true,
+  "expected": {
+    "rows_written": 13,
+    "rows_in_table": 13,
+    "stats": { "rows": 13, "columns": 9 },
+    "column_names": [
+      "order_id", "customer_name", "region", "category", "product",
+      "quantity", "unit_price", "order_date", "status"
+    ],
+    "note": "First write into an empty database: the table is created, so the destination total equals the rows written. Column types are whatever pandas inferred from the upstream frame."
+  }
+}

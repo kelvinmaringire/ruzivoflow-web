@@ -1,0 +1,17 @@
+{
+  "description": "Unreachable host — demonstrates the inline 'Connection failed' banner (from Connect) and pipeline_status error (from Apply SQL) instead of a crashed workflow run.",
+  "node_item_id": 24,
+  "db_type": "postgresql",
+  "host": "this-host-does-not-exist.invalid",
+  "port": 5432,
+  "database": "ruzivoflow_test",
+  "username": "postgres",
+  "password": "wrong",
+  "table": "",
+  "query": "SELECT 1",
+  "expected": {
+    "connect_result": "Connect button shows the red error text instead of turning green; connectionError holds the SQLAlchemy message.",
+    "apply_result": { "pipeline_status": "error" },
+    "note": "response_data.error explains the failure inline in the node panel; Apply SQL never throws for a reachable-but-wrong-credentials or unreachable-host case."
+  }
+}

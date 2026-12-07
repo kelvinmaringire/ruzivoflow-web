@@ -109,7 +109,11 @@ export function useWorkflowTransport({
         });
       }
     },
-    onRunCompleted: (status, errorMessage) => {
+    onRunCompleted: (status, errorMessage, extras = {}) => {
+      // Only ever announce runs the schedule itself kicked off — a manual Play run
+      // reports its own completion above, and would otherwise double up here too
+      // (this live feed sees every run on the workflow, not just background ones).
+      if (extras?.triggered_by !== 'schedule') return;
       if (status === 'success') {
         notifyFn({
           type: 'positive',

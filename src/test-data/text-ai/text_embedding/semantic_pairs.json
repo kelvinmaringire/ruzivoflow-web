@@ -1,0 +1,50 @@
+[
+  {
+    "row_id": 1,
+    "topic": "praise",
+    "twin_id": 2,
+    "text": "I love this phone"
+  },
+  {
+    "row_id": 2,
+    "topic": "praise",
+    "twin_id": 1,
+    "text": "This smartphone is great"
+  },
+  {
+    "row_id": 3,
+    "topic": "battery",
+    "twin_id": 4,
+    "text": "The battery dies within hours"
+  },
+  {
+    "row_id": 4,
+    "topic": "battery",
+    "twin_id": 3,
+    "text": "Charge does not last long at all"
+  },
+  {
+    "row_id": 5,
+    "topic": "delivery",
+    "twin_id": 6,
+    "text": "Delivery arrived three days late"
+  },
+  {
+    "row_id": 6,
+    "topic": "delivery",
+    "twin_id": 5,
+    "text": "The parcel showed up well after the promised date"
+  },
+  {
+    "row_id": 7,
+    "topic": "camera",
+    "twin_id": 8,
+    "text": "The camera takes stunning pictures"
+  },
+  {
+    "row_id": 8,
+    "topic": "camera",
+    "twin_id": 7,
+    "text": "Photo quality is outstanding"
+  }
+]

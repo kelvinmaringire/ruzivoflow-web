@@ -11,7 +11,7 @@
         <template #avatar>
           <q-icon name="info" />
         </template>
-        Workflow management and the node editor are desktop-only.
+        {{ narrowLayoutMessage }}
         <template #action>
           <q-btn flat rounded no-caps label="OK" color="primary" />
         </template>
@@ -119,11 +119,20 @@
             to add nodes and connect them.
           </div>
 
-          <q-form class="workflows-create__form" @submit.prevent="createWorkflow" @reset="onReset">
+          <q-form
+            class="workflows-create__form"
+            @submit.prevent="createWorkflow"
+            @reset="onReset"
+            toolname="create-workflow"
+            tooldescription="Create a new, empty workflow and open it in the node editor."
+            toolautosubmit
+          >
             <div class="workflows-create__fields">
               <q-input
                 v-model="newWorkflow.name"
                 label="Name"
+                name="name"
+                toolparamdescription="Workflow name, up to 20 characters"
                 outlined
                 dense
                 :maxlength="20"
@@ -134,6 +143,8 @@
               <q-input
                 v-model="newWorkflow.description"
                 label="Description (optional)"
+                name="description"
+                toolparamdescription="Optional workflow description, up to 200 characters"
                 outlined
                 dense
                 type="textarea"
@@ -612,6 +623,12 @@ useMeta({ title: 'Workflows' });
 
 const isMobile = computed(() => $q.screen.lt.md);
 const hasWorkflows = computed(() => (workflows.value?.length || 0) > 0);
+
+// In the desktop app this banner can only mean the window was made narrower
+// than the `md` breakpoint, so "desktop-only" would be nonsense there.
+const narrowLayoutMessage = computed(() => (Platform.is.electron
+  ? 'Widen or maximize the window to manage workflows and open the node editor.'
+  : 'Workflow management and the node editor are desktop-only.'));
 const pageLead = computed(() => {
   if (!hasWorkflows.value) {
     return 'A workflow is your project canvas. Create one below, '

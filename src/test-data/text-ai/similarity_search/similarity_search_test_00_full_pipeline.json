@@ -1,0 +1,46 @@
+{
+  "description": "Similarity Search fixtures: an 18-article help centre, six topics, and one query per fixture. Every number here was measured against the real spaCy pipeline, including the ones that show the node getting an answer wrong.",
+  "exampleWorkflow": "Read JSON → Similarity Search → Save File",
+  "ragWorkflow": "Read JSON → Text Embedding (spaCy) → Similarity Search",
+  "source_file": "help_centre_articles.json",
+  "how_to_use_source": "Upload help_centre_articles.json in a Read JSON node and connect it into a Similarity Search node. The topic column is ground truth: a query about passwords should bring password articles back first, so precision is checkable by eye.",
+  "form_files": {
+    "cosine_defaults": "similarity_search_test_01_cosine_defaults.form.json",
+    "euclidean": "similarity_search_test_02_euclidean.form.json",
+    "dot_product": "similarity_search_test_03_dot_product.form.json",
+    "everything_ranked": "similarity_search_test_04_everything_ranked.form.json",
+    "minimum_score": "similarity_search_test_05_minimum_score.form.json",
+    "second_query": "similarity_search_test_06_second_query.form.json",
+    "reuse_vectors": "similarity_search_test_07_reuse_vectors.form.json",
+    "renamed_output": "similarity_search_test_08_renamed_output.form.json",
+    "the_limit": "similarity_search_test_09_the_limit.form.json",
+    "unknown_metric": "similarity_search_test_10_unknown_metric.form.json",
+    "reduced_vectors": "similarity_search_test_11_reduced_vectors.form.json",
+    "tfidf_vectors": "similarity_search_test_12_tfidf_vectors.form.json",
+    "no_query": "similarity_search_test_13_no_query.form.json"
+  },
+  "about_the_data": [
+    "18 rows, columns article_id (int), topic (text), text (text). The text column is 1019 characters in total, so a full run takes about a second.",
+    "Six topics: password (4 articles), account (3), billing (3), delivery (3), refunds (3), privacy (2). Written as help centre one-liners because that is the shape of a real retrieval corpus — short, single-subject, and answerable.",
+    "Articles 3 and 5, 'Change your password under Settings' and 'Change your username from the Profile page', are deliberately the same sentence with a different subject. Any search that ranks them together is matching sentence shape rather than meaning.",
+    "Article 2 is phrased as a user would say it and articles 1 and 3 as the help centre would write it. The headline query is a third phrasing again, so the top three matches share almost no wording with it.",
+    "Articles 11 and 16 are the corpus hubs: short sentences of common words that sit near the middle of the vector space and turn up high on almost any vague query. They are the reason fixture 09 exists."
+  ],
+  "setup_steps": [
+    "Read JSON on help_centre_articles.json → connect into Similarity Search. Apply the Read JSON node first.",
+    "Type the fixture 01 query and press Search. Articles 2, 1 and 3 come back at 0.83, 0.79 and 0.71, then everything else falls off a cliff to 0.34. Three of three on topic.",
+    "Run fixtures 02 and 03 to see the same three rows under the other two metrics. The ranking barely moves; the scale moves entirely, which is the argument for leaving the metric on cosine.",
+    "Run fixture 04 (all 18 rows) and note the mean score of 0.32. Then run fixture 09 and note its mean of 0.57. That pair is the single most useful thing in this folder: it is how you tell a search that worked from one that did not.",
+    "Fixtures 05 and 06 are a matched pair. The same 0.6 cut-off is exact on one query and lets a wrong row through on the other. Run both before you put a threshold into a workflow.",
+    "For the RAG shape, drop a Text Embedding node (spaCy, en_core_web_md) between Read JSON and this node, then use fixture 07. The ranking comes back identical to fixture 01, and the scores agree to within one unit in the sixth decimal.",
+    "Finish with 10 to 13, the four configurations the node refuses. Fixtures 11 and 12 are the two that would otherwise return confident nonsense."
+  ],
+  "notes": [
+    "Everything runs on this server. No API key, no per-query cost, and the same scores every time — which is what makes a fixture like this possible at all.",
+    "The gap matters more than the score. A best match of 0.83 against a corpus mean of 0.32 found something; 0.78 against a mean of 0.57 did not. Averaged word vectors have a high floor — any two sentences in this corpus average 0.533 — so absolute values read higher than they feel.",
+    "Same-topic pairs in this corpus average 0.642 and different-topic pairs 0.517. That margin of 0.125 is the whole signal the node works with, and it is why short single-subject documents retrieve so much better than long ones.",
+    "A minimum score belongs to a query, not to a corpus. Fixtures 05 and 06 measure that in both directions rather than warning about it.",
+    "Feed it short rows. Text Loader's paragraph and chunk modes exist for this: averaging dilutes with every extra word, so a whole document is a weaker match than the one paragraph in it that answers the question.",
+    "Fixture 09 is not a bug report. Static word vectors match on shared content words, and a query that shares none with the right answer can lose to one that shares none either but happens to sit closer to the corpus mean. Knowing that in advance is worth more than a fixture set where everything works."
+  ]
+}

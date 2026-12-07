@@ -1,0 +1,20 @@
+{
+  "description": "return_full_table off — write the rows but pass only those rows downstream instead of re-reading the destination.",
+  "node_item_id": 34,
+  "db_type": "postgresql",
+  "host": "localhost",
+  "port": 5432,
+  "database": "ruzivoflow_test",
+  "username": "postgres",
+  "password": "your_password",
+  "table": "orders_loaded",
+  "if_exists": "append",
+  "chunksize": 500,
+  "return_full_table": false,
+  "expected": {
+    "rows_written": 13,
+    "stats": { "rows": 13, "columns": 9 },
+    "returned_full_table": false,
+    "note": "The table itself keeps growing — the node just skips the SELECT afterwards. Use against a destination too large to pull back every run. chunksize 500 also splits the INSERT into batches; the result is identical either way."
+  }
+}

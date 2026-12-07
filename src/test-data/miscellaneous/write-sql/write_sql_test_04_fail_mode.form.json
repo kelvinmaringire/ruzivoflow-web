@@ -1,0 +1,19 @@
+{
+  "description": "Fail mode against a table that already exists — demonstrates the inline error instead of a crashed workflow run.",
+  "node_item_id": 33,
+  "db_type": "postgresql",
+  "host": "localhost",
+  "port": 5432,
+  "database": "ruzivoflow_test",
+  "username": "postgres",
+  "password": "your_password",
+  "table": "orders_loaded",
+  "if_exists": "fail",
+  "chunksize": null,
+  "return_full_table": true,
+  "expected": {
+    "pipeline_status": "error",
+    "rows_in_table_after": 13,
+    "note": "pandas raises a plain ValueError for this case rather than a SQLAlchemy error; write_sql treats both as the destination config being wrong and reports them in response_data.error, so the panel shows a red banner and nothing is written."
+  }
+}

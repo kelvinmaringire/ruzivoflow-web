@@ -1,0 +1,19 @@
+{
+  "description": "A column that exists but is not the prose. No error, and a document nobody wanted — which is why the panel reports rows written.",
+  "node_item_id": 2,
+  "format": "txt",
+  "text_column": "feature",
+  "expected": {
+    "document_stats": {
+      "text_column": "feature",
+      "rows": 12,
+      "rows_written": 12,
+      "rows_skipped": 0,
+      "paragraphs": 12,
+      "bytes": 240
+    },
+    "note": "Twelve rows written and not one of them is a policy — the file is a list of the feature labels this corpus carries. Nothing here is invalid, so nothing is refused.",
+    "how_you_notice": "240 bytes against 1518, and 0 rows skipped where the right column skips 2. The panel puts both numbers in front of you; the file itself would take opening to spot.",
+    "the_guard_that_does_exist": "A column that is not in the table at all is refused by name (fixture 10), and a column that is entirely empty is refused too (fixture 11). A column of the wrong real text cannot be caught by anything but you."
+  }
+}

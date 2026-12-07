@@ -1,0 +1,20 @@
+{
+  "description": "Each heading on its own page. Only means anything in PDF and Word.",
+  "node_item_id": 2,
+  "format": "pdf",
+  "title": "Company Policies",
+  "heading_column": "document",
+  "page_break_between_sections": true,
+  "expected": {
+    "document_stats": {
+      "sections": 4,
+      "pages": 4,
+      "rows_written": 10,
+      "paragraphs": 12
+    },
+    "pages_follow_sections": "Four sections, four pages — one break before each heading after the first, never before the first.",
+    "sorted_first": "On the sorted table from fixture 05 the same setting gives 2 pages, because there are 2 sections. The page count is a consequence of the sort, not a setting of its own.",
+    "in_plain_text": "Ignored. Text has no pages, and inserting a form feed would put a control character in a file whose whole point is that it has none.",
+    "without_a_heading_column": "Ignored as well, and the panel does not offer it — a break between sections needs sections."
+  }
+}

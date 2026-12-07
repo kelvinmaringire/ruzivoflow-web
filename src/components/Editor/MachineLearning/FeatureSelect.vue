@@ -161,7 +161,7 @@
         <div class="row justify-end">
           <q-btn
             color="primary"
-            label="Apply schema"
+            label="Apply feature select"
             icon="play_circle"
             dense
             unelevated

@@ -1,0 +1,24 @@
+{
+  "description": "The same query by distance instead of angle. Reported as 1/(1+d), so higher is still better.",
+  "node_item_id": 2,
+  "query": "How can I reset my password?",
+  "metric": "euclidean",
+  "top_k": 10,
+  "expected": {
+    "search_stats": {
+      "metric": "euclidean",
+      "returned_rows": 10,
+      "best_similarity": 0.217436,
+      "worst_similarity": 0.129223
+    },
+    "top_four": [
+      { "rank": 1, "article_id": 2, "similarity": 0.217436 },
+      { "rank": 2, "article_id": 1, "similarity": 0.195812 },
+      { "rank": 3, "article_id": 3, "similarity": 0.179377 },
+      { "rank": 4, "article_id": 10, "similarity": 0.138051 }
+    ],
+    "same_order_as_cosine_through_rank": 6,
+    "note": "The top three are the same three, so on this data the metric does not change the answer — it changes the scale. Everything is squeezed into 0.13 to 0.22 because the raw distances between 300-dimensional averaged vectors all sit around 3.6, which is why a cut-off tuned on cosine scores means nothing here.",
+    "where_it_diverges": "Ranks 7 to 10 reorder: cosine returns articles 15, 17, 12, 8 and euclidean returns 17, 12, 15, 13. Distance is sensitive to vector length and cosine is not, and length here mostly tracks how many content words a row has."
+  }
+}

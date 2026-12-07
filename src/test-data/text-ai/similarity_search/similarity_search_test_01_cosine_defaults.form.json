@@ -1,0 +1,36 @@
+{
+  "description": "The defaults, and the query the node was designed around. Three password articles come back ahead of everything else, and the one that wins is not the one that repeats the query's words.",
+  "node_item_id": 2,
+  "query": "How can I reset my password?",
+  "metric": "cosine",
+  "top_k": 10,
+  "include_rank": true,
+  "expected": {
+    "search_stats": {
+      "query": "How can I reset my password?",
+      "metric": "cosine",
+      "text_column": "text",
+      "output_column": "similarity",
+      "vectors": "embedded here",
+      "model": "en_core_web_md",
+      "vector_source": "static",
+      "dimensions": 300,
+      "corpus_rows": 18,
+      "returned_rows": 10,
+      "top_k": 10,
+      "best_similarity": 0.831645,
+      "worst_similarity": 0.239874
+    },
+    "top_five": [
+      { "rank": 1, "article_id": 2, "topic": "password", "similarity": 0.831645 },
+      { "rank": 2, "article_id": 1, "topic": "password", "similarity": 0.790504 },
+      { "rank": 3, "article_id": 3, "topic": "password", "similarity": 0.707342 },
+      { "rank": 4, "article_id": 10, "topic": "billing", "similarity": 0.34439 },
+      { "rank": 5, "article_id": 5, "topic": "account", "similarity": 0.276926 }
+    ],
+    "precision_at_3": "3/3",
+    "columns_added": ["rank", "similarity"],
+    "note": "Article 1 contains both 'Reset' and 'password' verbatim and still finishes second, behind 'I forgot my login password and cannot get in' — which shares a single word with the query and means the same thing by it. That is the difference between this node and a keyword search. Article 5, 'Change your username from the Profile page', is the discrimination test: same sentence shape as article 3, different subject, and it lands at rank 5 rather than rank 3.",
+    "the_gap_is_the_result": "0.707342 at rank 3, then 0.34439 at rank 4. That cliff is where the topic ends, and fixture 05 turns it into a cut-off. Read the gap, not the score."
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "description": "The entity table normally drops rows that named nothing. This keeps them, blank.",
+  "node_item_id": 2,
+  "output_mode": "entities",
+  "keep_rows_without_entities": true,
+  "expected": {
+    "ner_stats": {
+      "output_mode": "entities",
+      "rows": 16,
+      "output_rows": 34,
+      "entities_found": 32,
+      "rows_without_entities": 2
+    },
+    "two_extra_rows": [14, 16],
+    "blank_row_shape": {
+      "entity": "",
+      "entity_type": "",
+      "start_char": -1,
+      "end_char": -1
+    },
+    "note": "32 entity rows plus the 2 rows that had none. -1 offsets rather than 0, because 0 is a real position: an entity can start at the first character, and a reader scanning the column should not have to wonder which of the two this is.",
+    "when_to_turn_it_on": "When the entity table is going to be joined back to the source, or when \"how many documents mentioned nobody\" is part of the answer. Leaving it off silently changes 16 documents into 14."
+  }
+}

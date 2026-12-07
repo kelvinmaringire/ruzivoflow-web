@@ -49,15 +49,21 @@
             flat
             dense
             no-caps
-            class="dash-action-btn"
+            class="dash-action-btn dash-account-btn"
             :class="{ 'dash-action-btn--active': isAccountActive }"
             icon="account_circle"
             dropdown-icon="expand_more"
-            label="Account"
+            aria-label="Account"
             content-class="dash-account-menu"
             menu-anchor="bottom end"
             menu-self="top end"
           >
+            <!-- Label/chevron drop out under 600px so the button stays on
+                 screen next to the workflow switcher. -->
+            <template #label>
+              <span class="gt-xs">Account</span>
+            </template>
+
             <div class="dash-account-menu__inner">
               <div class="dash-account-menu__header">
                 <div class="dash-account-menu__avatar" aria-hidden="true">
@@ -188,7 +194,7 @@ const isAccountActive = computed(() => (
 
 function logout() {
   authStore.logout();
-  void editorStore.fetchWorkflows();
+  editorStore.clearUserData();
   router.push({ name: 'login' });
 }
 
@@ -235,6 +241,9 @@ onMounted(() => {
 
 .dash-header-actions {
   gap: 2px;
+  /* Never give up width to the workflow switcher — the account menu (and its
+     Logout entry) has to stay reachable on narrow screens. */
+  flex-shrink: 0;
 }
 
 .dash-icon-btn {
@@ -283,6 +292,11 @@ onMounted(() => {
 
   .dash-logo {
     width: 110px;
+    max-width: 22vw;
+  }
+
+  .dash-account-btn :deep(.q-btn-dropdown__arrow) {
+    display: none;
   }
 }
 </style>

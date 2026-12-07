@@ -13,10 +13,25 @@ export function useNodeEditorAssistant({ applyAssistantGraph }) {
   async function onAssistantResponse(data) {
     const nodeItems = data?.node_items || [];
     const connections = data?.connections || [];
-    const graphChanged = await applyAssistantGraph(nodeItems, connections);
+    // The Assistant reconciles against the existing graph, so a response can
+    // remove and reconfigure as well as add — and may carry no new nodes at all.
+    const edits = {
+      updatedNodeItems: data?.updated_node_items || [],
+      removedNodeIds: data?.removed_node_ids || [],
+      removedConnectionIds: data?.removed_connection_ids || [],
+    };
+    const { graphChanged, skippedConnections } = await applyAssistantGraph(
+      nodeItems,
+      connections,
+      edits,
+    );
 
-    const message = data?.message || '';
     const summary = data?.summary || '';
+    let message = data?.message || '';
+    if (skippedConnections.length) {
+      const details = skippedConnections.join(' ');
+      message += `${message ? '\n\n' : ''}**Note:** Some suggested connections were skipped — ${details}`;
+    }
 
     if (message) {
       aiAssistantMessage.value = message;
@@ -31,7 +46,7 @@ export function useNodeEditorAssistant({ applyAssistantGraph }) {
         message: 'Workflow updated on canvas',
         caption: summary || undefined,
       });
-    } else if (nodeItems.length && !graphChanged) {
+    } else if ((nodeItems.length || edits.removedNodeIds.length) && !graphChanged) {
       $q.notify({
         type: 'warning',
         message: 'Workflow was updated but could not be drawn on the canvas',

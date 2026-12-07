@@ -1,0 +1,48 @@
+{
+  "description": "The Letters only preset: everything off except plain lowercase words. Stopwords are kept, so the sentences still read.",
+  "node_item_id": 2,
+  "operations": {
+    "remove_html": true,
+    "normalize_unicode": true,
+    "remove_urls": true,
+    "remove_emails": true,
+    "remove_emojis": true,
+    "strip_accents": true,
+    "lowercase": true,
+    "remove_punctuation": true,
+    "remove_special_characters": true,
+    "remove_stopwords": false,
+    "collapse_spaces": false,
+    "normalize_whitespace": true
+  },
+  "text_columns": [
+    "review"
+  ],
+  "output_mode": "replace",
+  "expected": {
+    "clean_stats": {
+      "operations": [
+        "remove_html",
+        "normalize_unicode",
+        "remove_urls",
+        "remove_emails",
+        "remove_emojis",
+        "strip_accents",
+        "lowercase",
+        "remove_punctuation",
+        "remove_special_characters",
+        "normalize_whitespace"
+      ],
+      "columns_cleaned": [
+        "review"
+      ],
+      "characters_before": 683,
+      "characters_after": 520,
+      "characters_removed": 163
+    },
+    "row_4": "cafe quality steam wand naive of me to doubt it the finish is lovely too",
+    "row_5": "its fine dont expect miracles but it isnt bad either adequate is the word",
+    "row_6": "cost 249 15 import duty 2026 still worth it roughly 200 all in",
+    "note": "Row 4 loses its accents here and row 6 loses its symbols, both of which NLP ready kept. Row 5 shows contractions closing up rather than splitting: don't -> dont, isn't -> isnt, not 'don t'."
+  }
+}

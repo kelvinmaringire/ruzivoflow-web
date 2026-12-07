@@ -1,0 +1,27 @@
+{
+  "description": "A short chart-led deliverable — cover, the charts, and a conclusion. Nothing else.",
+  "node_item_id": 42,
+  "format": "pdf",
+  "title": "Weekly Revenue Snapshot",
+  "author": "Analytics Team",
+  "file_name": "weekly_snapshot",
+  "scope": "workflow",
+  "sections": {
+    "cover": true,
+    "executive_summary": false,
+    "introduction": false,
+    "data_sources": false,
+    "methodology": false,
+    "charts": true,
+    "tables": false,
+    "metrics": false,
+    "findings": false,
+    "conclusion": true,
+    "appendix": false
+  },
+  "use_ai": true,
+  "expected": {
+    "report": { "sections": ["cover", "charts", "conclusion"] },
+    "note": "The contents list on the cover shrinks to match. A section with nothing to show is skipped automatically even when it is switched on."
+  }
+}

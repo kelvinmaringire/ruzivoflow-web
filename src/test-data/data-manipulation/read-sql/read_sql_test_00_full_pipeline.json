@@ -1,0 +1,28 @@
+{
+  "description": "Read SQL fixtures: connect to a PostgreSQL or MySQL database and either pick a table or write a custom query — mirrors the shared Orders/Customers sample used by Read CSV/Read Excel, but as real database tables.",
+  "exampleWorkflow": "Read SQL → Cleaning → Aggregation → Bar Chart",
+  "source_file": "../_shared/orders.json",
+  "how_to_use_source": "Run read_sql_test_00_setup.sql against a scratch PostgreSQL or MySQL database — it recreates the same rows as ../_shared/orders.json and customers.json as two real tables ('orders', 'customers'). Or point Read SQL at any database/table you already have and adjust the form files' host/database/username/password.",
+  "form_files": {
+    "table_select": "read_sql_test_01_table_select.form.json",
+    "custom_query": "read_sql_test_02_custom_query.form.json",
+    "mysql_dialect": "read_sql_test_03_mysql_dialect.form.json",
+    "connection_error": "read_sql_test_04_connection_error.form.json"
+  },
+  "setup_steps": [
+    "Run read_sql_test_00_setup.sql against a scratch database to create 'orders' and 'customers' tables (works unmodified on Postgres or MySQL).",
+    "Add a Read SQL node, expand Connection, and fill in db_type/host/port/database/username/password for that database.",
+    "Click Connect — the button turns green and reads 'Connected', and the SQL Query section's table picker populates with 'orders' and 'customers'.",
+    "Pick 'orders' from the table picker (see read_sql_test_01_table_select.form.json) and click Apply SQL — screenshot the preview/stats.",
+    "Clear the table selection and paste read_sql_test_02_custom_query.form.json's query instead, to show the custom-query path.",
+    "Switch Database Type between PostgreSQL and MySQL (read_sql_test_03_mysql_dialect.form.json) to show Port auto-filling to 5432/3306 while staying editable.",
+    "Optionally paste read_sql_test_04_connection_error.form.json's host to screenshot the inline 'Connection failed' banner instead of a crash."
+  ],
+  "notes": [
+    "Read SQL doesn't read from Documents like Read CSV/Excel — there's no file to upload, only live connection details, similar in spirit to Get API's URL-only setup.",
+    "Host accepts a bare hostname/IP, a 'host:port' pair, or a full URL like https://db.example.com/ — see read_sql.py's _parse_host. A port embedded in Host wins over the separate Port field.",
+    "Selecting a table clears any typed query and vice versa — only one is used; an explicit query always takes priority over table if both somehow end up set.",
+    "Password is stored as plain text on the node, same as every other credential field in this app (e.g. Get API's auth) — use a scoped, read-only DB user for testing, not an admin/root account.",
+    "This is the only Data node that talks to a live external service rather than an uploaded file — Connect/Apply both require the target database to actually be reachable from the backend container (see docker-compose.yml's 'db' service for the app's own Postgres, reachable as host 'db' from inside the stack)."
+  ]
+}

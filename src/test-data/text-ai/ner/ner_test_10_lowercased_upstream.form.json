@@ -1,0 +1,38 @@
+{
+  "description": "The same defaults, run on the same corpus after a Text Cleaner lowercased it. 24 right answers become 6.",
+  "node_item_id": 2,
+  "output_mode": "entities",
+  "upstream_text_cleaner": {
+    "lowercase": true,
+    "note": "Put a Text Cleaner between Read JSON and this node with Lowercase enabled. Nothing on this node changes."
+  },
+  "expected": {
+    "ner_stats": {
+      "rows": 16,
+      "entities_found": 26,
+      "type_counts": {
+        "DATE": 9,
+        "ORGANIZATION": 6,
+        "LOCATION": 5,
+        "PERSON": 3,
+        "PERCENT": 1,
+        "MONEY": 1,
+        "TIME": 1
+      }
+    },
+    "against_expected_entities": {
+      "exact": 6,
+      "of": 33,
+      "missed": 27,
+      "extra": 20
+    },
+    "compared_with_fixture_01": "24 exact becomes 6. The entity count barely moves — 32 to 26 — so nothing looks obviously broken. It is the answers that changed, not the volume, which is exactly what makes this worth a fixture.",
+    "what_happens_to_the_worked_example": {
+      "before": "Emmerson Mnangagwa → PERSON, Harare → LOCATION, Monday → DATE",
+      "after": "emmerson mnangagwa → PERSON, harare → ORGANIZATION, monday → DATE"
+    },
+    "note": "Capitalisation is a large part of what an English NER model reads. Some rows survive — \"microsoft opened an office in johannesburg\" is short and familiar enough to come through intact — which is why this is easy to miss on a spot check and expensive across a corpus.",
+    "the_rule": "Do not lowercase, and do not strip punctuation, upstream of this node. If the same pipeline also feeds something that wants clean text, branch: one Text Cleaner for that, and this node on the untouched text.",
+    "the_other_direction": "Text Loader's paragraph and chunk modes are fine, and so is removing HTML or URLs. It is case and sentence punctuation specifically that this node is paying for."
+  }
+}

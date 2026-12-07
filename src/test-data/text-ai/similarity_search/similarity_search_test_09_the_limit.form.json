@@ -1,0 +1,37 @@
+{
+  "description": "A query this node gets wrong, measured rather than described. Nothing here is a bug — this is what averaged word vectors do.",
+  "node_item_id": 2,
+  "query": "I want to delete my account",
+  "top_k": 5,
+  "expected": {
+    "search_stats": {
+      "query": "I want to delete my account",
+      "returned_rows": 5,
+      "best_similarity": 0.783279,
+      "worst_similarity": 0.614551
+    },
+    "returned": [
+      { "rank": 1, "article_id": 11, "topic": "delivery", "similarity": 0.783279 },
+      { "rank": 2, "article_id": 16, "topic": "refunds", "similarity": 0.691936 },
+      { "rank": 3, "article_id": 5, "topic": "account", "similarity": 0.670071 },
+      { "rank": 4, "article_id": 6, "topic": "account", "similarity": 0.621113 },
+      { "rank": 5, "article_id": 15, "topic": "refunds", "similarity": 0.614551 }
+    ],
+    "the_right_answer_did_not_make_the_list": {
+      "article_id": 7,
+      "text": "Close your account permanently from Settings, then Privacy",
+      "similarity": 0.592613,
+      "rank": 8,
+      "beaten_by": "Track your parcel with the tracking number in the dispatch email, at 0.783279"
+    },
+    "mean_similarity_over_all_18": 0.5737,
+    "why": "A document vector here is the average of its content words. The query averages want, delete and account; article 7 averages Close, account, permanently, Settings and Privacy, and the four words that are not 'account' pull the average away. Article 11 has no word in common with the query at all and still wins, because averaged word vectors have a high similarity floor — any two English sentences in this corpus score 0.533 on average, and 0.783 is only a little above that.",
+    "how_to_tell_from_the_panel": "A best score of 0.78 against a corpus mean of 0.57 is a narrow margin. Fixture 01 has 0.83 against 0.32. The margin, not the score, is the signal that the search found something.",
+    "what_actually_fixes_it": [
+      "Give the query a word the article uses. 'close my account permanently' puts article 7 first at 0.888572, the highest score anywhere in these fixtures.",
+      "Filter the corpus by topic first — Text Classification into Filter, then search inside the topic.",
+      "Keep documents short and single-subject. Averaging is diluted by every extra word, so a long article is a weaker match than a good sentence from it. Text Loader's paragraph and chunk modes exist for this.",
+      "Do not reach for a minimum score. It cannot separate these — the wrong row is above the right one, so any cut-off that keeps article 7 keeps article 11 too."
+    ]
+  }
+}

@@ -1,0 +1,74 @@
+[
+  {
+    "section_id": 1,
+    "document": "Staff Handbook",
+    "feature": "plain paragraph",
+    "text": "Welcome to Ruzivo. This handbook explains how we work, what you can expect from us, and what we expect from you."
+  },
+  {
+    "section_id": 2,
+    "document": "Staff Handbook",
+    "feature": "two paragraphs in one cell",
+    "text": "Core hours are 09:00 to 16:00, Monday to Friday.\n\nOutside those hours you are free to work when it suits you, provided the work is done and your team knows when to expect you."
+  },
+  {
+    "section_id": 3,
+    "document": "Staff Handbook",
+    "feature": "line breaks inside a paragraph",
+    "text": "Our registered address is:\nRuzivo Technologies\n21 Samora Machel Avenue\nHarare"
+  },
+  {
+    "section_id": 4,
+    "document": "Staff Handbook",
+    "feature": "markup characters",
+    "text": "Escalate to your lead if cost > budget, or if the client is Marks & Spencer or any other named account."
+  },
+  {
+    "section_id": 5,
+    "document": "Staff Handbook",
+    "feature": "non-ascii",
+    "text": "Reimbursements are paid in the local currency — normally within ten working days, and never later than the month end."
+  },
+  {
+    "section_id": 6,
+    "document": "Staff Handbook",
+    "feature": "empty",
+    "text": ""
+  },
+  {
+    "section_id": 7,
+    "document": "Staff Handbook",
+    "feature": "whitespace only",
+    "text": "   "
+  },
+  {
+    "section_id": 8,
+    "document": "Client Terms",
+    "feature": "second document starts",
+    "text": "These terms apply to every engagement unless a signed order says otherwise."
+  },
+  {
+    "section_id": 9,
+    "document": "Client Terms",
+    "feature": "plain paragraph",
+    "text": "Invoices are issued monthly in arrears and are due thirty days from the invoice date."
+  },
+  {
+    "section_id": 10,
+    "document": "Client Terms",
+    "feature": "two paragraphs in one cell",
+    "text": "Either party may end an engagement with thirty days written notice.\n\nWork already delivered remains payable, and any prepaid balance is returned."
+  },
+  {
+    "section_id": 11,
+    "document": "Staff Handbook",
+    "feature": "the document changes back",
+    "text": "Anything not covered here is decided by your lead, in writing, and added to this handbook."
+  },
+  {
+    "section_id": 12,
+    "document": "Client Terms",
+    "feature": "long section",
+    "text": "Confidential information means anything either party learns about the other that is not public, including source code, pricing, customer lists, roadmaps and the existence of the engagement itself. Neither party may disclose it, or use it for anything other than the engagement, for three years after the engagement ends. This does not cover information already public, information the receiving party already held, or a disclosure a court requires — in which case the other party is told first, if the law allows it."
+  }
+]

@@ -1,0 +1,16 @@
+{
+  "description": "One row per PDF page, each tagged with its page number — the shape a downstream Filter searches to find which pages mention a term.",
+  "node_item_id": 1,
+  "file_id": 121,
+  "split_mode": "page",
+  "strip_whitespace": true,
+  "drop_empty_segments": true,
+  "expected": {
+    "file_type": "pdf",
+    "split_mode": "page",
+    "stats": { "rows": 3, "columns": 6 },
+    "text_stats": { "segments": 3, "characters": 3001, "words": 491, "pages": 3, "longest_segment": 1137 },
+    "page_column": [1, 2, 3],
+    "note": "3 rows from a 4-page file: the last page is a diagram with no text, and drop_empty_segments removes it. text_stats.pages counts pages that actually held text, so it says 3 as well — see test 07 for the same file with the toggle off. 4 characters fewer than document mode, because the blank lines that join the pages belong to no page."
+  }
+}

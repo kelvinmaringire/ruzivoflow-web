@@ -1,0 +1,17 @@
+{
+  "description": "The output column renamed, for a table that already has a 'sentiment' column.",
+  "node_item_id": 2,
+  "scale": "three",
+  "output_column": "mood",
+  "expected": {
+    "sentiment_stats": {
+      "output_column": "mood"
+    },
+    "columns_added": [
+      "mood",
+      "mood_score",
+      "mood_polarity"
+    ],
+    "note": "The score and polarity columns follow the name. 'mood_polarity' is the one to average."
+  }
+}

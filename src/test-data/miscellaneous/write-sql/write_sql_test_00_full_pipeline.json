@@ -1,0 +1,33 @@
+{
+  "description": "Write SQL fixtures: send an upstream table into a PostgreSQL or MySQL table and read the whole destination table back. The mirror image of Read SQL — same connection fields, same table picker, data flowing the other way.",
+  "exampleWorkflow": "Read CSV → Cleaning → Write SQL → Bar Chart",
+  "source_file": "../../data-manipulation/_shared/orders.json",
+  "how_to_use_source": "Any upstream table works — the fixtures assume the shared Orders sample (13 rows, 9 columns) reaching Write SQL through Read CSV/Read JSON, optionally via Cleaning. Point Write SQL at a scratch database you are happy to create and drop tables in; ../../data-manipulation/read-sql/read_sql_test_00_setup.sql creates the same rows as real tables if you want an existing table to append to.",
+  "form_files": {
+    "create_table": "write_sql_test_01_create_table.form.json",
+    "append_existing": "write_sql_test_02_append_existing.form.json",
+    "replace_destructive": "write_sql_test_03_replace.form.json",
+    "fail_mode": "write_sql_test_04_fail_mode.form.json",
+    "write_rows_only": "write_sql_test_05_rows_only.form.json"
+  },
+  "setup_steps": [
+    "Build any upstream table (e.g. Read CSV → Cleaning) and Apply it, so the node has rows to write.",
+    "Add a Write SQL node and connect the upstream node into its left port — the header line at the top of the panel should switch from 'Connect an upstream node' to the upstream row/column count.",
+    "Expand Connection and fill in db_type/host/port/database/username/password for a scratch database. The user needs INSERT plus CREATE (and DROP for the Replace fixture) — a read-only user is not enough here.",
+    "Click Connect — the button turns green and the destination picker fills with the tables that already exist.",
+    "Type a new table name (see write_sql_test_01_create_table.form.json) and click Write to Database — screenshot the success banner, the Destination Table stats, and the preview.",
+    "Click Write to Database a second time with the same settings (write_sql_test_02_append_existing.form.json) to show 'Rows written' staying at 13 while the table total doubles to 26 — this is the node's output contract in one screenshot.",
+    "Switch If the table already exists to Replace (write_sql_test_03_replace.form.json) to screenshot the red warning banner and the confirm dialog.",
+    "Switch it to Fail (write_sql_test_04_fail_mode.form.json) against the now-existing table to screenshot the inline error instead of a crashed run.",
+    "Turn off 'Pass the full destination table downstream' (write_sql_test_05_rows_only.form.json) to show the stats reporting only the rows just written."
+  ],
+  "notes": [
+    "Nothing is written until Write to Database is clicked. Editing a field, toggling the preview between 5 and 10 rows, and Clear all save formData — which runs the node on the backend — so the node refuses to touch the database without execute_write. Without that guard, every such save would append the rows again.",
+    "A workflow run (and a scheduled run) sets execute_write automatically, so a Write SQL node with a destination table configured does write on every run — that is the point of putting it in a workflow.",
+    "By default the node's OUTPUT is the whole destination table re-read after the write, not the rows it just sent. A downstream Bar Chart therefore charts the table's full history, which is usually what you want after an append. Turn the toggle off for a very large destination table.",
+    "A destination table that does not exist yet is created from the upstream columns, with types inferred by pandas — worth checking afterwards for a table that will stick around.",
+    "Replace is genuinely destructive: it DROPs the table before recreating it. The panel confirms first, but a workflow run does not — set it deliberately.",
+    "Password is stored as plain text on the node, same as every other credential field in this app — use a user scoped to the one database you are writing to, not an admin/root account.",
+    "Write SQL sits in Miscellaneous next to Rest API (the other node that pushes data outward), not in Data with Read SQL."
+  ]
+}

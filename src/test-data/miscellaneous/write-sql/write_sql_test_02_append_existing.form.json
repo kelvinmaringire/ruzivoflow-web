@@ -1,0 +1,20 @@
+{
+  "description": "Append path — the same settings run a second time. This is the fixture that shows what the node actually outputs: the destination table, not the batch.",
+  "node_item_id": 31,
+  "db_type": "postgresql",
+  "host": "localhost",
+  "port": 5432,
+  "database": "ruzivoflow_test",
+  "username": "postgres",
+  "password": "your_password",
+  "table": "orders_loaded",
+  "if_exists": "append",
+  "chunksize": null,
+  "return_full_table": true,
+  "expected": {
+    "rows_written": 13,
+    "rows_in_table": 26,
+    "stats": { "rows": 26, "columns": 9 },
+    "note": "Rows written stays at 13 while the stats panel and downstream preview jump to 26 — the node re-reads the whole table after writing. Run write_sql_test_01 first."
+  }
+}

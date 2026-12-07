@@ -1,0 +1,35 @@
+{
+  "description": "Report fixtures: turn a whole workflow into a PDF or Word document — cover, executive summary, introduction, data sources, methodology, every chart, result tables, model metrics, findings and conclusion.",
+  "exampleWorkflow": "Read CSV → Cleaning → Aggregation → Bar Chart, with Aggregation → Report",
+  "source_file": "../../data-manipulation/_shared/orders.json",
+  "how_to_use_source": "Any pipeline works. These fixtures assume the shared Orders sample (13 rows, 9 columns) read in, cleaned, aggregated to revenue by region, and charted — then a Report node hung off the Aggregation step. Run every node BEFORE generating: the report embeds what the nodes have already produced.",
+  "form_files": {
+    "pdf_full": "report_test_01_pdf_full.form.json",
+    "docx_editable": "report_test_02_docx_editable.form.json",
+    "trimmed_sections": "report_test_03_trimmed_sections.form.json",
+    "no_ai": "report_test_04_no_ai.form.json",
+    "upstream_scope": "report_test_05_upstream_scope.form.json"
+  },
+  "setup_steps": [
+    "Build Read CSV → Cleaning → Aggregation → Bar Chart and Apply each node, so every step has real output.",
+    "Add a Report node and connect Aggregation into its left port — that table becomes the report's primary dataset under Results.",
+    "Note that you cannot wire the Bar Chart into the Report: chart nodes have no output port. The report finds charts on the canvas by itself, which is exactly why it works that way.",
+    "The Report's own right-hand port emits the finished document — that is what a Send Mail node will connect to. Try dragging it to a chart or transform to see it refused: 'document' only connects to 'document'.",
+    "Paste report_test_01_pdf_full.form.json, press Generate report, then Download report — screenshot the cover page, the Analysis section with the embedded chart, and the Methodology table.",
+    "Switch to report_test_02_docx_editable.form.json and generate again. Open the .docx in Word and use Insert → Table of Contents to show the real heading styles working.",
+    "Paste report_test_03_trimmed_sections.form.json to show a short, chart-led deliverable.",
+    "Paste report_test_04_no_ai.form.json to show the report still writing a full summary, findings and conclusion with no language model involved.",
+    "Add a second, unrelated pipeline on the same canvas and use report_test_05_upstream_scope.form.json to show scope=upstream excluding it."
+  ],
+  "notes": [
+    "Nothing is rendered until Generate report is pressed. Editing the title or flipping a section off saves config only — otherwise every keystroke-driven save would re-render the document and re-bill the Gemini call.",
+    "In a full workflow run the Report node is executed LAST — and anything it feeds runs after it — so it always sees every other node's finished output, and its document exists before a delivery node tries to send it. Charts are leaves, so a plain topological sort would otherwise run the report alongside them and it would embed the previous run's figures.",
+    "The Report node's OUTPUT port carries the generated document, not a table. Its data type is 'document', which only connects to 'document' — so it wires to a delivery node (Send Mail) and is refused by charts and transforms, because a report is not a dataset.",
+    "Charts are rendered by Plotly (Kaleido) from each chart node's own saved figure, so the document shows the chart the user built, drawn by the same library that drew it on the canvas. By default only the chrome is re-themed for paper — white background, dark text and axes — while the chart's own series colours travel with it. Set chart_theme to 'canvas' to keep the editor's dark styling verbatim.",
+    "Pie and treemap figures are followed by a table of their values, because reading exact numbers off those shapes is guesswork.",
+    "Gemini is only ever given numbers that already appear in the report's own tables and charts — it interprets, it never supplies a figure. Every claim in the summary can be checked against the page next to it.",
+    "If Gemini is unavailable (no key, quota, network), the document still generates with the deterministic narrative and the panel shows an inline note saying why.",
+    "Regenerating replaces this node's previous document instead of creating another, so a monthly report does not leave a trail of duplicates in Documents.",
+    "By default only result tables are printed — the ones no other data node consumes. Turn on 'Include intermediate tables' to print every step's frame too."
+  ]
+}

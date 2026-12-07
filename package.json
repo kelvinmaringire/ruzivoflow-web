@@ -6,6 +6,7 @@
   "author": "Kelvin Maringire <kelvinmaringire@gmail.com>",
   "private": true,
   "scripts": {
+    "postinstall": "patch-package",
     "lint": "eslint --ext .js,.vue ./",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -14,8 +15,9 @@
     "prebuild": "npm run sync:schemas",
     "build": "cross-env NODE_OPTIONS=--max-old-space-size=8192 quasar build",
     "dev:electron": "cross-env NODE_OPTIONS=--max-old-space-size=8192 quasar dev -m electron",
-    "build:electron": "cross-env NODE_OPTIONS=--max-old-space-size=8192 quasar build -m electron",
-    "build:electron:debug": "cross-env NODE_OPTIONS=--max-old-space-size=8192 quasar build -m electron --debug",
+    "seed:wincodesign": "node scripts/seed-wincodesign-cache.js",
+    "build:electron": "npm run seed:wincodesign && cross-env NODE_OPTIONS=--max-old-space-size=8192 quasar build -m electron",
+    "build:electron:debug": "npm run seed:wincodesign && cross-env NODE_OPTIONS=--max-old-space-size=8192 quasar build -m electron --debug",
     "update:browserslist": "npx update-browserslist-db@latest"
   },
   "dependencies": {
@@ -45,6 +47,7 @@
     "eslint-plugin-import": "^2.20.1",
     "eslint-plugin-vue": "^9.0.0",
     "jsdom": "^29.1.1",
+    "patch-package": "^8.0.1",
     "postcss": "^8.4.14",
     "tailwindcss": "^4.3.1",
     "vite": "^2.9.18",

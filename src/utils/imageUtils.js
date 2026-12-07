@@ -51,6 +51,16 @@ function normalizeUrlString(raw) {
 }
 
 /**
+ * Resolve a non-image asset URL (e.g. a Wagtail document) with the same
+ * absolute/relative and https handling images get.
+ * @param {unknown} url
+ * @returns {string}
+ */
+export function getFileUrl(url) {
+  return normalizeUrlString(url);
+}
+
+/**
  * Resolve a URL from CMS image shapes (Wagtail custom blocks, strings, nested meta).
  * @param {unknown} image
  * @returns {string}

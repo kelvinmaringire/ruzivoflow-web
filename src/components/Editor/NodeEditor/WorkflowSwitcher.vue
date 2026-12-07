@@ -198,6 +198,14 @@ onMounted(() => {
   color: rgba(255, 255, 255, 0.9);
   font-weight: 650;
   max-width: min(320px, 42vw);
+  /* Shrink before the toolbar overflows: a q-btn's intrinsic min-width would
+     otherwise push the account menu off the right edge on phones. */
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.workflow-switcher :deep(.q-btn__content) {
+  min-width: 0;
 }
 
 .workflow-switcher__label {
@@ -205,6 +213,16 @@ onMounted(() => {
   align-items: center;
   min-width: 0;
   max-width: min(280px, 40vw);
+}
+
+@media (max-width: 599px) {
+  .workflow-switcher {
+    max-width: 34vw;
+  }
+
+  .workflow-switcher__label {
+    max-width: 100%;
+  }
 }
 
 .workflow-switcher__name {

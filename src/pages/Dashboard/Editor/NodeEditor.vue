@@ -4,7 +4,6 @@
 
     <div v-else class="editor-shell">
       <NodeEditorLibrary
-        :workflow-name="workflow?.name"
         :workflow-id="workflowId"
         :categories="editorStore.node_categories_chunk"
         @drag-start="onDragStart"
@@ -27,7 +26,6 @@
         :can-save-code="canSaveCode"
         :save-code-disabled="saveCodeDisabled"
         :scheduler-disabled="schedulerDisabled"
-        :clearing="clearingCanvas"
         :show-upgrade-to-pro="showUpgradeToPro"
         :on-drag-over="onDragOver"
         :on-drag-enter="onDragEnter"
@@ -36,21 +34,31 @@
         @play="handleWorkflowPlay"
         @pause="handleWorkflowPause"
         @stop="handleWorkflowStop"
-        @clear="handleClearCanvas"
         @save-code="handleSaveCode"
         @schedule="handleSchedule"
+        @node-prefetch="onNodePrefetch"
         @node-dblclick="onNodeDoubleClick"
         @node-contextmenu="onNodeRightClick"
-        @upgrade-to-pro="upgradeToPro.open()"
+        @canvas-contextmenu="onCanvasContextMenu"
+        @upgrade-to-pro="goToBilling"
       />
     </div>
 
     <NodeContextMenu
-      v-model="contextMenu"
+      ref="nodeContextMenuRef"
       :nodeItem="contextMenuNodeItem"
       @open="onNodeDoubleClick"
       @delete="handleDelete"
       @duplicate="handleDuplicate"
+    />
+
+    <CanvasContextMenu
+      ref="canvasContextMenuRef"
+      :categories="editorStore.node_categories_chunk"
+      :can-clear-canvas="canClearCanvas"
+      :disable-clear="isWorkflowRunActive || clearingCanvas"
+      @add-node="onAddNodeFromCanvasMenu"
+      @clear-canvas="handleClearCanvas"
     />
 
     <NodeInfoDialog
@@ -79,8 +87,6 @@
       :workflow-id="workflowId"
       :workflow-name="workflow?.name"
     />
-
-    <UpgradeToProDialog v-model="upgradeToPro.visible.value" />
 
     <q-dialog
       v-model="showClearCanvasDialog"
@@ -133,13 +139,14 @@ import {
 import { useRouter } from 'vue-router';
 import { useQuasar, useMeta } from 'quasar';
 import NodeContextMenu from 'src/components/Editor/NodeContextMenu.vue';
+import CanvasContextMenu from 'src/components/Editor/CanvasContextMenu.vue';
 import AIAssistant from 'src/components/Editor/MiscellaneousData/AIAssistant.vue';
 import NodeEditorMobileGate from 'src/components/Editor/NodeEditor/NodeEditorMobileGate.vue';
 import NodeEditorLibrary from 'src/components/Editor/NodeEditor/NodeEditorLibrary.vue';
 import NodeEditorCanvas from 'src/components/Editor/NodeEditor/NodeEditorCanvas.vue';
 import SaveCode from 'src/components/Editor/SaveCode.vue';
 import Scheduler from 'src/components/Editor/Scheduler.vue';
-import UpgradeToProDialog from 'src/components/Billing/UpgradeToProDialog.vue';
+import { preloadNodePanel } from 'src/components/Editor/nodePanels';
 import { useEditorStore } from 'src/stores/editor-store';
 import { usePricingStore } from 'src/stores/pricing-store';
 import { useNodeEditorRoute } from 'src/composables/nodeEditor/useNodeEditorRoute';
@@ -147,11 +154,12 @@ import { useNodeRunVisuals } from 'src/composables/nodeEditor/useNodeRunVisuals'
 import { useWorkflowTransport } from 'src/composables/nodeEditor/useWorkflowTransport';
 import { useJsPlumbCanvas } from 'src/composables/nodeEditor/useJsPlumbCanvas';
 import { useNodeEditorAssistant } from 'src/composables/nodeEditor/useNodeEditorAssistant';
-import { useUpgradeToPro } from 'src/composables/useUpgradeToPro';
 
-const NodeInfoDialog = defineAsyncComponent(
-  () => import('src/components/Editor/NodeInfoDialog.vue'),
-);
+const loadNodeInfoDialog = () => import('src/components/Editor/NodeInfoDialog.vue');
+const NodeInfoDialog = defineAsyncComponent(loadNodeInfoDialog);
+
+/** Best-effort prefetch of the dialog shell; `import()` dedupes repeat calls. */
+const warmNodeInfoDialog = () => loadNodeInfoDialog().catch(() => {});
 
 const editorStore = useEditorStore();
 const pricingStore = usePricingStore();
@@ -160,8 +168,10 @@ const router = useRouter();
 
 const { workflowId, workflow } = useNodeEditorRoute();
 
-const contextMenu = ref(false);
 const contextMenuNodeItem = ref({});
+const nodeContextMenuRef = ref(null);
+const canvasContextMenuRef = ref(null);
+const canvasContextMenuPosition = ref({ left: 40, top: 40 });
 const nodeInfoDialog = ref(false);
 const nodeItemInfo = ref({});
 const nodeInfoDialogShellMounted = ref(false);
@@ -169,7 +179,6 @@ const clearingCanvas = ref(false);
 const showClearCanvasDialog = ref(false);
 const showSaveCodeDialog = ref(false);
 const showSchedulerDialog = ref(false);
-const upgradeToPro = useUpgradeToPro();
 
 watch(nodeInfoDialog, (open) => {
   if (open) nodeInfoDialogShellMounted.value = true;
@@ -210,6 +219,7 @@ const {
   onDragEnter,
   onDragLeave,
   onDrop,
+  addNodeToCanvas,
   deleteNodeFromCanvas,
   duplicateNodeOnCanvas,
   executeClearWorkflowCanvas,
@@ -270,6 +280,18 @@ onMounted(async () => {
   // Always refresh /pricing/me/ so admin plan changes unlock without a full reload race.
   await pricingStore.fetchMyEntitlements().catch(() => null);
 
+  // App.vue's global preload of these runs in the background and may not have
+  // resolved yet on a deep link straight into the editor — refresh them here too
+  // (same pattern as EditorHome.vue) so `workflow.value` below reflects real data
+  // instead of bouncing to /workflows because the store just hadn't loaded yet.
+  await Promise.all([
+    editorStore.fetchWorkflows().catch(() => null),
+    editorStore.fetchNodeItems().catch(() => null),
+    editorStore.fetchConnections().catch(() => null),
+  ]);
+  void editorStore.fetchNodeCategories();
+  void editorStore.fetchNodes();
+
   await nextTick();
 
   const container = document.getElementById('canvas');
@@ -287,6 +309,16 @@ onUnmounted(() => {
   nodeRunVisuals.clearNodeRunStates();
 });
 
+/**
+ * Warm the dialog shell and the node's own panel chunk on hover, so the second
+ * click of a double-click has nothing left to download. Both imports are
+ * idempotent — repeat hovers reuse the in-flight or settled promise.
+ */
+function onNodePrefetch(nodeItem) {
+  void warmNodeInfoDialog();
+  preloadNodePanel(nodeItem);
+}
+
 function onNodeDoubleClick(nodeItem) {
   nodeItemInfo.value = nodeItem;
   nodeInfoDialog.value = true;
@@ -294,16 +326,25 @@ function onNodeDoubleClick(nodeItem) {
 
 function onNodeRightClick(evt, nodeItem) {
   contextMenuNodeItem.value = nodeItem;
-  contextMenu.value = true;
+  onNodePrefetch(nodeItem);
+  nodeContextMenuRef.value?.show(evt);
+}
+
+function onCanvasContextMenu(evt) {
+  canvasContextMenuPosition.value = { left: evt.offsetX, top: evt.offsetY };
+  canvasContextMenuRef.value?.show(evt);
+}
+
+async function onAddNodeFromCanvasMenu(node) {
+  const { left, top } = canvasContextMenuPosition.value;
+  await addNodeToCanvas(node, { left: left - 20, top: top - 20 });
 }
 
 async function handleDelete(item) {
   await deleteNodeFromCanvas(item);
-  contextMenu.value = false;
 }
 
 async function handleDuplicate(item) {
-  contextMenu.value = false;
   await duplicateNodeOnCanvas(item);
 }
 
@@ -320,6 +361,10 @@ function handleSaveCode() {
 function handleSchedule() {
   if (isWorkflowRunActive.value || !canClearCanvas.value || schedulerDisabled.value) return;
   showSchedulerDialog.value = true;
+}
+
+function goToBilling() {
+  router.push({ name: 'billing' });
 }
 
 async function confirmClearCanvas() {

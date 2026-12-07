@@ -1,0 +1,18 @@
+{
+  "description": "Zero results means every row, still ranked. The whole table sorted by relevance.",
+  "node_item_id": 2,
+  "query": "How can I reset my password?",
+  "top_k": 0,
+  "expected": {
+    "search_stats": {
+      "returned_rows": 18,
+      "corpus_rows": 18,
+      "top_k": 0,
+      "best_similarity": 0.831645,
+      "worst_similarity": 0.168404
+    },
+    "mean_similarity_over_all_18": 0.3247,
+    "note": "Nothing is dropped, so this is the mode to use when a later node does the filtering — Filter on the similarity column, or Bar Chart of similarity by topic to see how cleanly the corpus separates.",
+    "why_the_mean_matters": "The three real matches sit at 0.83, 0.79 and 0.71 against a corpus mean of 0.3247. That distance is what a query that found something looks like. Fixture 09 has a mean of 0.5737 and no such separation, and comparing the top score against the mean is how you tell those two runs apart."
+  }
+}

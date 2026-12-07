@@ -1,0 +1,17 @@
+{
+  "description": "The headline case — a generated PDF report emailed to a client. Wire this node to a Report. This is the fixture to screenshot for the docs.",
+  "node_item_id": 42,
+  "to": "you@example.com",
+  "cc": "",
+  "bcc": "",
+  "subject": "Q1 Regional Revenue Report",
+  "body": "Hi,\n\nAttached is the Q1 regional revenue report. North and East carried the quarter; the detail is in the Results section.\n\nAny questions, the contact details are at the bottom of this email.",
+  "attach_output": true,
+  "attachment_format": "csv",
+  "attachment_name": "",
+  "expected": {
+    "attachment_kind": "report",
+    "attachment_name": "q1_regional_revenue.pdf",
+    "note": "attachment_format is ignored here — a rendered PDF is not re-serialized as a spreadsheet on request. Because the upstream is a Report there is no table to pass on, so the node's own output is a one-row delivery receipt."
+  }
+}

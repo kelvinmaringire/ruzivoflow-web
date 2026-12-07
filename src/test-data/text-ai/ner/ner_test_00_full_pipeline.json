@@ -1,0 +1,51 @@
+{
+  "description": "Entity Recognition fixtures: 16 news-style snippets, each carrying the entities a person would mark and a note saying which behaviour it exercises. Every number here was measured against the real spaCy pipeline, including the ones where the model is wrong.",
+  "exampleWorkflow": "Read JSON → Entity Recognition → Aggregation",
+  "source_file": "news_snippets.json",
+  "how_to_use_source": "Upload news_snippets.json in a Read JSON node and connect it into an Entity Recognition node. expected_entities is ground truth and feature says what each row is testing, so a wrong answer points straight at the reason for it.",
+  "form_files": {
+    "defaults": "ner_test_01_defaults.form.json",
+    "custom_phrases": "ner_test_02_custom_phrases.form.json",
+    "columns": "ner_test_03_columns.form.json",
+    "annotated": "ner_test_04_annotated.form.json",
+    "keep_empty_rows": "ner_test_05_keep_empty_rows.form.json",
+    "people_and_companies": "ner_test_06_people_and_companies.form.json",
+    "everything_on": "ner_test_07_everything_on.form.json",
+    "spacy_labels": "ner_test_08_spacy_labels.form.json",
+    "the_limits": "ner_test_09_the_limits.form.json",
+    "lowercased_upstream": "ner_test_10_lowercased_upstream.form.json",
+    "unknown_shape": "ner_test_11_unknown_shape.form.json",
+    "spacy_label_as_a_type": "ner_test_12_spacy_label_as_a_type.form.json",
+    "phrase_without_a_type": "ner_test_13_phrase_without_a_type.form.json"
+  },
+  "about_the_data": [
+    "16 rows, columns article_id (int), feature (text), expected_entities (list of {text, type}), text (text). 33 entities are marked across the 16 rows.",
+    "Rows 1 and 2 are the node's own worked examples, the two sentences in its documentation. Both come out exactly as documented.",
+    "Rows 3 to 6 cover the money, percent, time, product and event types — the ones nobody thinks to check until a workflow needs them.",
+    "Rows 7 to 10 are the local-data set: a Zimbabwean name, an amount in ZWL, two local companies in one sentence, and a founder. This is where the model is weakest and where custom phrases earn their place.",
+    "Row 11 is the control for that claim: two equally unfamiliar Zimbabwean names that the model gets entirely right. Whatever is wrong with rows 7 to 10, it is not that the model cannot see African names.",
+    "Row 12 says Harare twice and the model types the two mentions differently. It is the clearest thing in the folder about what NER actually is — context, not a dictionary.",
+    "Rows 14 and 16 expect nothing: one is full of figures that only appear with the off-by-default types, the other names nothing at all. A node that found something in row 16 would be hallucinating.",
+    "Row 15 is lowercase on purpose, and survives. Fixture 10 lowercases the whole corpus to show that surviving is the exception."
+  ],
+  "setup_steps": [
+    "Read JSON on news_snippets.json → connect into Entity Recognition. Apply the Read JSON node first.",
+    "Press Find entities with the defaults. Read the marked-up samples in the panel before the tally — they show what the model saw. Score it against expected_entities: 24 of 33 exact, with 8 extras.",
+    "Paste fixture 02, the five custom phrases, and run it again: 28 of 33, and six rows go from partly right to entirely right. That is the escape hatch working.",
+    "Run fixtures 03 and 04 to see the same entities as a column per type and as marked-up text. Row 12 is the one to look at in both.",
+    "Run fixture 06 (people and companies only) and fixture 07 (everything on). 12 entities against 35, from the same 16 rows and the same model — the type filter is the biggest single lever on this node.",
+    "Read fixture 09. It names every miss and every extra from fixture 01 and groups them by what would actually fix them.",
+    "Try fixture 10 last, with a Text Cleaner lowercasing upstream. 24 right answers become 6, and the entity count barely moves.",
+    "Finish with 11 to 13, the three configurations the node refuses."
+  ],
+  "notes": [
+    "Everything runs on this server. No API key, no per-row cost, and the same answer every time.",
+    "The output shape is not cosmetic. entities changes the row count (16 rows in, 32 out), columns keeps it, annotated keeps it and adds a column. Pick the one the next node needs before worrying about anything else.",
+    "Custom phrases beat the model on the same characters rather than sitting alongside it, so a correction really is a correction. Row 7 returns one entity, not a PERSON and an ORGANIZATION arguing.",
+    "One phrase can earn several matches: five phrases produce seven matches here, because Econet Wireless appears in three rows.",
+    "Do not lowercase or strip sentence punctuation upstream. Fixture 10 measures what that costs, and it is far more than it looks.",
+    "The entity table counts mentions, not names: 32 entities but 27 unique. Count distinct names with Aggregation rather than reading entities_found.",
+    "The nine default types are the ones people mean by \"entities\". NUMBER and ORDINAL are available and off, because they fire on every figure — fixture 07 shows row 14 going from correctly empty to two rows of noise.",
+    "24 of 33 is not a score to be tuned upward by settings. The shape of the misses is what tells you which lever to reach for, and fixture 09 does that sorting for you."
+  ]
+}

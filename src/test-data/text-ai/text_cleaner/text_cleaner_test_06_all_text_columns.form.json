@@ -1,0 +1,32 @@
+{
+  "description": "No columns named, so the default applies: every text column is cleaned, customer names included. Worth seeing once.",
+  "node_item_id": 2,
+  "operations": {
+    "remove_html": true,
+    "normalize_unicode": true,
+    "remove_urls": true,
+    "remove_emails": true,
+    "remove_emojis": true,
+    "strip_accents": false,
+    "lowercase": true,
+    "remove_punctuation": true,
+    "remove_special_characters": false,
+    "remove_stopwords": true,
+    "collapse_spaces": false,
+    "normalize_whitespace": true
+  },
+  "text_columns": [],
+  "output_mode": "replace",
+  "expected": {
+    "clean_stats": {
+      "columns_cleaned": [
+        "customer",
+        "review"
+      ],
+      "characters_before": 747,
+      "characters_after": 402,
+      "characters_removed": 345
+    },
+    "note": "747 characters instead of 683 — the customer column is now in scope too, and 'A. Moyo' becomes 'moyo'. The numeric columns (review_id, rating) are never touched. Name your columns if the metadata matters."
+  }
+}

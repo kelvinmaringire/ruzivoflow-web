@@ -1,0 +1,10 @@
+{
+  "description": "A metric the node does not have.",
+  "node_item_id": 2,
+  "query": "How can I reset my password?",
+  "metric": "manhattan",
+  "expected": {
+    "error": "Unknown similarity metric \"manhattan\". Available: cosine, euclidean, dot.",
+    "note": "Named rather than quietly falling back to cosine, which would return a perfectly good ranking computed a different way from the one asked for."
+  }
+}

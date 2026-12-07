@@ -1,0 +1,41 @@
+Meridian Logistics - Service Handbook
+
+SAMPLE DOCUMENT - Ruzivoflow test fixture, not a real agreement.
+
+1. Purpose
+
+This handbook sets out how Meridian Logistics handles regional freight bookings, from the moment an order is accepted to the moment it is signed for at the delivery address. It is written for depot staff and for the account managers who answer to customers when something goes wrong.
+
+Nothing in this handbook is a contract. Where it disagrees with a signed customer agreement, the signed agreement wins, and the account manager is expected to say so plainly rather than quoting this document back at the customer.
+
+2. Scope
+
+The handbook covers palletised freight moving between the Harare, Bulawayo and Mutare depots. Airfreight, cold chain and hazardous goods are handled by separate teams under their own procedures and are out of scope here.
+
+Sections 3 to 5 apply to every booking regardless of customer tier. Section 6 applies only to accounts on the Priority tier, which is recorded on the booking form at the time the order is taken.
+
+3. Delivery commitments
+
+A standard booking collected before 14:00 is delivered within two working days to any address inside a serviced district. Collections accepted after 14:00 are treated as next-day collections and the two-day clock starts the following morning.
+
+A Priority booking is delivered the next working day. Where the destination is outside a serviced district, the depot must tell the customer the realistic date before accepting the booking, not after.
+
+Delivery is complete when the consignment is signed for. An unsigned delivery left at an address is not a delivery, and must be recorded as an attempted delivery so the second attempt is scheduled automatically.
+
+4. Exceptions
+
+Weather closures, road closures and customs holds pause the delivery clock for as long as they last. The pause must be logged against the booking on the day it starts; a pause logged retrospectively at the end of a delayed job does not count.
+
+Stock shortages at the customer's own warehouse are not an exception. If a collection cannot be made because the goods are not ready, the booking is cancelled and rebooked rather than left open.
+
+5. Escalation
+
+A customer who reports a late delivery is answered the same working day by the account manager named on the booking. If that person is unavailable, the depot supervisor answers instead; the customer is never asked to call back.
+
+A consignment more than three working days past its committed date is escalated to the regional operations lead without waiting for the customer to chase it. Depots are measured on how many of these they raise themselves.
+
+6. Review
+
+This handbook is reviewed twice a year. Depot supervisors submit proposed changes with the incident that prompted them, so a rule is never rewritten on the strength of a single bad week.
+
+The current version supersedes all earlier printed copies. Depots are responsible for destroying superseded copies rather than filing them.

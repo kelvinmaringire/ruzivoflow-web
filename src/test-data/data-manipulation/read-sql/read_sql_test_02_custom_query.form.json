@@ -1,0 +1,17 @@
+{
+  "description": "Custom query path — aggregate revenue by region instead of reading a table's rows as-is; table is left blank.",
+  "node_item_id": 22,
+  "db_type": "postgresql",
+  "host": "localhost",
+  "port": 5432,
+  "database": "ruzivoflow_test",
+  "username": "postgres",
+  "password": "your_password",
+  "table": "",
+  "query": "SELECT region, SUM(quantity * unit_price) AS revenue FROM orders GROUP BY region ORDER BY revenue DESC",
+  "expected": {
+    "stats": { "rows": 4, "columns": 2 },
+    "column_names": ["region", "revenue"],
+    "note": "Any valid SELECT works here — read_sql runs it verbatim via pandas.read_sql, same as pasting it into a DB client."
+  }
+}

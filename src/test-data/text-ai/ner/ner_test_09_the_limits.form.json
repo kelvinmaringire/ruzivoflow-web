@@ -1,0 +1,51 @@
+{
+  "description": "Every one of the nine misses and eight extras from fixture 01, named and grouped by cause. Nothing here is a bug — this is what a model this size does with prose like this.",
+  "node_item_id": 2,
+  "output_mode": "annotated",
+  "expected": {
+    "ner_stats": {
+      "output_mode": "annotated",
+      "rows": 16,
+      "entities_found": 32
+    },
+    "not_in_the_training_data": {
+      "count": 5,
+      "cases": [
+        { "article_id": 7, "expected": "Tendai Mabhena → PERSON", "got": "Tendai Mabhena → ORGANIZATION" },
+        { "article_id": 8, "expected": "ZWL 3,000 → MONEY", "got": "nothing — the model knows $ and £, not ZWL" },
+        { "article_id": 9, "expected": "Econet Wireless → ORGANIZATION", "got": "nothing, though Delta Corporation in the same sentence was found" },
+        { "article_id": 10, "expected": "Strive Masiyiwa → PERSON", "got": "nothing" },
+        { "article_id": 4, "expected": "Rainbow Towers → LOCATION", "got": "nothing" }
+      ],
+      "the_fix": "Custom phrases. Fixture 02 adds these five and takes 24 right answers to 28. This is the group the escape hatch exists for, and on local data it is the largest group."
+    },
+    "right_thing_wrong_type": {
+      "count": 2,
+      "cases": [
+        { "article_id": 6, "expected": "World Economic Forum → EVENT", "got": "the World Economic Forum → ORGANIZATION" },
+        { "article_id": 12, "expected": "the second Harare → LOCATION", "got": "Harare → ORGANIZATION" }
+      ],
+      "the_fix": "A custom phrase, if the same words always mean the same thing to you. Row 12 is the warning against assuming they do: the same word, in the same row, typed two different ways. NER reads context, not a dictionary, and \"Harare is growing fast\" genuinely reads like an organisation doing the growing."
+    },
+    "span_boundaries": {
+      "count": 2,
+      "cases": [
+        { "article_id": 5, "expected": "iPhone 15 → PRODUCT", "got": "15 in → DATE, and no PRODUCT at all" },
+        { "article_id": 13, "expected": "January to March → DATE", "got": "January to March each year → DATE, plus season → DATE" }
+      ],
+      "the_fix": "None, short of a bigger pipeline. Where an entity starts and stops is the model's judgement and nothing on this node changes it. PRODUCT is the weakest of the nine types on en_core_web_md — if product names are your subject, list them as custom phrases rather than hoping."
+    },
+    "extras_that_are_not_really_wrong": {
+      "count": 4,
+      "cases": [
+        { "article_id": 3, "got": "the third quarter → DATE" },
+        { "article_id": 12, "got": "this week → DATE" },
+        { "article_id": 6, "got": "the World Economic Forum → ORGANIZATION, article and all" },
+        { "article_id": 13, "got": "season → DATE" }
+      ],
+      "the_fix": "The type filter. Fixture 06 drops DATE and the count falls from 32 to 12, because ten of the thirty-two were dates and most of those were vague ones."
+    },
+    "how_to_read_all_this": "24 of 33 on the defaults, 28 with five phrases. Neither number is a score to be improved by configuration alone — the shape of the misses tells you which lever to reach for, and the marked-up text is how you find them in the first place. That is why this fixture uses annotated mode.",
+    "what_it_is_good_at": "Rows 1, 2 and 11 are entirely right, and row 11 has two Zimbabwean names in it. The model is not blind to unfamiliar names; it is unreliable on them, which is a different problem and a fixable one."
+  }
+}

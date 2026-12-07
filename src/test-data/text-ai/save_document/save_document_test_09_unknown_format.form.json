@@ -1,0 +1,9 @@
+{
+  "description": "A format the node does not write.",
+  "node_item_id": 2,
+  "format": "odt",
+  "expected": {
+    "error": "Unknown document format \"odt\". Available: txt, pdf, docx.",
+    "note": "Named rather than quietly falling back to plain text, which would produce a perfectly good .txt for a workflow that asked for something else and no error to notice it by."
+  }
+}

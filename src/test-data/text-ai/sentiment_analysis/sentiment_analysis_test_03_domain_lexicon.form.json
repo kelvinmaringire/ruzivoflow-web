@@ -1,0 +1,29 @@
+{
+  "description": "The same defaults plus one domain word. This is the fixture that reaches 16 of 16.",
+  "node_item_id": 2,
+  "scale": "three",
+  "neutral_band": 0.25,
+  "extra_lexicon": {
+    "sick": 0.8
+  },
+  "expected": {
+    "sentiment_stats": {
+      "rows": 16,
+      "rows_without_sentiment_words": 1,
+      "label_counts": {
+        "Negative": 6,
+        "Neutral": 2,
+        "Positive": 8
+      }
+    },
+    "accuracy_against_expected_sentiment": "16/16",
+    "the_row_it_fixes": {
+      "review_id": 15,
+      "text": "That trick was sick",
+      "before": "Neutral",
+      "after": "Positive",
+      "polarity_after": 0.6786
+    },
+    "note": "One word, one row, and the count of rows with no sentiment words drops from 2 to 1 — the remaining one being row 14, which genuinely has no opinion in it. This is the whole workflow for adapting the node to a vocabulary: read the unmatched count, look at those rows, add the words."
+  }
+}

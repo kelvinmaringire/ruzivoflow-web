@@ -1,0 +1,26 @@
+{
+  "description": "A second topic, and the reason a cut-off that worked once cannot be trusted twice.",
+  "node_item_id": 2,
+  "query": "How do I get my money back?",
+  "top_k": 0,
+  "min_similarity": 0.6,
+  "expected": {
+    "search_stats": {
+      "query": "How do I get my money back?",
+      "returned_rows": 4,
+      "corpus_rows": 18,
+      "min_similarity": 0.6,
+      "best_similarity": 0.777758,
+      "worst_similarity": 0.624972
+    },
+    "returned": [
+      { "rank": 1, "article_id": 16, "topic": "refunds", "similarity": 0.777758 },
+      { "rank": 2, "article_id": 15, "topic": "refunds", "similarity": 0.686274 },
+      { "rank": 3, "article_id": 12, "topic": "delivery", "similarity": 0.63848 },
+      { "rank": 4, "article_id": 14, "topic": "refunds", "similarity": 0.624972 }
+    ],
+    "precision_at_3": "2/3",
+    "note": "Three of the four are refunds articles and the query shares no content word with two of them, which is the node doing its job. But 'Standard delivery takes three to five working days' clears the same 0.6 at rank 3, so the cut-off that was exact in fixture 05 lets a wrong row through here.",
+    "why": "This query averages 0.5244 across the corpus against 0.3247 for the password one. A query built from common words sits closer to everything, so its whole distribution shifts up and 0.6 stops being a high bar. Set the minimum from the run in front of you, or leave it unset and use the result count instead."
+  }
+}

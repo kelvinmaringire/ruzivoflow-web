@@ -13,7 +13,9 @@
  * - inputs / outputs: port shape, mirrors src/utils/nodeConnectionRules.json
  *   (a bare string is a single unnamed port of that data type; an array of
  *   {name, accepts|produces, required} objects is used when a node has more
- *   than one named port)
+ *   than one named port). Data types: "table" (a dataframe), "model" and
+ *   "metrics" (ML artifacts), and "document" (a generated file, e.g. Report's
+ *   PDF/DOCX, consumed by a delivery node such as Send Mail).
  * - arguments: a standard JSON Schema object describing this node's formData
  *   fields — `{ type: 'object', properties: {...}, required: [...] }` — the
  *   same shape Gemini (or any LLM) expects for structured output / function
@@ -174,6 +176,65 @@ export const NODE_SCHEMAS = [
         },
       },
       required: ['url'],
+    },
+  },
+
+  {
+    id: 'read_sql',
+    name: 'Read SQL',
+    version: 1,
+    category: 'Data',
+    inputs: [],
+    outputs: ['table'],
+    arguments: {
+      type: 'object',
+      properties: {
+        db_type: {
+          type: 'string',
+          enum: ['postgresql', 'mysql'],
+          default: 'postgresql',
+          description: 'The database dialect to connect with.',
+        },
+        host: {
+          type: 'string',
+          description: 'Server address — a bare hostname/IP (localhost, 192.168.1.100), a '
+            + '"host:port" pair, or a full URL (e.g. https://ruzivoflow.com/). A port embedded '
+            + 'here takes priority over the separate port field.',
+        },
+        port: {
+          type: 'integer',
+          default: null,
+          description: 'Falls back to the dialect default (5432 for PostgreSQL, 3306 for MySQL) '
+            + 'when omitted; auto-filled with that default in the UI when db_type changes.',
+        },
+        database: {
+          type: 'string',
+          description: 'Database/schema name.',
+        },
+        username: {
+          type: 'string',
+          description: 'Database user.',
+        },
+        password: {
+          type: 'string',
+          default: '',
+          description: "Database user's password, stored as plain text on the node (same as "
+            + "this app's other credential fields).",
+        },
+        table: {
+          type: 'string',
+          default: '',
+          description: 'A table to read in full, as an alternative to writing a query — set '
+            + 'this instead of query. Ignored when query is also set.',
+        },
+        query: {
+          type: 'string',
+          default: '',
+          description: 'SQL query to run (e.g. "SELECT * FROM customers") — as an alternative '
+            + 'to table. Takes priority over table when both are set.',
+        },
+      },
+      required: ['db_type', 'host', 'database', 'username'],
     },
   },
 
@@ -1581,6 +1642,664 @@ export const NODE_SCHEMAS = [
     },
   },
 
+  // --- Text AI ---------------------------------------------------------------
+
+  {
+    id: 'text_loader',
+    name: 'Text Loader',
+    version: 1,
+    category: 'Text AI',
+    inputs: [],
+    outputs: ['table'],
+    arguments: {
+      type: 'object',
+      properties: {
+        file_id: {
+          type: 'integer',
+          description: 'Document ID of the .txt, .md, .pdf or .docx file to read.',
+        },
+        split_mode: {
+          type: 'string',
+          enum: ['document', 'page', 'paragraph', 'chunk'],
+          default: 'document',
+          description: 'What one row of the output table holds: the whole document, one PDF '
+            + 'page, one paragraph, or one fixed-size chunk. Formats without pages (.txt, '
+            + '.docx) have a single page, so "page" behaves like "document" for them.',
+        },
+        chunk_size: {
+          type: 'integer',
+          default: 1000,
+          description: 'Characters per chunk. Only used when split_mode is "chunk"; clamped '
+            + 'to 50–20000.',
+        },
+        chunk_overlap: {
+          type: 'integer',
+          default: 100,
+          description: 'Characters each chunk repeats from the end of the previous one, so a '
+            + 'sentence split across the boundary still appears whole in one of them. Only '
+            + 'used when split_mode is "chunk"; clamped below chunk_size.',
+        },
+        strip_whitespace: {
+          type: 'boolean',
+          default: true,
+          description: 'Trims leading and trailing whitespace from each segment.',
+        },
+        drop_empty_segments: {
+          type: 'boolean',
+          default: true,
+          description: 'Removes segments that are blank once trimmed — blank lines between '
+            + 'paragraphs, and the empty text layer of a mostly-image PDF page.',
+        },
+      },
+      required: ['file_id'],
+    },
+  },
+
+  {
+    id: 'text_cleaner',
+    name: 'Text Cleaner',
+    version: 1,
+    category: 'Text AI',
+    inputs: ['table'],
+    outputs: ['table'],
+    arguments: {
+      type: 'object',
+      properties: {
+        operations: {
+          type: 'object',
+          properties: {
+            remove_html: { type: 'boolean', default: false },
+            normalize_unicode: { type: 'boolean', default: false },
+            remove_urls: { type: 'boolean', default: false },
+            remove_emails: { type: 'boolean', default: false },
+            remove_emojis: { type: 'boolean', default: false },
+            strip_accents: { type: 'boolean', default: false },
+            lowercase: { type: 'boolean', default: false },
+            remove_punctuation: { type: 'boolean', default: false },
+            remove_special_characters: { type: 'boolean', default: false },
+            remove_stopwords: { type: 'boolean', default: false },
+            collapse_spaces: { type: 'boolean', default: false },
+            normalize_whitespace: { type: 'boolean', default: false },
+          },
+          default: {
+            remove_html: false,
+            normalize_unicode: false,
+            remove_urls: false,
+            remove_emails: false,
+            remove_emojis: false,
+            strip_accents: false,
+            lowercase: false,
+            remove_punctuation: false,
+            remove_special_characters: false,
+            remove_stopwords: false,
+            collapse_spaces: false,
+            normalize_whitespace: false,
+          },
+          description: 'Which cleaning operations to switch on. They are always applied in a '
+            + 'fixed, safe order (remove_html, normalize_unicode, remove_urls, remove_emails, '
+            + 'remove_emojis, strip_accents, lowercase, remove_punctuation, '
+            + 'remove_special_characters, remove_stopwords, collapse_spaces, '
+            + 'normalize_whitespace) regardless of the order given here, because getting that '
+            + 'order wrong silently corrupts the output.',
+        },
+        text_columns: {
+          type: 'array',
+          items: { type: 'string' },
+          default: [],
+          description: 'Columns to clean. Empty means every text column in the input.',
+        },
+        extra_stopwords: {
+          type: 'array',
+          items: { type: 'string' },
+          default: [],
+          description: 'Extra words to drop alongside the built-in English stopword list. '
+            + 'Only used when remove_stopwords is on; this is also where non-English '
+            + 'stopwords go.',
+        },
+        output_mode: {
+          type: 'string',
+          enum: ['replace', 'new_column'],
+          default: 'replace',
+          description: 'replace overwrites each cleaned column in place; new_column keeps the '
+            + 'original and writes the cleaned text alongside it, which is what you want when '
+            + 'the raw text still has to be readable downstream.',
+        },
+        output_suffix: {
+          type: 'string',
+          default: '_clean',
+          description: 'Appended to the column name when output_mode is new_column.',
+        },
+      },
+      required: ['operations'],
+    },
+  },
+
+  {
+    id: 'tokenizer',
+    name: 'Tokenizer',
+    version: 1,
+    category: 'Text AI',
+    inputs: ['table'],
+    outputs: ['table'],
+    arguments: {
+      type: 'object',
+      properties: {
+        mode: {
+          type: 'string',
+          enum: ['word', 'sentence', 'subword', 'character'],
+          default: 'word',
+          description: 'What one token is. subword runs byte-pair encoding trained on this '
+            + "column's own text — the same algorithm as a transformer tokenizer but not "
+            + "any specific model's vocabulary.",
+        },
+        text_column: {
+          type: 'string',
+          default: null,
+          description: 'Column to tokenize. Left unset, a column named "text" is preferred, '
+            + 'otherwise the first text column.',
+        },
+        output_mode: {
+          type: 'string',
+          enum: ['column', 'rows'],
+          default: 'column',
+          description: 'column adds a tokens column of JSON text plus a count. rows returns '
+            + 'one row per token, carrying the other columns along — the long shape that '
+            + 'feeds straight into Aggregation for word frequencies.',
+        },
+        output_column: {
+          type: 'string',
+          default: null,
+          description: 'Name for the token column. Defaults to "tokens" in column mode and '
+            + '"token" in rows mode.',
+        },
+        num_merges: {
+          type: 'integer',
+          default: 300,
+          description: 'How many byte-pair merges to learn. Only used when mode is subword; '
+            + 'clamped to 10-5000. Higher values memorise whole words, which defeats the '
+            + 'point of subword splitting.',
+        },
+        include_punctuation: {
+          type: 'boolean',
+          default: false,
+          description: 'Word mode only — keep punctuation marks as tokens of their own.',
+        },
+        include_whitespace: {
+          type: 'boolean',
+          default: false,
+          description: 'Character mode only — keep spaces as tokens.',
+        },
+      },
+      required: ['mode'],
+    },
+  },
+
+  {
+    id: 'text_embedding',
+    name: 'Text Embedding',
+    version: 1,
+    category: 'Text AI',
+    inputs: ['table'],
+    outputs: ['table'],
+    arguments: {
+      type: 'object',
+      properties: {
+        provider: {
+          type: 'string',
+          enum: ['spacy', 'tfidf'],
+          default: 'spacy',
+          description: 'spacy averages meaning-trained word vectors from a pipeline '
+            + 'installed on the server, so rows can be close without sharing words. No API '
+            + 'key, no cost, no network. tfidf is local and free too, but LEXICAL: it '
+            + 'scores which words a row contains, so two paraphrases with no shared words '
+            + 'are near unrelated. spacy is the better choice on sentences and paragraphs; '
+            + 'on rows of only a few words it has too little to average and tfidf often '
+            + 'beats it. Pick tfidf when the task is really about shared wording, when the '
+            + 'rows are very short, or when no spaCy model is installed.',
+        },
+        execute_embedding: {
+          type: 'boolean',
+          default: false,
+          description: 'Must be true for the node to generate vectors. Without it the node '
+            + 'saves its settings and produces nothing, which exists so a large table is '
+            + 'not re-embedded on every panel save. A workflow run sets it automatically.',
+        },
+        text_column: {
+          type: 'string',
+          default: null,
+          description: 'Column to embed. Left unset, a column named "text" is preferred, '
+            + 'otherwise the first text column.',
+        },
+        dimensions: {
+          type: 'integer',
+          default: 300,
+          description: 'Vector width, clamped to 8-3072. For spacy the model\'s own width '
+            + '(300 for en_core_web_md) is the ceiling — asking for more returns the '
+            + 'model\'s width, asking for less reduces with SVD. For tfidf it is the '
+            + 'number of SVD components. Smaller is cheaper to store and compare, larger '
+            + 'keeps more nuance.',
+        },
+        spacy_model: {
+          type: 'string',
+          enum: ['en_core_web_md', 'en_core_web_lg', 'en_core_web_sm'],
+          default: 'en_core_web_md',
+          description: 'spacy only — which pipeline to load. en_core_web_md is the one '
+            + 'the server ships with (300-dimension word vectors). en_core_web_lg is the '
+            + 'same width over a larger vocabulary. en_core_web_sm has no word vectors at '
+            + 'all and falls back to 96-dimension contextual tensors, which are weaker. '
+            + 'Any other installed model name is accepted; if it is not installed the run '
+            + 'stops and names it rather than falling back to lexical vectors.',
+        },
+        pooling: {
+          type: 'string',
+          enum: ['content', 'mean'],
+          default: 'content',
+          description: 'spacy only — how per-word vectors become one row vector. content '
+            + 'averages content words only, dropping stopwords and punctuation, which is '
+            + 'better on short rows where function words otherwise pull every row toward '
+            + 'the same centre. mean is spaCy\'s own Doc.vector, a plain average over '
+            + 'every token.',
+        },
+        output_mode: {
+          type: 'string',
+          enum: ['vector', 'columns'],
+          default: 'vector',
+          description: 'vector adds one JSON embedding column. columns spreads the vector '
+            + 'across numeric columns (embedding_0, embedding_1, ...), which is the shape '
+            + 'Clustering and Train need. Capped at 512 columns.',
+        },
+        output_column: {
+          type: 'string',
+          default: 'embedding',
+          description: 'Name of the vector column, or the prefix for the numeric columns.',
+        },
+        normalize: {
+          type: 'boolean',
+          default: true,
+          description: 'Scale every vector to unit length so cosine similarity is a plain '
+            + 'dot product. Leave this on — an averaged or SVD-reduced vector is not unit '
+            + 'length, and un-normalized similarities come out quietly mis-scaled.',
+        },
+      },
+      required: ['provider', 'execute_embedding'],
+    },
+  },
+
+  {
+    id: 'text_classification',
+    name: 'Text Classification',
+    version: 1,
+    category: 'Text AI',
+    inputs: ['table'],
+    outputs: ['table'],
+    arguments: {
+      type: 'object',
+      properties: {
+        method: {
+          type: 'string',
+          enum: ['keywords', 'examples'],
+          default: 'keywords',
+          description: 'keywords matches the words you list for each label, using spaCy '
+            + 'phrase matching — deterministic and explainable, and it answers "I do not '
+            + 'know" when nothing matches. examples fits a TF-IDF + logistic-regression '
+            + 'classifier on a few example texts per label, which generalises past the '
+            + 'exact words but always picks something unless min_confidence is set.',
+        },
+        labels: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              name: { type: 'string' },
+              description: { type: 'string', default: '' },
+              keywords: { type: 'array', items: { type: 'string' }, default: [] },
+              examples: { type: 'array', items: { type: 'string' }, default: [] },
+            },
+          },
+          default: [],
+          description: 'The categories. Each needs a name plus either keywords (for the '
+            + 'keywords method) or at least two examples (for the examples method). At '
+            + 'least two labels are required — exactly two for binary.',
+        },
+        classification_type: {
+          type: 'string',
+          enum: ['multiclass', 'binary', 'multilabel'],
+          default: 'multiclass',
+          description: 'multiclass picks one label from many. binary is the same with '
+            + 'exactly two. multilabel scores every label independently and can return '
+            + 'several, or none.',
+        },
+        text_column: {
+          type: 'string',
+          default: null,
+          description: 'Column to classify. Left unset, a column named "text" is '
+            + 'preferred, otherwise the first text column.',
+        },
+        output_column: {
+          type: 'string',
+          default: 'label',
+          description: 'Where the assigned label goes. This is the column to hand to '
+            + 'Feature Select or Train as their target_column.',
+        },
+        fallback_label: {
+          type: 'string',
+          default: 'unclassified',
+          description: 'Assigned when nothing matched, or when the best score is below '
+            + 'min_confidence. Only used by multiclass and binary — multilabel returns an '
+            + 'empty list instead.',
+        },
+        multilabel_threshold: {
+          type: 'number',
+          default: 0.5,
+          description: 'Multilabel only: a label is assigned when its score reaches this. '
+            + 'Lower it to assign more labels per row.',
+        },
+        min_confidence: {
+          type: 'number',
+          default: 0,
+          description: 'Below this the row gets the fallback label instead. Mostly useful '
+            + 'with the examples method, which otherwise always picks its best guess '
+            + 'however weak it is.',
+        },
+        include_confidence: {
+          type: 'boolean',
+          default: true,
+          description: 'Adds a <output_column>_confidence column, so a weak assignment is '
+            + 'visible rather than looking as certain as a strong one.',
+        },
+      },
+      required: ['method', 'labels'],
+    },
+  },
+
+  {
+    id: 'sentiment_analysis',
+    name: 'Sentiment Analysis',
+    version: 1,
+    category: 'Text AI',
+    inputs: ['table'],
+    outputs: ['table'],
+    arguments: {
+      type: 'object',
+      properties: {
+        scale: {
+          type: 'string',
+          enum: ['three', 'five'],
+          default: 'three',
+          description: 'three gives Negative / Neutral / Positive. five adds Very Negative '
+            + 'and Very Positive for text that is emphatic rather than merely negative or '
+            + 'positive.',
+        },
+        text_column: {
+          type: 'string',
+          default: null,
+          description: 'Column to score. Left unset, a column named "text" is preferred, '
+            + 'otherwise the first text column.',
+        },
+        output_column: {
+          type: 'string',
+          default: 'sentiment',
+          description: 'Where the label goes. A <name>_score (confidence, 0.5-1) and a '
+            + '<name>_polarity (signed, -1..1) column go alongside it.',
+        },
+        neutral_band: {
+          type: 'number',
+          default: 0.25,
+          description: 'Absolute polarity below which a row reads as Neutral. Raise it to '
+            + 'call more rows Neutral, lower it to force more of them off the fence.',
+        },
+        strong_band: {
+          type: 'number',
+          default: 0.72,
+          description: 'Five-point scale only: absolute polarity at or above which a row '
+            + 'becomes Very Positive / Very Negative. One strong word lands around 0.65; '
+            + 'it takes an intensifier, shouting or several words to clear 0.72.',
+        },
+        spacy_model: {
+          type: 'string',
+          default: 'en_core_web_md',
+          description: 'The spaCy pipeline. Must include a parser — negation and '
+            + 'intensifiers are attached through the dependency tree, so a tokenizer-only '
+            + 'pipeline is refused rather than silently scoring worse.',
+        },
+        extra_lexicon: {
+          type: 'object',
+          default: null,
+          description: 'Domain words and their scores, from -1 (most negative) to 1 (most '
+            + 'positive), layered over the built-in lexicon. This is how "sick" becomes '
+            + 'praise, or a product name stops reading as a complaint.',
+        },
+        include_score: {
+          type: 'boolean',
+          default: true,
+          description: 'Adds the confidence column.',
+        },
+        include_polarity: {
+          type: 'boolean',
+          default: true,
+          description: 'Adds the signed polarity column, which is what to average or chart '
+            + 'over time — the label alone cannot be averaged.',
+        },
+      },
+      required: ['scale'],
+    },
+  },
+
+  {
+    id: 'similarity_search',
+    name: 'Similarity Search',
+    version: 1,
+    category: 'Text AI',
+    inputs: ['table'],
+    outputs: ['table'],
+    arguments: {
+      type: 'object',
+      properties: {
+        query: {
+          type: 'string',
+          description: 'The text to find similar rows for. This is the search box — '
+            + 'without it the node has nothing to look for.',
+        },
+        metric: {
+          type: 'string',
+          enum: ['cosine', 'euclidean', 'dot'],
+          default: 'cosine',
+          description: 'cosine compares direction and ignores length — the usual choice '
+            + 'for text. euclidean is straight-line distance, reported as 1/(1+d) so '
+            + 'higher still means closer. dot rewards long vectors as well as close ones, '
+            + 'so it favours wordier rows.',
+        },
+        text_column: {
+          type: 'string',
+          default: null,
+          description: 'Column holding the documents. Left unset, a column named "text" '
+            + 'is preferred, otherwise the first text column.',
+        },
+        vector_column: {
+          type: 'string',
+          default: null,
+          description: 'Reuse vectors from an upstream Text Embedding node instead of '
+            + 'embedding here. They must come from that node\'s spaCy provider — a TF-IDF '
+            + 'space is fitted on its own corpus, so a new query cannot be placed in it '
+            + 'and the node refuses rather than returning confident nonsense.',
+        },
+        top_k: {
+          type: 'integer',
+          default: 10,
+          description: 'How many matches to return. 0 returns every row, still ranked.',
+        },
+        min_similarity: {
+          type: 'number',
+          default: null,
+          description: 'Drop matches scoring below this. Left unset, nothing is dropped — '
+            + 'the cut-off that means "relevant" depends on the metric and the corpus.',
+        },
+        output_column: {
+          type: 'string',
+          default: 'similarity',
+          description: 'Name of the score column.',
+        },
+        include_rank: {
+          type: 'boolean',
+          default: true,
+          description: 'Adds a rank column, 1 for the closest match.',
+        },
+        spacy_model: {
+          type: 'string',
+          default: 'en_core_web_md',
+          description: 'The pipeline used to embed the query. Must match whatever '
+            + 'produced the corpus vectors, or the two are not comparable.',
+        },
+        pooling: {
+          type: 'string',
+          enum: ['content', 'mean'],
+          default: 'content',
+          description: 'How a row of words becomes one vector. Must match the upstream '
+            + 'Text Embedding node when reusing its vectors.',
+        },
+      },
+      required: ['query'],
+    },
+  },
+
+  {
+    id: 'ner',
+    name: 'Entity Recognition',
+    version: 1,
+    category: 'Text AI',
+    inputs: ['table'],
+    outputs: ['table'],
+    arguments: {
+      type: 'object',
+      properties: {
+        output_mode: {
+          type: 'string',
+          enum: ['entities', 'columns', 'annotated'],
+          default: 'entities',
+          description: 'entities gives one row per entity — the structured table, and '
+            + 'the one to feed Aggregation. columns keeps the input row count and adds '
+            + 'one column per entity type. annotated adds the text with the entities '
+            + 'marked in place, [Harare](LOCATION).',
+        },
+        text_column: {
+          type: 'string',
+          default: null,
+          description: 'Column holding the prose. Left unset, a column named "text" is '
+            + 'preferred, otherwise the first text column.',
+        },
+        entity_types: {
+          type: 'array',
+          items: { type: 'string' },
+          default: ['PERSON', 'ORGANIZATION', 'LOCATION', 'DATE', 'TIME', 'MONEY',
+            'PERCENT', 'PRODUCT', 'EVENT'],
+          description: 'Which types to keep. Available: PERSON, ORGANIZATION, LOCATION, '
+            + 'DATE, TIME, MONEY, PERCENT, PRODUCT, EVENT, GROUP, WORK_OF_ART, LAW, '
+            + 'LANGUAGE, QUANTITY, ORDINAL, NUMBER. These are this node\'s names, not '
+            + 'spaCy\'s — spaCy\'s GPE, LOC and FAC are all reported as LOCATION, and '
+            + 'ORG as ORGANIZATION.',
+        },
+        extra_entities: {
+          type: 'array',
+          items: { type: 'object' },
+          default: null,
+          description: 'Your own phrases and what they are, e.g. '
+            + '[{"text": "Econet Wireless", "type": "ORGANIZATION"}]. These win over '
+            + 'anything the model found in the same words. Needed for names the model '
+            + 'was not trained on — local surnames, local companies, local currency.',
+        },
+        spacy_model: {
+          type: 'string',
+          default: 'en_core_web_md',
+          description: 'The pipeline that does the recognising. It must have an NER '
+            + 'component; sm is faster and less accurate, lg is slower and better.',
+        },
+        use_spacy_labels: {
+          type: 'boolean',
+          default: false,
+          description: 'Report spaCy\'s own labels (GPE, LOC, FAC, ORG) instead of this '
+            + 'node\'s friendlier names. The type filter still uses this node\'s names.',
+        },
+        case_sensitive: {
+          type: 'boolean',
+          default: false,
+          description: 'Match your own phrases exactly as typed. Off by default, so one '
+            + 'pattern covers "Econet Wireless" and "ECONET WIRELESS".',
+        },
+        keep_rows_without_entities: {
+          type: 'boolean',
+          default: false,
+          description: 'entities mode only. Keeps rows where nothing was found, with the '
+            + 'entity columns blank, instead of dropping them.',
+        },
+        column_prefix: {
+          type: 'string',
+          default: 'entity_',
+          description: 'columns mode only. entity_person, entity_location, and so on.',
+        },
+        output_column: {
+          type: 'string',
+          default: 'annotated_text',
+          description: 'annotated mode only. Name of the marked-up text column.',
+        },
+      },
+      required: ['output_mode'],
+    },
+  },
+
+  {
+    id: 'save_document',
+    name: 'Save Document',
+    version: 1,
+    category: 'Text AI',
+    inputs: ['table'],
+    outputs: [],
+    arguments: {
+      type: 'object',
+      properties: {
+        format: {
+          type: 'string',
+          enum: ['txt', 'pdf', 'docx'],
+          default: 'txt',
+          description: 'txt is plain UTF-8 text. pdf is paginated and fixed, for '
+            + 'sending and printing. docx has real Word heading styles, for handing '
+            + 'to someone who will edit it.',
+        },
+        file_name: {
+          type: 'string',
+          default: null,
+          description: 'Name without the extension — that comes from the format. '
+            + 'Defaults to the node id.',
+        },
+        text_column: {
+          type: 'string',
+          default: null,
+          description: 'Column holding the prose. Left unset, a column named "text" '
+            + 'is preferred, otherwise the first text column. Rows are written in the '
+            + 'order they arrive.',
+        },
+        title: {
+          type: 'string',
+          default: null,
+          description: 'Optional document title, written as the heading at the top.',
+        },
+        heading_column: {
+          type: 'string',
+          default: null,
+          description: 'Writes a heading whenever this column\'s value changes — not '
+            + 'on every row. Point it at Text Loader\'s "source" column and twelve '
+            + 'segments from two files produce two headings.',
+        },
+        page_break_between_sections: {
+          type: 'boolean',
+          default: false,
+          description: 'Starts each heading on a new page. Needs a heading column, '
+            + 'and does nothing in plain text.',
+        },
+      },
+      required: ['format'],
+    },
+  },
+
   // --- Miscellaneous ---------------------------------------------------------
 
   {
@@ -1687,6 +2406,290 @@ export const NODE_SCHEMAS = [
         },
       },
       required: ['method', 'url'],
+    },
+  },
+
+  {
+    id: 'write_sql',
+    name: 'Write SQL',
+    version: 1,
+    category: 'Miscellaneous',
+    inputs: ['table'],
+    outputs: ['table'],
+    arguments: {
+      type: 'object',
+      properties: {
+        db_type: {
+          type: 'string',
+          enum: ['postgresql', 'mysql'],
+          default: 'postgresql',
+          description: 'The database dialect to connect with.',
+        },
+        host: {
+          type: 'string',
+          description: 'Server address — a bare hostname/IP (localhost, 192.168.1.100), a '
+            + '"host:port" pair, or a full URL (e.g. https://ruzivoflow.com/). A port embedded '
+            + 'here takes priority over the separate port field. Same parsing as read_sql.',
+        },
+        port: {
+          type: 'integer',
+          default: null,
+          description: 'Falls back to the dialect default (5432 for PostgreSQL, 3306 for MySQL) '
+            + 'when omitted; auto-filled with that default in the UI when db_type changes.',
+        },
+        database: {
+          type: 'string',
+          description: 'Database/schema name.',
+        },
+        username: {
+          type: 'string',
+          description: 'Database user. Needs INSERT (and CREATE, for a table that does not exist '
+            + 'yet, or DROP for if_exists="replace") — unlike read_sql, a read-only user is not enough.',
+        },
+        password: {
+          type: 'string',
+          default: '',
+          description: "Database user's password, stored as plain text on the node (same as "
+            + "this app's other credential fields).",
+        },
+        table: {
+          type: 'string',
+          default: '',
+          description: 'Destination table the upstream rows are written to. Created automatically '
+            + 'if it does not exist.',
+        },
+        if_exists: {
+          type: 'string',
+          enum: ['append', 'replace', 'fail'],
+          default: 'append',
+          description: 'What to do when the destination table already exists: append adds the rows, '
+            + 'replace DROPS the table and recreates it from the upstream columns (destructive — '
+            + 'existing rows are lost), fail aborts with an inline error and writes nothing.',
+        },
+        chunksize: {
+          type: 'integer',
+          default: null,
+          description: 'Rows per INSERT batch. Leave unset to send them in one batch; set it for a '
+            + 'large table to bound memory and statement size.',
+        },
+        return_full_table: {
+          type: 'boolean',
+          default: true,
+          description: 'After writing, re-read the whole destination table and pass THAT downstream '
+            + '(so a downstream node sees the table as it now stands, history included). Set false '
+            + 'to pass only the rows just written — cheaper against a very large table.',
+        },
+        execute_write: {
+          type: 'boolean',
+          default: false,
+          description: 'Actually write to the database. Off by default because every panel save '
+            + 'runs this node, and an append that fired on each save would duplicate rows — the '
+            + "panel's Write button and a workflow run set it. A node created any other way (e.g. "
+            + 'by the AI assistant) must set this to true or it never writes anything.',
+        },
+      },
+      required: ['db_type', 'host', 'database', 'username', 'table'],
+    },
+  },
+
+  {
+    id: 'report',
+    name: 'Report',
+    version: 1,
+    category: 'Miscellaneous',
+    inputs: ['table'],
+    // Emits the generated document (not a table) so a downstream delivery
+    // node — Send Mail — can attach and send it. The "document" data type
+    // only connects to "document", so a report can never be mistaken for a
+    // data source by a transform node.
+    outputs: ['document'],
+    arguments: {
+      type: 'object',
+      properties: {
+        format: {
+          type: 'string',
+          enum: ['pdf', 'docx'],
+          default: 'pdf',
+          description: 'PDF for a finished, fixed-layout document; DOCX when the reader needs '
+            + 'to edit it (real Word headings, styled tables, reflowing text).',
+        },
+        title: {
+          type: 'string',
+          default: '',
+          description: 'Cover title. Defaults to "<workflow name> Report".',
+        },
+        subtitle: {
+          type: 'string',
+          default: '',
+          description: 'Optional line under the cover title, e.g. the reporting period.',
+        },
+        author: {
+          type: 'string',
+          default: '',
+          description: 'Shown on the cover and written into the document properties.',
+        },
+        file_name: {
+          type: 'string',
+          default: '',
+          description: 'Saved filename stem (no extension). Defaults to the title, then the node id.',
+        },
+        scope: {
+          type: 'string',
+          enum: ['workflow', 'upstream'],
+          default: 'workflow',
+          description: 'workflow covers every node on the canvas. upstream narrows to this '
+            + "node's ancestry plus the charts branching off it — use it when one canvas holds "
+            + 'two independent pipelines with a Report each.',
+        },
+        sections: {
+          type: 'object',
+          properties: {
+            cover: { type: 'boolean', default: true },
+            executive_summary: { type: 'boolean', default: true },
+            introduction: { type: 'boolean', default: true },
+            data_sources: { type: 'boolean', default: true },
+            methodology: { type: 'boolean', default: true },
+            charts: { type: 'boolean', default: true },
+            tables: { type: 'boolean', default: true },
+            metrics: { type: 'boolean', default: true },
+            findings: { type: 'boolean', default: true },
+            conclusion: { type: 'boolean', default: true },
+            appendix: { type: 'boolean', default: true },
+          },
+          default: {
+            cover: true,
+            executive_summary: true,
+            introduction: true,
+            data_sources: true,
+            methodology: true,
+            charts: true,
+            tables: true,
+            metrics: true,
+            findings: true,
+            conclusion: true,
+            appendix: true,
+          },
+          description: 'Which sections the document contains. Every section is on unless turned off.',
+        },
+        chart_theme: {
+          type: 'string',
+          enum: ['print', 'canvas'],
+          default: 'print',
+          description: 'How the charts are styled in the document. Either way they are rendered '
+            + "by Plotly from the chart node's own saved figure, and keep their own series "
+            + 'colours. print re-themes the surrounding chrome (white background, dark text and '
+            + 'axes) so it reads on paper; canvas keeps the editor\'s dark styling verbatim.',
+        },
+        table_max_rows: {
+          type: 'integer',
+          default: 15,
+          description: 'Rows shown per result table (1-100). Tables are previews; the full data '
+            + 'stays in the pipeline.',
+        },
+        include_all_tables: {
+          type: 'boolean',
+          default: false,
+          description: 'Off: print only result tables — the ones no other data node consumes — so '
+            + 'the answer is not buried under its own working. On: print every intermediate table too.',
+        },
+        use_ai: {
+          type: 'boolean',
+          default: true,
+          description: 'Have Gemini write the executive summary, findings and conclusion from the '
+            + "report's own numbers. When off (or when the model is unavailable) those sections are "
+            + 'written deterministically from the same facts, so the report is never blocked on it.',
+        },
+        ai_instructions: {
+          type: 'string',
+          default: '',
+          description: 'Optional steer for the narrative, e.g. "focus on regional performance and '
+            + 'call out anything that dropped quarter on quarter".',
+        },
+        execute_report: {
+          type: 'boolean',
+          default: false,
+          description: 'Actually render the document. Off by default because every panel save runs '
+            + 'this node, and re-rendering (and re-billing the Gemini call) on each save would be '
+            + "slow and expensive — the panel's Generate button and a workflow run set it. A node "
+            + 'created any other way (e.g. by the AI assistant) must set this to true or it never '
+            + 'produces a file.',
+        },
+      },
+      required: ['format', 'execute_report'],
+    },
+  },
+
+  {
+    id: 'send_mail',
+    name: 'Send Mail',
+    version: 1,
+    category: 'Miscellaneous',
+    // One "attachment" port, not a table port and a document port: the node
+    // sends exactly one thing, and two ports would have let someone wire both
+    // a table and a report in and then wonder which was attached. Both
+    // "table" and "document" widen into "attachment" (see
+    // nodeConnectionRules.json dataTypes), so either can feed it.
+    inputs: ['attachment'],
+    // The upstream table, passed through unchanged, so a send can sit
+    // mid-pipeline. When the upstream was a Report there is no table to pass
+    // through and the node emits a one-row delivery receipt instead.
+    outputs: ['table'],
+    arguments: {
+      type: 'object',
+      properties: {
+        to: {
+          type: 'string',
+          description: 'Recipient address(es), comma separated.',
+        },
+        cc: {
+          type: 'string',
+          default: '',
+          description: 'Copied recipients, comma separated.',
+        },
+        bcc: {
+          type: 'string',
+          default: '',
+          description: 'Blind-copied recipients, comma separated.',
+        },
+        subject: {
+          type: 'string',
+          description: 'Subject line.',
+        },
+        body: {
+          type: 'string',
+          default: '',
+          description: 'The message. Sent as plain text with an HTML alternative; the '
+            + 'Ruzivoflow contact signature is appended automatically, so do not write one.',
+        },
+        attach_output: {
+          type: 'boolean',
+          default: true,
+          description: 'Attach the upstream output. Turn off to send a plain notification '
+            + 'message ("the pipeline finished") with no file.',
+        },
+        attachment_format: {
+          type: 'string',
+          enum: ['csv', 'json', 'excel'],
+          default: 'csv',
+          description: 'How a table upstream is serialized. Ignored when the upstream is a '
+            + 'Report — that file is attached as the PDF or Word document it already is.',
+        },
+        attachment_name: {
+          type: 'string',
+          default: '',
+          description: 'Attachment filename stem (no extension). Defaults to the node id. '
+            + 'Ignored for a Report attachment, which keeps its own file name.',
+        },
+        execute_send: {
+          type: 'boolean',
+          default: false,
+          description: 'Actually send. Off by default because every panel save runs this '
+            + 'node, and a delivered email cannot be recalled — the panel\'s Send button and '
+            + 'a workflow run set it. A node created any other way (e.g. by the AI assistant) '
+            + 'must set this to true or nothing is ever sent.',
+        },
+      },
+      required: ['to', 'subject', 'execute_send'],
     },
   },
 
@@ -1932,6 +2935,7 @@ export const {
   read_csv,
   read_excel,
   get_api,
+  read_sql,
   inspect,
   flatten,
   merge,
@@ -1956,8 +2960,20 @@ export const {
   predict,
   clustering,
   feature_rank,
+  text_loader,
+  text_cleaner,
+  tokenizer,
+  text_embedding,
+  text_classification,
+  sentiment_analysis,
+  similarity_search,
+  ner,
+  save_document,
   python_code,
   rest_api,
+  write_sql,
+  report,
+  send_mail,
   condition_router,
   fuzzy_join,
 } = Object.fromEntries(NODE_SCHEMAS.map((node) => [node.id, node.id]));

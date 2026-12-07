@@ -1,0 +1,11 @@
+{
+  "description": "A provider the node does not have. Refused by name rather than falling back to one of the real ones.",
+  "node_item_id": 2,
+  "provider": "nomic",
+  "execute_embedding": true,
+  "expected": {
+    "verified_automatically": true,
+    "error": "Unknown embedding provider \"nomic\". Available: spacy, tfidf.",
+    "note": "Falling back silently would be the worst possible behaviour here: the user would get lexical vectors while believing they had semantic ones."
+  }
+}

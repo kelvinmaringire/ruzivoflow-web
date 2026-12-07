@@ -1,0 +1,51 @@
+{
+  "description": "Text Cleaner fixtures: eight deliberately messy product reviews, one written to exercise each cleaning operation, so every checkbox has something visible to do.",
+  "exampleWorkflow": "Read JSON → Text Cleaner → Aggregation",
+  "source_file": "messy_reviews.json",
+  "how_to_use_source": "Upload messy_reviews.json in a Read JSON node and connect it into a Text Cleaner. (Text Loader → Text Cleaner works too and is the more typical pairing, but a JSON table gives fixed, quotable row numbers to check against.)",
+  "form_files": {
+    "basic_tidy": "text_cleaner_test_01_basic_tidy.form.json",
+    "nlp_ready": "text_cleaner_test_02_nlp_ready.form.json",
+    "letters_only": "text_cleaner_test_03_letters_only.form.json",
+    "everything_on": "text_cleaner_test_04_everything_on.form.json",
+    "new_column": "text_cleaner_test_05_new_column.form.json",
+    "all_text_columns": "text_cleaner_test_06_all_text_columns.form.json",
+    "extra_stopwords": "text_cleaner_test_07_extra_stopwords.form.json",
+    "nothing_enabled": "text_cleaner_test_08_nothing_enabled.form.json",
+    "unknown_operation": "text_cleaner_test_09_unknown_operation.form.json"
+  },
+  "about_the_data": [
+    "8 rows, columns review_id (int), customer (text), review (text), rating (int). The review column is 683 characters in total before any cleaning.",
+    "Row 1 is HTML — tags, a script block and an &amp; entity.",
+    "Row 2 carries a URL and an email address.",
+    "Row 3 is the emoji row: two pictographs, a flag (two regional-indicator code points) and a heart with a variation selector.",
+    "Row 4 has accents (café, naïve) and a full-width word (Ｔｈｅ) for Unicode normalisation.",
+    "Row 5 is punctuation: straight and curly apostrophes, an em dash, curly quotes, an ellipsis.",
+    "Row 6 is symbols rather than punctuation — $ + % © → £ — which is the pair of checkboxes people most often confuse.",
+    "Row 7 is plain prose, almost all stopwords, so stopword removal has something obvious to bite on.",
+    "Row 8 is whitespace: runs of spaces, a tab, blank lines and trailing spaces.",
+    "Names and products are invented."
+  ],
+  "setup_steps": [
+    "Read JSON on messy_reviews.json → connect into Text Cleaner. Apply the Read JSON node first so the cleaner can see its columns.",
+    "Open the cleaner. Note the operations are numbered — that is the order they run in, and it cannot be changed.",
+    "Click **Basic tidy** and Apply: markup and spacing are fixed, the words are untouched. 683 → 628 characters.",
+    "Click **NLP ready** and Apply: 683 → 348. Read the before/after panel on row 1 — that single pair is the clearest demonstration of the node.",
+    "Click **Letters only** and Apply: 683 → 520. Compare row 4 against NLP ready — this preset strips the accents (café → cafe), NLP ready keeps them.",
+    "Compare row 6 between NLP ready and Letters only to see the punctuation/symbol split: NLP ready removes the % but keeps $ + © → £, because those are symbols and a separate checkbox owns them.",
+    "Switch to text_cleaner_test_05_new_column.form.json to keep the originals side by side in review_clean.",
+    "Clear the column choice (text_cleaner_test_06_all_text_columns.form.json) to see the default clean the customer names too — a good argument for naming your columns.",
+    "Paste text_cleaner_test_09_unknown_operation.form.json to see a misspelled operation refused by name rather than silently ignored."
+  ],
+  "notes": [
+    "Every operation defaults to off. A Text Cleaner with nothing ticked is a valid node that copies its input through unchanged — the panel warns about it, and the AI Assistant's completeness check flags it.",
+    "The order is fixed on purpose. Removing special characters before HTML would strip the angle brackets first and leave every tag behind as a bare word ('p one p'); removing punctuation before URLs would shred a link into loose fragments.",
+    "Punctuation and symbols are different checkboxes. Remove punctuation takes out . , ! ? ' \" — and %; Remove special characters takes out $ + © → £ and anything else that is not a letter, digit or space.",
+    "Accented and non-Latin letters survive Remove special characters — they are letters. Strip accents is the separate, opt-in choice that folds café to cafe.",
+    "Contractions close up rather than split: \"don't\" becomes \"dont\", not \"don t\", so no meaningless one-letter token is left behind.",
+    "Stopword matching ignores case, so Remove stopwords works with or without Lowercase.",
+    "With no columns chosen the node cleans every text column, which here includes customer. Name the columns you mean if the metadata should be left alone.",
+    "The node never modifies its input. Re-running the upstream node always gets the original text back, which matters because cleaning has no undo.",
+    "characters_before/characters_after in the response are measured across the cleaned columns only, which is why the numbers here quote the review column's 683."
+  ]
+}

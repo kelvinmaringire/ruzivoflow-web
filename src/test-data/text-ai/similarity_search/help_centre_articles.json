@@ -1,0 +1,92 @@
+[
+  {
+    "article_id": 1,
+    "topic": "password",
+    "text": "Reset your password from the Forgot password link on the sign in page"
+  },
+  {
+    "article_id": 2,
+    "topic": "password",
+    "text": "I forgot my login password and cannot get in"
+  },
+  {
+    "article_id": 3,
+    "topic": "password",
+    "text": "Change your password under Settings, then Security, then Password"
+  },
+  {
+    "article_id": 4,
+    "topic": "password",
+    "text": "Passwords must be at least twelve characters and include a number"
+  },
+  {
+    "article_id": 5,
+    "topic": "account",
+    "text": "Change your username from the Profile page at any time"
+  },
+  {
+    "article_id": 6,
+    "topic": "account",
+    "text": "Your account locks after five failed sign in attempts and unlocks after an hour"
+  },
+  {
+    "article_id": 7,
+    "topic": "account",
+    "text": "Close your account permanently from Settings, then Privacy"
+  },
+  {
+    "article_id": 8,
+    "topic": "billing",
+    "text": "Update the card we charge from the Billing page"
+  },
+  {
+    "article_id": 9,
+    "topic": "billing",
+    "text": "Your card was declined, so the latest invoice is still unpaid"
+  },
+  {
+    "article_id": 10,
+    "topic": "billing",
+    "text": "Download past invoices as a PDF from the Billing history tab"
+  },
+  {
+    "article_id": 11,
+    "topic": "delivery",
+    "text": "Track your parcel with the tracking number in the dispatch email"
+  },
+  {
+    "article_id": 12,
+    "topic": "delivery",
+    "text": "Standard delivery takes three to five working days"
+  },
+  {
+    "article_id": 13,
+    "topic": "delivery",
+    "text": "My order has not arrived and it is now two weeks late"
+  },
+  {
+    "article_id": 14,
+    "topic": "refunds",
+    "text": "Request a refund within thirty days of delivery"
+  },
+  {
+    "article_id": 15,
+    "topic": "refunds",
+    "text": "Refunds go back to the original card in five to ten working days"
+  },
+  {
+    "article_id": 16,
+    "topic": "refunds",
+    "text": "I want my money back for a broken item"
+  },
+  {
+    "article_id": 17,
+    "topic": "privacy",
+    "text": "Download a copy of the personal data we hold about you"
+  },
+  {
+    "article_id": 18,
+    "topic": "privacy",
+    "text": "We never sell your personal data to advertisers"
+  }
+]

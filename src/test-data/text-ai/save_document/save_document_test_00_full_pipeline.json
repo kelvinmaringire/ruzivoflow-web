@@ -1,0 +1,49 @@
+{
+  "description": "Save Document fixtures: 12 policy sections across two documents, each row exercising one thing the writer has to get right. Every number here was measured against the real renderers.",
+  "exampleWorkflow": "Read JSON → Save Document",
+  "roundTripWorkflow": "Read JSON → Save Document → (download) → Text Loader",
+  "source_file": "policy_sections.json",
+  "how_to_use_source": "Upload policy_sections.json in a Read JSON node and connect it into a Save Document node. The feature column says what each row is testing, so a document that comes out wrong points straight at the row that caused it.",
+  "form_files": {
+    "plain_text": "save_document_test_01_plain_text.form.json",
+    "pdf": "save_document_test_02_pdf.form.json",
+    "word": "save_document_test_03_word.form.json",
+    "headings": "save_document_test_04_headings.form.json",
+    "sorted_first": "save_document_test_05_sorted_first.form.json",
+    "page_breaks": "save_document_test_06_page_breaks.form.json",
+    "round_trip": "save_document_test_07_round_trip.form.json",
+    "wrong_column": "save_document_test_08_wrong_column.form.json",
+    "unknown_format": "save_document_test_09_unknown_format.form.json",
+    "missing_column": "save_document_test_10_missing_column.form.json",
+    "nothing_to_write": "save_document_test_11_nothing_to_write.form.json"
+  },
+  "about_the_data": [
+    "12 rows, columns section_id (int), document (text), feature (text), text (text). 1495 characters of prose across the 10 rows that have any, which the node reports as 1491 — the four missing ones are the blank lines inside sections 2 and 10, which separate paragraphs rather than belonging to one.",
+    "Two documents, Staff Handbook and Client Terms, deliberately interleaved rather than grouped. That is what fixtures 04 and 05 are about.",
+    "Sections 2 and 10 each hold two paragraphs in one cell, separated by a blank line. Section 3 holds an address with single newlines. Together they are the whole of the paragraph rule: a blank line splits, a single newline does not.",
+    "Sections 6 and 7 are empty and whitespace-only. They are the rows that get left out, and the reason the panel reports a skipped count.",
+    "Section 4 contains > and &, which is what a PDF renderer parsing an HTML dialect chokes on. Section 5 contains an em dash, which is what a renderer with the wrong encoding mangles. Neither is decoration.",
+    "Section 12 is long enough to be worth reading in the output — a document made only of one-line rows tells you nothing about how paragraphs actually flow."
+  ],
+  "setup_steps": [
+    "Read JSON on policy_sections.json → connect into Save Document. Apply the Read JSON node first.",
+    "Press Save document with the defaults and download it. 12 rows in, 10 written, 12 paragraphs, 1518 bytes — and the numbers are in the panel before you open the file.",
+    "Switch to PDF (fixture 02) and open it. Check section 4: it should read \"cost > budget\" and \"Marks & Spencer\", not &gt; and &amp;.",
+    "Switch to Word (fixture 03) and open the navigation pane. The headings are there because they are real Word styles rather than bold text.",
+    "Run fixture 04, then fixture 05. Four sections become two, purely because the rows were sorted first. That pair is the most useful thing in this folder.",
+    "Run fixture 06 for the page breaks: four sections, four pages — two pages if the table was sorted first.",
+    "Do fixture 07 once: download what this node wrote, upload it, and read it back with Text Loader. 13 segments in every format.",
+    "Read fixture 08. It produces a perfectly valid document of the wrong column, which nothing can refuse for you.",
+    "Finish with 09 to 11, the three configurations the node does refuse."
+  ],
+  "notes": [
+    "This is the mirror of Text Loader, and fixture 07 is the proof rather than the claim. What this node writes, that node can read — in all three formats.",
+    "Row order is the document order. This node never reorders anything, so the sort upstream is what decides your sections. Fixtures 04 and 05 measure the difference.",
+    "A blank line inside a cell starts a new paragraph; a single newline stays a line break. That is what makes text loaded by paragraph come back out as paragraphs, and an address stay an address.",
+    "Empty rows are skipped and counted. If that count surprises you, the text column is probably the wrong one — and fixture 08 shows the version of that mistake nothing can catch.",
+    "Only the plain-text byte count is published as an exact number. A PDF embeds a creation date, so two runs of the same workflow give files of the same length and different bytes; a .docx byte count moves with the python-docx version.",
+    "Only the PDF reports pages. Word decides pagination when it opens the file, and text has no pages at all.",
+    "Re-running replaces the same file rather than piling up copies, so a download link you have already shared stays good.",
+    "This node ends its branch. Nothing connects after it — to email the result as well, put Send Mail on its own path."
+  ]
+}

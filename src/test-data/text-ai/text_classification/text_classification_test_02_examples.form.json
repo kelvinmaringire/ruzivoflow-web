@@ -1,0 +1,74 @@
+{
+  "description": "A classifier fitted on four example texts per label. Generalises past the exact wording — and cannot decline.",
+  "node_item_id": 2,
+  "method": "examples",
+  "classification_type": "multiclass",
+  "labels": [
+    {
+      "name": "Payment",
+      "examples": [
+        "The payment did not go through",
+        "My credit card was rejected",
+        "Billing charged me the wrong amount",
+        "Could not complete the transaction"
+      ]
+    },
+    {
+      "name": "Account",
+      "examples": [
+        "Unable to sign in to my profile",
+        "I forgot my password",
+        "The login page rejects me",
+        "My account has been suspended"
+      ]
+    },
+    {
+      "name": "Delivery",
+      "examples": [
+        "The package has not turned up",
+        "My delivery is running late",
+        "Tracking says it never shipped",
+        "When will the courier come"
+      ]
+    },
+    {
+      "name": "Refund",
+      "examples": [
+        "I would like my money back",
+        "Please reimburse the purchase",
+        "How do I return this for credit",
+        "I am owed a repayment"
+      ]
+    }
+  ],
+  "expected": {
+    "classification_stats": {
+      "method": "examples",
+      "rows": 14,
+      "unclassified": 0,
+      "training_examples": 16,
+      "label_counts": {
+        "Account": 3,
+        "Delivery": 3,
+        "Payment": 3,
+        "Refund": 5
+      }
+    },
+    "accuracy_against_expected_label": "12/14",
+    "gets_right_that_keywords_missed": {
+      "message_id": 3,
+      "text": "I was charged twice for one order",
+      "got": "Payment",
+      "why": "None of the sixteen training examples contains 'charged twice', so this is generalisation rather than recall — the thing the keywords method cannot do."
+    },
+    "the_two_misses": {
+      "message_ids": [
+        13,
+        14
+      ],
+      "got": "Refund",
+      "why": "Neither belongs to any label, but this method always returns its best guess. Fixture 03 gives it a way to decline, at a cost."
+    },
+    "note": "Same score as keywords overall (12 vs 13) but the errors are in different places, which is the useful part: keywords fails on ambiguity, examples fails on out-of-scope."
+  }
+}

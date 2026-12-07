@@ -1,28 +1,6 @@
 <template>
   <div class="library-column">
     <div class="node-library-shell flowchart-demo">
-      <div
-        v-if="workflowName"
-        class="workflow-header q-px-sm q-py-sm"
-      >
-        <q-btn
-          dense
-          unelevated
-          rounded
-          size="md"
-          icon="keyboard_backspace"
-          class="workflow-back-btn"
-          aria-label="Back to editor home"
-          @click="router.push({ name: 'workflows' })"
-        >
-          <q-tooltip class="bg-grey-10 text-grey-2">Back to editor</q-tooltip>
-        </q-btn>
-        <div class="workflow-header-text">
-          <div class="workflow-header-kicker">Workflow</div>
-          <div class="workflow-title">{{ workflowName }}</div>
-        </div>
-      </div>
-
       <q-list class="node-library" separator>
         <template
           v-for="(cat, index) in categories"
@@ -37,7 +15,7 @@
             :header-class="cat.header_class"
           >
             <q-card flat class="node-library-card">
-              <q-card-section class="node-library-card__body q-pt-sm q-pb-md">
+              <q-card-section class="node-library-card__body q-pt-sm q-pb-sm">
                 <div
                   v-for="(chunk, chunkIndex) in cat.chunk_nodes"
                   :key="chunkIndex"
@@ -93,14 +71,9 @@
 </template>
 
 <script setup>
-import { useRouter } from 'vue-router';
 import WorkflowAiPrompt from 'src/components/Editor/WorkflowAiPrompt.vue';
 
 defineProps({
-  workflowName: {
-    type: String,
-    default: '',
-  },
   workflowId: {
     type: Number,
     default: null,
@@ -112,8 +85,6 @@ defineProps({
 });
 
 const emit = defineEmits(['drag-start', 'assistant-response']);
-
-const router = useRouter();
 
 function isMiscellaneousCategory(cat) {
   return /miscellaneous/i.test(String(cat?.name ?? ''));
@@ -137,59 +108,6 @@ function onLibraryDragStart(node, event) {
   max-width: 340px;
   min-width: 240px;
   min-height: 0;
-}
-
-.workflow-header {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-shrink: 0;
-  border-bottom: 1px solid rgba(147, 197, 253, 0.18);
-  background: rgba(2, 6, 23, 0.55);
-  backdrop-filter: blur(10px);
-  box-shadow: inset 0 -1px 0 rgba(15, 23, 42, 0.45);
-}
-
-.workflow-back-btn {
-  color: #e2e8f0;
-  border: 1px solid rgba(148, 163, 184, 0.22);
-  background: rgba(2, 6, 23, 0.35);
-}
-
-.workflow-back-btn:hover {
-  color: #38bdf8;
-  border-color: rgba(56, 189, 248, 0.45);
-  background: rgba(56, 189, 248, 0.10);
-}
-
-.workflow-back-btn:active {
-  transform: translateY(1px);
-}
-
-.workflow-header-text {
-  min-width: 0;
-  padding-right: 8px;
-  flex: 1;
-}
-
-.workflow-header-kicker {
-  font-size: 11px;
-  line-height: 1.1;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: rgba(226, 232, 240, 0.65);
-}
-
-.workflow-title {
-  color: #e5e7eb;
-  letter-spacing: 0.01em;
-  text-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
-  font-weight: 700;
-  line-height: 1.2;
-  font-size: 15px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .node-library-shell {
@@ -225,11 +143,44 @@ function onLibraryDragStart(node, event) {
   color: #e2e8f0;
 }
 
+/*
+ * Six headers now share the column (five categories plus AI Assistant), and
+ * the shell is a fixed `100vh - 68px` - so every pixel a collapsed header
+ * takes is a pixel the open category's node grid does not get. Quasar's stock
+ * q-item is 48px tall with 4px margins, which spent 330px on headers alone.
+ * Trimmed to 38px with 2px margins, that comes down to ~256px.
+ */
 .node-library :deep(.q-expansion-item__container > .q-item) {
+  min-height: 38px;
+  padding: 2px 10px;
   border-radius: 12px;
-  margin: 4px 2px;
+  margin: 2px;
   background: rgba(2, 6, 23, 0.45);
   border: 1px solid rgba(148, 163, 184, 0.12);
+}
+
+/*
+ * The horizontal trim matters vertically too: the column can be as narrow as
+ * 240px, and at Quasar's 56px avatar gutter "Machine Learning" wrapped onto a
+ * second line, making that one header taller than the rest. Narrowing the
+ * gutter and the label keeps every name on one line.
+ */
+.node-library :deep(.q-item__section--avatar) {
+  min-width: 34px;
+  padding-right: 8px;
+}
+
+.node-library :deep(.q-item__section--avatar > .q-icon),
+.node-library :deep(.q-expansion-item__toggle-icon) {
+  font-size: 20px;
+}
+
+.node-library :deep(.q-item__section--main ~ .q-item__section--side) {
+  padding-left: 4px;
+}
+
+.node-library :deep(.q-item__label) {
+  font-size: 13.5px;
 }
 
 .node-library :deep(.q-expansion-item__container > .q-item:hover) {

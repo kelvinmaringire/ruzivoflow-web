@@ -1,0 +1,14 @@
+{
+  "description": "spaCy's own label used as a type name — the likeliest mistake anyone makes here, including an AI writing the config.",
+  "node_item_id": 2,
+  "output_mode": "entities",
+  "entity_types": [
+    "PERSON",
+    "GPE"
+  ],
+  "expected": {
+    "error": "Unknown entity type \"GPE\". This node reports spaCy's GPE as LOCATION. Available: PERSON, ORGANIZATION, LOCATION, DATE, TIME, MONEY, PERCENT, PRODUCT, EVENT, GROUP, WORK_OF_ART, LAW, LANGUAGE, QUANTITY, ORDINAL, NUMBER.",
+    "note": "The message says what this node calls that thing rather than only listing sixteen names and leaving the reader to spot which one GPE became. Anyone reading spaCy's own documentation will reach for GPE first, and they are not wrong — they are just using the other vocabulary.",
+    "the_alternative": "Turn on spaCy labels (fixture 08) if you want GPE in the output. The type filter is written in this node's names either way."
+  }
+}

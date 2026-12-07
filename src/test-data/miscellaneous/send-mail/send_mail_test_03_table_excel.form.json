@@ -1,0 +1,17 @@
+{
+  "description": "The same rows as .xlsx, for a recipient who will open it in Excel.",
+  "node_item_id": 43,
+  "to": "you@example.com",
+  "cc": "finance@example.com",
+  "bcc": "",
+  "subject": "Revenue by region - week 12 (Excel)",
+  "body": "As requested, the same figures in a workbook.",
+  "attach_output": true,
+  "attachment_format": "excel",
+  "attachment_name": "revenue_by_region",
+  "expected": {
+    "attachment_kind": "table",
+    "attachment_name": "revenue_by_region.xlsx",
+    "note": "Same pandas call Save File uses, so the two nodes never disagree about the file. Noticeably larger than the CSV — the thing to switch away from if Gmail's 25 MB cap is hit."
+  }
+}

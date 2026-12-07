@@ -1,0 +1,15 @@
+{
+  "description": "Defaults: the whole PDF in one row. Replace file_id with the real Document id after uploading service_handbook.pdf.",
+  "node_item_id": 1,
+  "file_id": 121,
+  "split_mode": "document",
+  "strip_whitespace": true,
+  "drop_empty_segments": true,
+  "expected": {
+    "file_type": "pdf",
+    "split_mode": "document",
+    "stats": { "rows": 1, "columns": 6 },
+    "text_stats": { "segments": 1, "characters": 3005, "words": 491, "pages": 3, "longest_segment": 3005 },
+    "note": "page is null — the pages are joined into one segment, so no single page number describes it. text_stats.pages says 3 because it counts pages that held text; the file has 4, the last one a diagram."
+  }
+}

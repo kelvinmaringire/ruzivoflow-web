@@ -1,0 +1,18 @@
+{
+  "description": "A table emailed as CSV. Wire this node to the Aggregation, not to the Report.",
+  "node_item_id": 43,
+  "to": "you@example.com",
+  "cc": "",
+  "bcc": "",
+  "subject": "Revenue by region - week 12",
+  "body": "Morning,\n\nThis week's revenue by region is attached.",
+  "attach_output": true,
+  "attachment_format": "csv",
+  "attachment_name": "revenue_by_region",
+  "expected": {
+    "attachment_kind": "table",
+    "attachment_name": "revenue_by_region.csv",
+    "stats": { "rows": 4 },
+    "note": "The format toggle is only shown for a table upstream. The node's output here is the upstream table passed through unchanged, so a Save File after it exports the data rather than a receipt."
+  }
+}

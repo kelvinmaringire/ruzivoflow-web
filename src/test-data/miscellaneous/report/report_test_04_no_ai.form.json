@@ -1,0 +1,16 @@
+{
+  "description": "No language model. The summary, findings and conclusion are still written — from the pipeline's own outputs.",
+  "node_item_id": 43,
+  "format": "pdf",
+  "title": "Q1 Regional Revenue Report",
+  "author": "Analytics Team",
+  "file_name": "q1_no_ai",
+  "scope": "workflow",
+  "table_max_rows": 15,
+  "use_ai": false,
+  "expected": {
+    "report": { "narrative_by": "rules" },
+    "findings_sample": "\"East\" has the highest revenue at 1,540.25 (34% of the total), and \"West\" the lowest at 760.75",
+    "note": "The deterministic writer ranks the chart's categories, quotes the source row counts and any model metrics, and states plainly in the conclusion that no language model was involved. This is also exactly what you get if Gemini is unavailable — the report never fails over it."
+  }
+}

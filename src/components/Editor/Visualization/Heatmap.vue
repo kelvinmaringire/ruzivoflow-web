@@ -86,39 +86,13 @@
           </q-select>
         </div>
         <div class="col-12 col-sm-4">
-          <q-select
-            v-model="theme"
-            :options="CHART_THEME_OPTIONS"
-            label="Chart theme"
-            emit-value
-            map-options
-            dense
-            filled
-            dark
-            hide-bottom-space
-          >
-            <template #prepend>
-              <q-icon name="palette" />
-            </template>
-          </q-select>
+          <ChartThemeSelect v-model="theme" />
         </div>
         <div class="col-12 col-sm-4">
-          <q-select
+          <ColorScaleSelect
             v-model="colorscale"
-            :options="COLORSCALE_OPTIONS"
-            label="Color scale"
-            emit-value
-            map-options
-            dense
-            filled
-            dark
-            hide-bottom-space
             hint="Gradient used for cell colors."
-          >
-            <template #prepend>
-              <q-icon name="invert_colors" />
-            </template>
-          </q-select>
+          />
         </div>
         <div class="col-12 col-sm-4">
           <q-toggle
@@ -156,13 +130,13 @@
 import { ref, computed, watch } from 'vue';
 import { usePlotlyChartPanel } from './utils/usePlotlyChartPanel';
 import PlotlyChartPanelShell from './utils/PlotlyChartPanelShell.vue';
+import ChartThemeSelect from './utils/ChartThemeSelect.vue';
+import ColorScaleSelect from './utils/ColorScaleSelect.vue';
 import {
-  CHART_THEME_OPTIONS,
   DEFAULT_CHART_THEME,
   resolveChartThemeFromForm,
 } from './utils/chartThemes';
 import {
-  COLORSCALE_OPTIONS,
   DEFAULT_COLORSCALE,
   parseHeatmapFormFields,
   buildHeatmapFormPayload,

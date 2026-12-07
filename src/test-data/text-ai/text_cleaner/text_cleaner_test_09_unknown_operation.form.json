@@ -1,0 +1,15 @@
+{
+  "description": "A misspelled operation name. Refused by name rather than ignored — silently dropping it would look exactly like the node not working.",
+  "node_item_id": 2,
+  "operations": {
+    "remove_url": true,
+    "lowercase": true
+  },
+  "text_columns": [
+    "review"
+  ],
+  "expected": {
+    "error": "Unknown cleaning operation(s): remove_url. Available: remove_html, normalize_unicode, remove_urls, remove_emails, remove_emojis, strip_accents, lowercase, remove_punctuation, remove_special_characters, remove_stopwords, collapse_spaces, normalize_whitespace.",
+    "note": "The correct name is remove_urls, plural. The AI Assistant's completeness check reports the same message before a run rather than letting the workflow die on this node."
+  }
+}

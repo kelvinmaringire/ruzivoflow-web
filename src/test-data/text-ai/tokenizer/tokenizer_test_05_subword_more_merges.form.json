@@ -1,0 +1,16 @@
+{
+  "description": "The same corpus with 150 merges instead of 40 — longer pieces, fewer of them.",
+  "node_item_id": 2,
+  "mode": "subword",
+  "num_merges": 150,
+  "output_mode": "column",
+  "expected": {
+    "token_stats": {
+      "num_merges": 150,
+      "total_tokens": 172,
+      "unique_tokens": 78,
+      "mean_tokens_per_row": 12.29
+    },
+    "note": "22 fewer tokens than fixture 04 but 6 MORE unique ones — longer pieces are more specific, so the vocabulary grows while the stream shortens. Push the merges high enough on a small corpus and whole words become single tokens, which is the point at which subword tokenizing stops being useful."
+  }
+}

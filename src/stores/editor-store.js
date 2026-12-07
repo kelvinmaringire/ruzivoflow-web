@@ -36,6 +36,9 @@ function withPlanDisabledFlag(node, disabledHtmlIds) {
   };
 }
 
+/** In-flight `ensureNodeCatalog()` request, shared by concurrent callers. */
+let nodeCatalogRequest = null;
+
 export const useEditorStore = defineStore('editor', {
   state: () => ({
     node_categories: [],
@@ -86,6 +89,24 @@ export const useEditorStore = defineStore('editor', {
       const response = await api.get('api/node_editor/node/');
       this.nodes = response.data;
     },
+    /**
+     * Node catalog for readers who aren't signed in — the public Documentation page
+     * needs it, and `App.vue`'s prefetch deliberately skips anonymous visitors.
+     * Both endpoints are read-open, so this works without a token. Idempotent and
+     * de-duped: repeated calls (sidebar + overview + a node page) share one request.
+     */
+    async ensureNodeCatalog() {
+      if (this.node_categories.length && this.nodes.length) return;
+      if (!nodeCatalogRequest) {
+        nodeCatalogRequest = Promise.all([
+          this.node_categories.length ? null : this.fetchNodeCategories(),
+          this.nodes.length ? null : this.fetchNodes(),
+        ]).finally(() => {
+          nodeCatalogRequest = null;
+        });
+      }
+      await nodeCatalogRequest;
+    },
     async fetchWorkflows() {
       const response = await api.get('api/node_editor/');
       const rows = Array.isArray(response.data) ? response.data : [];
@@ -99,6 +120,18 @@ export const useEditorStore = defineStore('editor', {
         const owner = workflowOwnerUserId(wf);
         return owner !== undefined && owner !== null && String(owner) === uidKey;
       });
+    },
+    /**
+     * Drop the signed-in user's rows on logout. Purely local: every one of these
+     * endpoints is IsAuthenticated, so re-fetching them after the token is gone
+     * only buys a 401 (and an unhandled rejection) instead of an empty list.
+     * Nodes/categories stay put - that catalog is the same for everyone and is
+     * still needed to paint the editor for whoever logs in next.
+     */
+    clearUserData() {
+      this.workflows = [];
+      this.node_items = [];
+      this.connections = [];
     },
     async fetchNodeItems() {
       const response = await api.get('api/node_editor/node_item/');

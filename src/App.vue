@@ -18,12 +18,16 @@ import { useQuasar, useMeta } from 'quasar';
 import { useAuthStore } from './stores/auth-store';
 import { useEditorStore } from './stores/editor-store';
 import { useContentapiStore } from './stores/contentapi-store';
+import { usePricingStore } from './stores/pricing-store';
+import { useFooterStore } from './stores/footer-store';
 
 const $q = useQuasar();
 const route = useRoute();
 const authStore = useAuthStore();
 const editorStore = useEditorStore();
 const contentapiStore = useContentapiStore();
+const pricingStore = usePricingStore();
+const footerStore = useFooterStore();
 
 const isLoading = ref(true);
 
@@ -83,7 +87,11 @@ function loadTawkTo() {
   s1.async = true;
   s1.src = 'https://embed.tawk.to/69ef786dfac2aa1c33941ce2/1jn7msrj6';
   s1.charset = 'UTF-8';
-  s1.setAttribute('crossorigin', '*');
+  // No `crossorigin` attribute: Tawk's embed script isn't served with
+  // Access-Control-Allow-Origin, so requesting it in CORS mode makes the
+  // browser reject the whole script load (this was silently breaking the
+  // widget in production - it's meant to load as a classic same-origin-less
+  // script, same as Tawk's own official embed snippet).
 
   const s0 = document.getElementsByTagName('script')[0];
   (s0?.parentNode || document.head || document.body).insertBefore(s1, s0 || null);
@@ -93,65 +101,88 @@ watch(() => route.name, () => {
   syncTawkToVisibility();
 });
 
-// Every endpoint below requires a JWT, so loading them while signed out only
-// produced a wall of 401s - and on the login page that is now the first thing
-// a visitor sees. Fetch them once there is a token, and again when the user
-// signs in, since the first pass happened before they had one.
-function loadAuthenticatedData() {
-  return Promise.all([
-    authStore.fetchUsers(),
+/**
+ * Backend/dashboard-only data (DashboardLayout pages) — a lot of rows across a lot
+ * of users, and none of it is needed to paint the public site. Fetched only after
+ * the priority batch below settles, so it never competes with home/pricing/blog
+ * for the first round of API requests.
+ */
+async function loadDashboardData() {
+  // Anonymous visitors (the common case on Home/Pricing/Blog/Login/Register) can
+  // never reach DashboardLayout, so there's nothing here for them to prefetch —
+  // skip it entirely instead of paying for ~9 extra requests (including a
+  // multi-hundred-KB node_item/connection dump) on every public page load.
+  if (!authStore.isAuthenticated) return;
 
-    editorStore.fetchNodeCategories(),
-    editorStore.fetchNodes(),
-    editorStore.fetchWorkflows(),
-    editorStore.fetchNodeItems(),
-    editorStore.fetchConnections(),
-
-    contentapiStore.fetchCollections(),
-    contentapiStore.fetchDocuments(),
-    contentapiStore.fetchImages(),
-  ]);
-}
-
-function notifyLoadFailure(error) {
-  const isNetwork = !error?.response || error?.message === 'Network Error';
-  $q.notify({
-    type: 'negative',
-    message: isNetwork
-      ? 'Could not connect to the server.'
-      : 'Could not load all application data. Some features may be unavailable.',
-    caption: error?.message || undefined,
-    position: 'top',
-    timeout: 8000,
-  });
-}
-
-watch(() => authStore.isAuthenticated, async (signedIn, wasSignedIn) => {
-  if (!signedIn || wasSignedIn) return;
   try {
-    await loadAuthenticatedData();
+    await Promise.all([
+      authStore.fetchUsers(),
+
+      editorStore.fetchNodeCategories(),
+      editorStore.fetchNodes(),
+      editorStore.fetchWorkflows(),
+      editorStore.fetchNodeItems(),
+      editorStore.fetchConnections(),
+
+      contentapiStore.fetchCollections(),
+      contentapiStore.fetchDocuments(),
+      contentapiStore.fetchImages(),
+    ]);
   } catch (error) {
-    notifyLoadFailure(error);
+    // Background load — dashboard pages surface their own loading/error states
+    // when the user actually navigates there, so this shouldn't interrupt
+    // someone still reading the public site.
+    console.error('[App] dashboard data load failed', error);
   }
+}
+
+// On a cold start at /auth/login there is no session yet, so the call above
+// fetches nothing. Run it again the moment the user signs in, otherwise the
+// dashboard renders empty until a manual refresh.
+watch(() => authStore.isAuthenticated, (signedIn, wasSignedIn) => {
+  if (signedIn && !wasSignedIn) void loadDashboardData();
 });
 
 // Ensure store initialization
 async function initStore() {
   try {
-    await authStore.initAuth();
-
-    if (authStore.isAuthenticated) {
-      await loadAuthenticatedData();
-    }
+    // The marketing pages this used to prefetch for now live on the backend.
+    // What's left is the stored session plus plan/entitlement data, which the
+    // node editor and Billing both read and which needs no sign-in.
+    await Promise.all([
+      pricingStore.fetchPricing(),
+      // Brand and contact details for generated reports (Report node); it has
+      // fallback content, so a failure here shouldn't reach the error toast.
+      footerStore.fetchFooterData().catch(() => {}),
+      authStore.initAuth(),
+    ]);
   } catch (error) {
-    notifyLoadFailure(error);
+    const isNetwork = !error?.response || error?.message === 'Network Error';
+    $q.notify({
+      type: 'negative',
+      message: isNetwork
+        ? 'Could not connect to the server.'
+        : 'Could not load all application data. Some features may be unavailable.',
+      caption: error?.message || undefined,
+      position: 'top',
+      timeout: 8000,
+    });
   } finally {
     isLoading.value = false;
   }
+
+  void loadDashboardData();
 }
 
 onMounted(() => {
-  loadTawkTo();
+  // Chat widget is support/sales tooling, not part of the page itself — defer its
+  // ~15-request cascade off the critical path so it never competes with the
+  // priority data fetch or the initial render.
+  if (typeof window.requestIdleCallback === 'function') {
+    window.requestIdleCallback(loadTawkTo, { timeout: 4000 });
+  } else {
+    setTimeout(loadTawkTo, 2000);
+  }
   initStore();
 });
 </script>

@@ -1,6 +1,5 @@
 {
   "description": "POST the 20-row ticket table to a public sandbox endpoint as a JSON array body.",
-  "node_item_id": 1004,
   "method": "POST",
   "url": "https://jsonplaceholder.typicode.com/posts",
   "auth": { "type": "none" },

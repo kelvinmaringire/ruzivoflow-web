@@ -1,0 +1,18 @@
+{
+  "description": "Word output — same content, but a document the recipient can edit. Real Heading 1/2 styles, so Word's navigation pane and Insert > Table of Contents both work.",
+  "node_item_id": 41,
+  "format": "docx",
+  "title": "Q1 Regional Revenue Report",
+  "subtitle": "January - March 2026",
+  "author": "Analytics Team",
+  "file_name": "q1_regional_revenue",
+  "scope": "workflow",
+  "table_max_rows": 15,
+  "include_all_tables": false,
+  "use_ai": true,
+  "expected": {
+    "format": "docx",
+    "mime_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "note": "Reuses the same Document row as the PDF run (same node), so the file swaps from .pdf to .docx rather than a second document appearing. Charts are embedded as pictures, not links."
+  }
+}

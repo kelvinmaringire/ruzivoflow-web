@@ -1,3 +1,5 @@
+import { hasValidStoredSession } from '../stores/auth-store';
+
 const authChildren = [
   { path: '', redirect: { name: 'login' } },
   { path: 'login', name: 'login', component: () => import('pages/Auth/LoginPage.vue') },
@@ -28,10 +30,17 @@ const dashboardChildren = [
 ];
 
 const routes = [
-  // The marketing site (homepage, pricing, documentation, blog) is served by the
-  // Django/Wagtail backend. This SPA is the authenticated app only: '/' resolves to
-  // the dashboard when signed in, otherwise to the login page (see router/index.js).
-  { path: '/', name: 'root', redirect: { name: 'dashboard' } },
+  // The marketing site (homepage, services, pricing, documentation, blog) is
+  // served by the Django/Wagtail backend, which mounts this SPA on the two
+  // prefixes below. Web and Electron share one route tree: neither has a
+  // public landing page here, so "/" is where every launch starts. A stored,
+  // still-valid session goes straight to the dashboard rather than making the
+  // user sign in again - the same behaviour the access token's lifetime
+  // already implies.
+  {
+    path: '/',
+    redirect: () => ({ name: hasValidStoredSession() ? 'editor-home' : 'login' }),
+  },
   {
     path: '/auth',
     component: () => import('layouts/AuthenticationLayout.vue'),

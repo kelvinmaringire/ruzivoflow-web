@@ -1,0 +1,26 @@
+{
+  "description": "Numeric columns instead of a JSON blob, sized for a Clustering node to consume directly.",
+  "node_item_id": 2,
+  "provider": "spacy",
+  "execute_embedding": true,
+  "spacy_model": "en_core_web_md",
+  "pooling": "content",
+  "dimensions": 64,
+  "output_mode": "columns",
+  "output_column": "embedding",
+  "normalize": true,
+  "expected": {
+    "verified_automatically": true,
+    "requires_spacy_model": "en_core_web_md",
+    "columns_added": 64,
+    "embedding_stats": {
+      "dimensions": 64,
+      "requested_dimensions": 64,
+      "native_dimensions": 300,
+      "reduced": true,
+      "output_mode": "columns"
+    },
+    "check": "The output table gains 64 numeric columns, embedding_0 to embedding_63, and keeps its original four. Hang a Clustering node off it with k=4 and see whether the four topics come back as four clusters.",
+    "note": "Clustering and Train need numbers, not a JSON string — this is the output mode for them. Note reduced: true. 300 dimensions were reduced to 64 with SVD, and with only 8 rows to fit on, SVD can produce at most 7 real components; the remaining 57 columns are zeros. That is honest padding, not information, and it is why a real clustering job wants hundreds of rows rather than eight. Keep the width modest either way — the node refuses more than 512 columns outright."
+  }
+}

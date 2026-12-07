@@ -1,0 +1,40 @@
+{
+  "description": "NLP ready plus three domain words. This is also where non-English stopwords go, since the built-in list is English.",
+  "node_item_id": 2,
+  "operations": {
+    "remove_html": true,
+    "normalize_unicode": true,
+    "remove_urls": true,
+    "remove_emails": true,
+    "remove_emojis": true,
+    "strip_accents": false,
+    "lowercase": true,
+    "remove_punctuation": true,
+    "remove_special_characters": false,
+    "remove_stopwords": true,
+    "collapse_spaces": false,
+    "normalize_whitespace": true
+  },
+  "text_columns": [
+    "review"
+  ],
+  "extra_stopwords": [
+    "product",
+    "purchase",
+    "best"
+  ],
+  "output_mode": "replace",
+  "expected": {
+    "clean_stats": {
+      "columns_cleaned": [
+        "review"
+      ],
+      "characters_before": 683,
+      "characters_after": 321,
+      "characters_removed": 362
+    },
+    "row_3": "omg amazing year",
+    "row_7": "ones good one price asking",
+    "note": "27 characters fewer than plain NLP ready. Row 3 loses 'product', 'best' and 'purchase'; row 7 loses 'best'. Matching is case-insensitive, so 'Best' goes too."
+  }
+}

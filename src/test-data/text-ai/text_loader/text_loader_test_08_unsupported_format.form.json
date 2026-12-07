@@ -1,0 +1,10 @@
+{
+  "description": "Point the node at a spreadsheet to show the refusal. Use any .csv already in Documents — file_id 101 is the shared orders.csv used by the Read CSV fixtures.",
+  "node_item_id": 1,
+  "file_id": 101,
+  "split_mode": "document",
+  "expected": {
+    "error": "\"orders.csv\" is a .csv file. This node reads .docx, .md, .pdf, .txt files.",
+    "note": "The panel surfaces the node's own message rather than a generic failure — the same path that reports a password-protected PDF, a scan with no text layer, or a legacy .doc saved with a .docx name."
+  }
+}

@@ -10,6 +10,7 @@
       @dragenter="onDragEnter($event)"
       @dragleave="onDragLeave($event)"
       @drop="onDrop($event)"
+      @contextmenu.self.prevent="$emit('canvas-contextmenu', $event)"
     >
       <WorkflowTransportBar
         :workflow-run-status="workflowRunStatus"
@@ -25,18 +26,18 @@
         :can-save-code="canSaveCode"
         :save-code-disabled="saveCodeDisabled"
         :scheduler-disabled="schedulerDisabled"
-        :clearing="clearing"
         :show-upgrade-to-pro="showUpgradeToPro"
         @play="$emit('play')"
         @pause="$emit('pause')"
         @stop="$emit('stop')"
-        @clear="$emit('clear')"
         @save-code="$emit('save-code')"
         @schedule="$emit('schedule')"
         @upgrade-to-pro="$emit('upgrade-to-pro')"
       />
 
-      <div v-if="!hasCanvasNodes" class="canvas-drop-hint">Drag and Drop nodes here</div>
+      <div v-if="!hasCanvasNodes" class="canvas-drop-hint">
+        Drag and drop nodes here, or right-click to add one
+      </div>
 
       <div
         v-for="(nodeItem, index) in visibleNodeItems"
@@ -44,6 +45,7 @@
         :id="nodeItem.html_id"
         class="window jtk-node absolute"
         :style="nodeItem.style_object"
+        @pointerenter="$emit('node-prefetch', nodeItem)"
         @dblclick="$emit('node-dblclick', nodeItem)"
         @contextmenu.prevent="$emit('node-contextmenu', $event, nodeItem)"
       >
@@ -93,7 +95,6 @@ const props = defineProps({
   canSaveCode: { type: Boolean, default: false },
   saveCodeDisabled: { type: Boolean, default: false },
   schedulerDisabled: { type: Boolean, default: false },
-  clearing: { type: Boolean, default: false },
   showUpgradeToPro: { type: Boolean, default: false },
   onDragOver: {
     type: Function,
@@ -113,7 +114,7 @@ const props = defineProps({
   },
 });
 
-defineEmits(['node-dblclick', 'node-contextmenu', 'play', 'pause', 'stop', 'clear', 'save-code', 'schedule', 'upgrade-to-pro']);
+defineEmits(['node-prefetch', 'node-dblclick', 'node-contextmenu', 'canvas-contextmenu', 'play', 'pause', 'stop', 'save-code', 'schedule', 'upgrade-to-pro']);
 
 const visibleNodeItems = computed(() => {
   if (!Array.isArray(props.nodeItems)) return [];

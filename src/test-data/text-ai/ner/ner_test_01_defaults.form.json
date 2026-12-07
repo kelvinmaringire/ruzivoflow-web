@@ -1,0 +1,39 @@
+{
+  "description": "The defaults: one row per entity, the nine usual types. 24 of the 33 entities a person would mark, and the misses are the interesting part.",
+  "node_item_id": 2,
+  "output_mode": "entities",
+  "expected": {
+    "ner_stats": {
+      "model": "en_core_web_md",
+      "labels": "canonical",
+      "text_column": "text",
+      "output_mode": "entities",
+      "rows": 16,
+      "output_rows": 32,
+      "entities_found": 32,
+      "unique_entities": 27,
+      "rows_with_entities": 14,
+      "rows_without_entities": 2,
+      "custom_matches": 0,
+      "type_counts": {
+        "DATE": 10,
+        "ORGANIZATION": 9,
+        "LOCATION": 7,
+        "PERSON": 3,
+        "PERCENT": 1,
+        "MONEY": 1,
+        "TIME": 1
+      }
+    },
+    "against_expected_entities": {
+      "exact": 24,
+      "of": 33,
+      "missed": 9,
+      "extra": 8,
+      "rows_entirely_right": [1, 2, 11, 14, 15, 16]
+    },
+    "columns_added": ["entity", "entity_type", "start_char", "end_char"],
+    "note": "Both worked examples come out exactly as documented, and row 11 gets two unfamiliar Zimbabwean names right — the model is not simply blind to them. Rows 14 and 16 correctly find nothing.",
+    "read_fixture_09_next": "Nine misses and eight extras out of 33 is the honest number for a model this size on prose like this. Fixture 09 names every one of them, and fixture 02 fixes four."
+  }
+}

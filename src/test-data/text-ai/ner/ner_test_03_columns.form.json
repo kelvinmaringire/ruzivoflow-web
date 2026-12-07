@@ -1,0 +1,27 @@
+{
+  "description": "A column per type. Same entities, but the row count is untouched, so the result can still be filtered or charted against the rest of the row.",
+  "node_item_id": 2,
+  "output_mode": "columns",
+  "expected": {
+    "ner_stats": {
+      "output_mode": "columns",
+      "rows": 16,
+      "output_rows": 16,
+      "entities_found": 32,
+      "column_prefix": "entity_"
+    },
+    "columns": [
+      "article_id", "feature", "expected_entities", "text",
+      "entity_date", "entity_location", "entity_money", "entity_organization",
+      "entity_percent", "entity_person", "entity_time", "entity_count"
+    ],
+    "note": "Only the seven types actually found get a column. A column per available type would be sixteen, nine of them empty on this data.",
+    "row_12": {
+      "entity_count": 3,
+      "entity_location": "Harare",
+      "why_not_two": "The row says Harare twice and the model types the second one ORGANIZATION, so entity_location holds one value and entity_count says three. Fixture 09 explains that."
+    },
+    "repeats_within_a_row_are_collapsed": "entity_person on a row naming someone twice holds their name once, in the order first seen. entity_count still counts every mention.",
+    "use_it_for": "Filter on entity_count > 0 to keep only rows that named something, or on entity_person to keep the rows about people. Neither is possible once the table is one row per entity."
+  }
+}

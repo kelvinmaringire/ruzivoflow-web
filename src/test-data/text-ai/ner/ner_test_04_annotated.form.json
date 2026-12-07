@@ -1,0 +1,19 @@
+{
+  "description": "The text with the entities marked in place. The fastest way to see what the model actually saw.",
+  "node_item_id": 2,
+  "output_mode": "annotated",
+  "expected": {
+    "ner_stats": {
+      "output_mode": "annotated",
+      "rows": 16,
+      "output_rows": 16,
+      "output_column": "annotated_text",
+      "entities_found": 32
+    },
+    "row_1": "President [Emmerson Mnangagwa](PERSON) visited [Harare](LOCATION) on [Monday](DATE).",
+    "row_12": "[Harare](LOCATION) is busy [this week](DATE). [Harare](ORGANIZATION) is growing fast.",
+    "note": "Row 12 is the argument for this mode. In the entity table, one Harare typed LOCATION and one typed ORGANIZATION look like a data problem; marked up in place it is obvious what happened and where.",
+    "the_original_text_is_untouched": "The marked-up version goes in a new column, so nothing downstream that reads text loses the plain version.",
+    "format": "[entity](TYPE), the shape of a Markdown link, so it survives a CSV, a report and a glance."
+  }
+}

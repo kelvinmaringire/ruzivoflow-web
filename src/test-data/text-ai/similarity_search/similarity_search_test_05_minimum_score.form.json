@@ -1,0 +1,19 @@
+{
+  "description": "A cut-off placed in the gap fixture 01 found. Returns the topic and nothing else.",
+  "node_item_id": 2,
+  "query": "How can I reset my password?",
+  "top_k": 0,
+  "min_similarity": 0.6,
+  "expected": {
+    "search_stats": {
+      "returned_rows": 3,
+      "corpus_rows": 18,
+      "min_similarity": 0.6,
+      "best_similarity": 0.831645,
+      "worst_similarity": 0.707342
+    },
+    "article_ids_returned": [2, 1, 3],
+    "note": "All three password articles and no fourth row. 0.6 was not guessed — it is the middle of the 0.707 to 0.344 cliff in fixture 01, and anything between roughly 0.35 and 0.70 returns the same three rows.",
+    "read_fixture_06_next": "The same 0.6 on a different query keeps a wrong row. On averaged word vectors a threshold belongs to a query, not to a corpus."
+  }
+}

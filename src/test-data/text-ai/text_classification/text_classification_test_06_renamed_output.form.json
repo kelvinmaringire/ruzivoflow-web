@@ -1,0 +1,67 @@
+{
+  "description": "The output column and the fallback renamed, for a table that already has a 'label' column or a house word for 'other'.",
+  "node_item_id": 2,
+  "method": "keywords",
+  "classification_type": "multiclass",
+  "labels": [
+    {
+      "name": "Payment",
+      "keywords": [
+        "payment",
+        "card",
+        "billing",
+        "declined",
+        "charged"
+      ]
+    },
+    {
+      "name": "Account",
+      "keywords": [
+        "log in",
+        "login",
+        "password",
+        "account",
+        "sign in"
+      ]
+    },
+    {
+      "name": "Delivery",
+      "keywords": [
+        "order",
+        "delivery",
+        "parcel",
+        "shipping",
+        "arrived"
+      ]
+    },
+    {
+      "name": "Refund",
+      "keywords": [
+        "refund",
+        "money back",
+        "return my money",
+        "reimbursed"
+      ]
+    }
+  ],
+  "output_column": "category",
+  "fallback_label": "other",
+  "expected": {
+    "classification_stats": {
+      "output_column": "category",
+      "fallback_label": "other",
+      "label_counts": {
+        "Account": 3,
+        "Delivery": 4,
+        "Payment": 2,
+        "Refund": 3,
+        "other": 2
+      }
+    },
+    "columns_added": [
+      "category",
+      "category_confidence"
+    ],
+    "note": "The confidence column follows the name. 'category' is the column to hand to Train as its target_column."
+  }
+}

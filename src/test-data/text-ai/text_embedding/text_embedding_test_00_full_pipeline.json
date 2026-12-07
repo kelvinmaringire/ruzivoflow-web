@@ -1,0 +1,42 @@
+{
+  "description": "Text Embedding fixtures: eight product comments in four meaning-pairs, written so each pair shares almost no vocabulary. Whether a provider puts the twins together is the whole test — and the honest answer, on rows this short, is that neither provider does it well.",
+  "exampleWorkflow": "Read JSON → Text Embedding → Clustering",
+  "source_file": "semantic_pairs.json",
+  "how_to_use_source": "Upload semantic_pairs.json in a Read JSON node and connect it into a Text Embedding node. Each row carries a twin_id naming the row that means the same thing, so 'did it work' has an answer you can check rather than eyeball.",
+  "form_files": {
+    "spacy_similarity": "text_embedding_test_01_spacy_similarity.form.json",
+    "spacy_every_word": "text_embedding_test_02_spacy_every_word.form.json",
+    "spacy_for_clustering": "text_embedding_test_03_spacy_for_clustering.form.json",
+    "local_tfidf": "text_embedding_test_04_local_tfidf.form.json",
+    "save_settings_only": "text_embedding_test_05_save_settings_only.form.json",
+    "unknown_provider": "text_embedding_test_06_unknown_provider.form.json",
+    "too_many_columns": "text_embedding_test_07_too_many_columns.form.json",
+    "model_not_installed": "text_embedding_test_08_model_not_installed.form.json"
+  },
+  "about_the_data": [
+    "8 rows, columns row_id (int), topic (text), twin_id (int), text (text). The text column is 245 characters in total.",
+    "Four meaning-pairs: praise (rows 1 and 2), battery (3 and 4), delivery (5 and 6), camera (7 and 8). twin_id on each row names its partner.",
+    "The pairs were written to share no content words at all: 'I love this phone' vs 'This smartphone is great', 'The battery dies within hours' vs 'Charge does not last long at all'. Only function words like this/is/the overlap.",
+    "That is what makes the fixture a fair test rather than a rigged one — there is nothing for a word-matching model to latch onto.",
+    "It is also, deliberately, the hardest possible case for this node: four-word rows are the shortest text averaged word vectors can be asked about."
+  ],
+  "setup_steps": [
+    "Read JSON on semantic_pairs.json → connect into Text Embedding. Apply the Read JSON node first.",
+    "Note that connecting the node embeds nothing. It copies the table through so the column picker works, and waits — because embedding a real table takes real server time.",
+    "Start with text_embedding_test_01_spacy_similarity.form.json and press Embed. Read the 'Most similar rows' panel: the top pair is rows 0 and 3 at 0.719 — 'I love this phone' matched with 'Charge does not last long at all'. Only 1 of the 8 rows finds its real twin.",
+    "Now switch to text_embedding_test_04_local_tfidf.form.json and press Embed. TF-IDF gets 2 of 8, for entirely accidental reasons. Neither provider can do much with four-word fragments; that comparison is the honest headline of this fixture set, and it is why the panel asks you to read the similar-rows list rather than trusting the badge.",
+    "Then try text_embedding_test_02_spacy_every_word.form.json, which changes one setting — pooling — and drops spaCy to 0 of 8. Averaging in the/this/is/does/not swamps four-word rows.",
+    "Press 'Save settings only' and watch the previous vectors survive — editing settings never silently re-runs the embedding.",
+    "Try text_embedding_test_03_spacy_for_clustering.form.json to get numeric columns instead of a JSON blob, then hang a Clustering node off it.",
+    "Paste text_embedding_test_08_model_not_installed.form.json to see what a missing pipeline looks like: the node names the model and the install command instead of quietly falling back to lexical vectors.",
+    "Paste text_embedding_test_07_too_many_columns.form.json to see the column-count guard refuse a 3072-wide vector spread across columns."
+  ],
+  "notes": [
+    "Nothing is embedded until Embed is pressed. execute_embedding is the flag, the panel's Save button never sets it, and a workflow run sets it automatically.",
+    "Every fixture here is deterministic and checked automatically — no hosted model, no key, no network, so nothing can move under the numbers. The spaCy fixtures are gated on en_core_web_md being installed; the suite skips them rather than failing when it is not.",
+    "The headline result is a warning, not a recommendation: on four-word rows spaCy finds 1 twin and TF-IDF finds 2. Do not read that as lexical beating semantic in general. On twenty-word paraphrases the same spaCy provider finds 8 of 16 against TF-IDF's 6. The lesson is about text length — a sentence or more before averaged word vectors have anything to work with.",
+    "Vectors from different providers, models, pooling settings or widths are not comparable with one another. Changing any of them means re-embedding everything.",
+    "dimensions is clamped to 8-3072, and for spacy it is additionally capped at the model's own width — 300 for en_core_web_md, 96 for en_core_web_sm. Asking for more returns the model's width rather than zero-padding out to a number that carries no information.",
+    "Similarity numbers here are cosine similarity between unit-length vectors. Leave 'Normalize' on or they stop meaning that."
+  ]
+}

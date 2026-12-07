@@ -1,0 +1,32 @@
+{
+  "description": "One row per token. This is the shape to feed into Aggregation for a word-frequency table.",
+  "node_item_id": 2,
+  "mode": "word",
+  "output_mode": "rows",
+  "expected": {
+    "token_stats": {
+      "output_mode": "rows",
+      "rows_in": 14,
+      "rows_out": 66,
+      "total_tokens": 66
+    },
+    "columns": [
+      "sample_id",
+      "kind",
+      "text",
+      "token",
+      "token_index"
+    ],
+    "first_tokens": [
+      "I",
+      "love",
+      "RuzivoFlow"
+    ],
+    "first_token_indexes": [
+      0,
+      1,
+      2
+    ],
+    "note": "14 rows become 66, one per token, and rows_out matches total_tokens exactly because none of these samples is empty. sample_id and kind are carried along, so you can still group by them afterwards."
+  }
+}

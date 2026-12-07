@@ -1,0 +1,25 @@
+{
+  "description": "The defaults: plain text, the whole table written in row order. 12 rows in, 10 written, 12 paragraphs out.",
+  "node_item_id": 2,
+  "format": "txt",
+  "expected": {
+    "document_stats": {
+      "format": "txt",
+      "extension": ".txt",
+      "text_column": "text",
+      "heading_column": null,
+      "title": null,
+      "rows": 12,
+      "rows_written": 10,
+      "rows_skipped": 2,
+      "sections": 0,
+      "paragraphs": 12,
+      "characters": 1491,
+      "bytes": 1518
+    },
+    "why_12_paragraphs_from_10_rows": "Sections 2 and 10 each hold two paragraphs separated by a blank line, and a blank line inside a cell starts a new paragraph. Text that was loaded by paragraph comes back out as paragraphs.",
+    "why_10_rows_from_12": "Sections 6 and 7 are empty and whitespace-only. They are left out, and the panel says so — a document is not the place for a blank page.",
+    "why_the_address_stays_one_paragraph": "Section 3 has three single newlines in it. A single newline is a line break inside the paragraph, not a paragraph break, so the address block stays an address block.",
+    "note": "1518 bytes is exact and will stay exact: plain text is a pure function of the text plus the separators. The PDF and Word byte counts in fixtures 02 and 03 are not, and say so."
+  }
+}

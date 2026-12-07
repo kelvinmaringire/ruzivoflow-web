@@ -1,0 +1,9 @@
+{
+  "description": "A blank query. There is no sensible default for the one field the node cannot invent.",
+  "node_item_id": 2,
+  "query": "   ",
+  "expected": {
+    "error": "Enter a query — the text to find similar rows for.",
+    "note": "Whitespace counts as blank. Every other setting on this node has a default worth having; the query is the search, so an empty one has no answer to fall back on."
+  }
+}
