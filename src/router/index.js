@@ -2,7 +2,6 @@ import { route } from 'quasar/wrappers';
 import {
   createRouter, createMemoryHistory, createWebHistory, createWebHashHistory,
 } from 'vue-router';
-import { Platform } from 'quasar';
 import routes from './routes';
 import { useAuthStore } from '../stores/auth-store';
 
@@ -33,12 +32,19 @@ export default route((/* { store, ssrContext } */) => {
   Router.beforeEach((to, from, next) => {
     const authStore = useAuthStore();
 
+    // This SPA has no public pages: anything that needs auth falls back to login.
     if (to.matched.some((record) => record.meta.requiresAuth) && !authStore.isAuthenticated) {
-      next({ name: Platform.is.electron ? 'login' : 'homepage' });
+      next({ name: 'login' });
       return;
     }
 
-    if (Platform.is.electron && to.name === 'dashboard') {
+    // Signed-in users have no reason to see the auth pages.
+    if (authStore.isAuthenticated && ['login', 'register'].includes(to.name)) {
+      next({ name: 'editor-home', replace: true });
+      return;
+    }
+
+    if (to.name === 'dashboard') {
       next({ name: 'editor-home', replace: true });
       return;
     }

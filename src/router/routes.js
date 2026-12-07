@@ -1,29 +1,9 @@
-import { Platform } from 'quasar';
-
 const authChildren = [
+  { path: '', redirect: { name: 'login' } },
   { path: 'login', name: 'login', component: () => import('pages/Auth/LoginPage.vue') },
   { path: 'register', name: 'register', component: () => import('pages/Auth/RegisterPage.vue') },
   { path: 'password-reset', name: 'password_reset', component: () => import('pages/Auth/ForgotPasswordPage.vue') },
   { path: 'social/callback', name: 'social_callback', component: () => import('pages/Auth/SocialAuthCallback.vue') },
-];
-
-const publicSiteChildren = [
-  { path: '', name: 'homepage', component: () => import('pages/IndexPage.vue') },
-  { path: 'blog', name: 'blog-index', component: () => import('pages/Blog/BlogPage.vue') },
-  { path: 'blog/post/:slug', name: 'blog-post', component: () => import('pages/Blog/BlogDetailPage.vue') },
-  { path: 'blog/category/:slug', name: 'blog-category', component: () => import('pages/Blog/CategoryPage.vue') },
-  { path: 'blog/tag/:slug', name: 'blog-tag', component: () => import('pages/Blog/TagPage.vue') },
-  { path: 'blog/knowledgebase', redirect: { name: 'public-documentation' } },
-  { path: 'blog/documentation', redirect: { name: 'public-documentation' } },
-  { path: 'knowledgebase', redirect: { name: 'public-documentation' } },
-  {
-    path: 'documentation',
-    name: 'public-documentation',
-    component: () => import('pages/Dashboard/Documentation/DocumentationPage.vue'),
-  },
-  { path: 'pricing', name: 'pricing', component: () => import('pages/PricingPage.vue') },
-  { path: 'privacy-policy', name: 'privacy-policy', component: () => import('pages/PrivacyPolicyPage.vue') },
-  { path: 'terms-of-service', name: 'terms-of-service', component: () => import('pages/TermsOfServicePage.vue') },
 ];
 
 const dashboardChildren = [
@@ -47,85 +27,26 @@ const dashboardChildren = [
   { path: 'usage', name: 'usage', component: () => import('pages/Dashboard/Usage/UsagePage.vue') },
 ];
 
-const dashboardRoutesWeb = {
-  path: '/dashboard',
-  component: () => import('layouts/DashboardLayout.vue'),
-  meta: { requiresAuth: true },
-  children: dashboardChildren,
-};
-
-const dashboardRoutesElectron = {
-  path: '/dashboard',
-  component: () => import('layouts/DashboardLayout.vue'),
-  meta: { requiresAuth: true },
-  children: dashboardChildren,
-};
-
-const catchAll = {
-  path: '/:catchAll(.*)*',
-  component: () => import('pages/ErrorNotFound.vue'),
-};
-
-const webRoutes = [
-  {
-    path: '/',
-    component: () => import('layouts/MainLayout.vue'),
-    children: publicSiteChildren,
-  },
+const routes = [
+  // The marketing site (homepage, pricing, documentation, blog) is served by the
+  // Django/Wagtail backend. This SPA is the authenticated app only: '/' resolves to
+  // the dashboard when signed in, otherwise to the login page (see router/index.js).
+  { path: '/', name: 'root', redirect: { name: 'dashboard' } },
   {
     path: '/auth',
     component: () => import('layouts/AuthenticationLayout.vue'),
     children: authChildren,
   },
-  dashboardRoutesWeb,
-  catchAll,
+  {
+    path: '/dashboard',
+    component: () => import('layouts/DashboardLayout.vue'),
+    meta: { requiresAuth: true },
+    children: dashboardChildren,
+  },
+  {
+    path: '/:catchAll(.*)*',
+    component: () => import('pages/ErrorNotFound.vue'),
+  },
 ];
 
-const electronDocumentationChildren = publicSiteChildren.filter(
-  (route) => route.name === 'public-documentation',
-);
-
-const electronRoutes = [
-  {
-    path: '/',
-    component: () => import('layouts/ElectronLayout.vue'),
-    children: [
-      { path: '', redirect: { name: 'login' } },
-      { path: 'privacy-policy', name: 'privacy-policy', component: () => import('pages/PrivacyPolicyPage.vue') },
-      { path: 'terms-of-service', name: 'terms-of-service', component: () => import('pages/TermsOfServicePage.vue') },
-    ],
-  },
-  {
-    path: '/blog',
-    component: () => import('layouts/MainLayout.vue'),
-    children: [
-      { path: '', name: 'blog-index', component: () => import('pages/Blog/BlogPage.vue') },
-      { path: 'post/:slug', name: 'blog-post', component: () => import('pages/Blog/BlogDetailPage.vue') },
-      { path: 'category/:slug', name: 'blog-category', component: () => import('pages/Blog/CategoryPage.vue') },
-      { path: 'tag/:slug', name: 'blog-tag', component: () => import('pages/Blog/TagPage.vue') },
-      { path: 'knowledgebase', redirect: { name: 'public-documentation' } },
-      { path: 'documentation', redirect: { name: 'public-documentation' } },
-    ],
-  },
-  {
-    path: '/knowledgebase',
-    redirect: { name: 'public-documentation' },
-  },
-  {
-    path: '/documentation',
-    component: () => import('layouts/MainLayout.vue'),
-    children: electronDocumentationChildren.map((route) => ({
-      ...route,
-      path: '',
-    })),
-  },
-  {
-    path: '/auth',
-    component: () => import('layouts/ElectronLayout.vue'),
-    children: authChildren,
-  },
-  dashboardRoutesElectron,
-  catchAll,
-];
-
-export default Platform.is.electron ? electronRoutes : webRoutes;
+export default routes;

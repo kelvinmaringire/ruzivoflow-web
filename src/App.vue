@@ -15,14 +15,12 @@
 import { ref, onMounted, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { useQuasar, useMeta } from 'quasar';
-import { useHomePageStore } from './stores/homepage-store';
 import { useAuthStore } from './stores/auth-store';
 import { useEditorStore } from './stores/editor-store';
 import { useContentapiStore } from './stores/contentapi-store';
 
 const $q = useQuasar();
 const route = useRoute();
-const homepageStore = useHomePageStore();
 const authStore = useAuthStore();
 const editorStore = useEditorStore();
 const contentapiStore = useContentapiStore();
@@ -95,38 +93,58 @@ watch(() => route.name, () => {
   syncTawkToVisibility();
 });
 
+// Every endpoint below requires a JWT, so loading them while signed out only
+// produced a wall of 401s - and on the login page that is now the first thing
+// a visitor sees. Fetch them once there is a token, and again when the user
+// signs in, since the first pass happened before they had one.
+function loadAuthenticatedData() {
+  return Promise.all([
+    authStore.fetchUsers(),
+
+    editorStore.fetchNodeCategories(),
+    editorStore.fetchNodes(),
+    editorStore.fetchWorkflows(),
+    editorStore.fetchNodeItems(),
+    editorStore.fetchConnections(),
+
+    contentapiStore.fetchCollections(),
+    contentapiStore.fetchDocuments(),
+    contentapiStore.fetchImages(),
+  ]);
+}
+
+function notifyLoadFailure(error) {
+  const isNetwork = !error?.response || error?.message === 'Network Error';
+  $q.notify({
+    type: 'negative',
+    message: isNetwork
+      ? 'Could not connect to the server.'
+      : 'Could not load all application data. Some features may be unavailable.',
+    caption: error?.message || undefined,
+    position: 'top',
+    timeout: 8000,
+  });
+}
+
+watch(() => authStore.isAuthenticated, async (signedIn, wasSignedIn) => {
+  if (!signedIn || wasSignedIn) return;
+  try {
+    await loadAuthenticatedData();
+  } catch (error) {
+    notifyLoadFailure(error);
+  }
+});
+
 // Ensure store initialization
 async function initStore() {
   try {
-    // Start all store initializations in parallel
-    await Promise.all([
-      homepageStore.fetchHomePageData(),
+    await authStore.initAuth();
 
-      authStore.initAuth(),
-      authStore.fetchUsers(),
-
-      editorStore.fetchNodeCategories(),
-      editorStore.fetchNodes(),
-      editorStore.fetchWorkflows(),
-      editorStore.fetchNodeItems(),
-      editorStore.fetchConnections(),
-
-      contentapiStore.fetchCollections(),
-      contentapiStore.fetchDocuments(),
-      contentapiStore.fetchImages(),
-
-    ]);
+    if (authStore.isAuthenticated) {
+      await loadAuthenticatedData();
+    }
   } catch (error) {
-    const isNetwork = !error?.response || error?.message === 'Network Error';
-    $q.notify({
-      type: 'negative',
-      message: isNetwork
-        ? 'Could not connect to the server.'
-        : 'Could not load all application data. Some features may be unavailable.',
-      caption: error?.message || undefined,
-      position: 'top',
-      timeout: 8000,
-    });
+    notifyLoadFailure(error);
   } finally {
     isLoading.value = false;
   }

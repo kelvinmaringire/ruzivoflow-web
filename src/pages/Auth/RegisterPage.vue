@@ -26,18 +26,6 @@
            </div>
          </div>
        </q-card-section>
-       <q-card-section v-if="showBackToHome" class="q-pt-none q-pb-sm">
-         <q-btn
-           outline
-           color="info"
-           icon="home"
-           label="Back to homepage"
-           no-caps
-           rounded
-           class="full-width"
-           :to="{ name: 'homepage' }"
-         />
-       </q-card-section>
        <q-card-section class="q-px-md q-pb-md q-pt-sm">
          <q-form class="q-gutter-md" @submit.prevent="onRegister">
            <q-input
@@ -140,9 +128,9 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue';
+import { ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { useQuasar, Platform, useMeta } from 'quasar';
+import { useQuasar, useMeta } from 'quasar';
 import { useAuthStore } from '../../stores/auth-store';
 import { startGoogleLogin } from '../../utils/socialAuth';
 import GoogleIcon from '../../components/Auth/GoogleIcon.vue';
@@ -156,10 +144,6 @@ useMeta({ title: 'Register' });
 const authStore = useAuthStore();
 const router = useRouter();
 const $q = useQuasar();
-
-const showBackToHome = computed(
-  () => !Platform.is.capacitor && !Platform.is.electron,
-);
 
 const form = ref({
   username: '',

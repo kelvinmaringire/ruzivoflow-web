@@ -4,8 +4,8 @@
       <q-toolbar class="dash-toolbar">
         <router-link
           class="dash-logo-link"
-          :to="publicHomeRoute"
-          aria-label="Homepage"
+          :to="{ name: 'editor-home' }"
+          aria-label="Dashboard"
         >
           <q-img class="dash-logo" src="../assets/logo/logo.png" />
         </router-link>
@@ -107,18 +107,6 @@
                   </q-item-section>
                   <q-item-section>Usage</q-item-section>
                 </q-item>
-
-                <q-item
-                  v-close-popup
-                  clickable
-                  class="dash-account-menu__item"
-                  :to="publicHomeRoute"
-                >
-                  <q-item-section avatar>
-                    <q-icon name="home" />
-                  </q-item-section>
-                  <q-item-section>Homepage</q-item-section>
-                </q-item>
               </q-list>
 
               <div class="dash-account-menu__footer">
@@ -152,7 +140,6 @@
 <script setup>
 import { computed, onMounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import { Platform } from 'quasar';
 import { storeToRefs } from 'pinia';
 import { useAuthStore } from '../stores/auth-store';
 import { useEditorStore } from '../stores/editor-store';
@@ -167,10 +154,6 @@ const route = useRoute();
 const { menuList, isMenuItemActive } = useDashboardNav();
 
 const hasWorkflows = computed(() => (workflows.value?.length || 0) > 0);
-
-const publicHomeRoute = computed(() => (
-  Platform.is.electron ? { name: 'editor-home' } : { name: 'homepage' }
-));
 
 const accountSubtitle = computed(() => {
   const { profile } = authStore;
@@ -206,7 +189,7 @@ const isAccountActive = computed(() => (
 function logout() {
   authStore.logout();
   void editorStore.fetchWorkflows();
-  router.push(Platform.is.electron ? { name: 'login' } : { name: 'homepage' });
+  router.push({ name: 'login' });
 }
 
 onMounted(() => {

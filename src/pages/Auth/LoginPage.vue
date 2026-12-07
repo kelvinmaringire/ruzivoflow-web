@@ -26,18 +26,6 @@
             </div>
           </div>
         </q-card-section>
-        <q-card-section v-if="showBackToHome" class="q-pt-none q-pb-sm">
-          <q-btn
-            outline
-            color="info"
-            icon="home"
-            label="Back to homepage"
-            no-caps
-            rounded
-            class="full-width"
-            :to="{ name: 'homepage' }"
-          />
-        </q-card-section>
         <q-card-section class="q-px-md q-pb-md q-pt-sm">
           <q-form class="q-gutter-md" @submit.prevent="onLogin">
             <q-input
@@ -113,9 +101,9 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue';
+import { ref, onMounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import { useQuasar, Platform, useMeta } from 'quasar';
+import { useQuasar, useMeta } from 'quasar';
 import { useAuthStore } from '../../stores/auth-store';
 import { useEditorStore } from '../../stores/editor-store';
 import { startGoogleLogin } from '../../utils/socialAuth';
@@ -151,10 +139,6 @@ onMounted(() => {
   }
 });
 
-const showBackToHome = computed(
-  () => !Platform.is.capacitor && !Platform.is.electron,
-);
-
 const isPwd = ref(true);
 const credentials = ref({
   username: '',
@@ -188,17 +172,24 @@ async function onLogin() {
         position: 'top',
       });
 
-      await editorStore.fetchWorkflows();
-      const hasWorkflows = (editorStore.workflows?.length || 0) > 0;
+      // Only picks the landing route. A failure here must not block the
+      // redirect - it used to strand the user on the login page, already
+      // signed in, showing the fetch's error. App.vue reloads the rest of
+      // the data when isAuthenticated flips.
+      let hasWorkflows = false;
+      try {
+        await editorStore.fetchWorkflows();
+        hasWorkflows = (editorStore.workflows?.length || 0) > 0;
+      } catch {
+        // fall through to the workflows page
+      }
       router.push({ name: hasWorkflows ? 'editor-home' : 'workflows' });
     } catch (err) {
-      if (err.response.data.detail) {
-        $q.notify({
-          type: 'negative',
-          message: err.response.data.detail,
-          position: 'top',
-        });
-      }
+      $q.notify({
+        type: 'negative',
+        message: err?.response?.data?.detail || 'Could not sign you in. Please try again.',
+        position: 'top',
+      });
     }
   }
 }

@@ -234,7 +234,7 @@ const activeTocId = ref('');
 const docStickyTopPx = ref(72);
 const sidebarLeftPx = ref(0);
 
-/** Mirrors MainLayout's scroll threshold so the sidebar matches the header's dash/solid state. */
+/** Scroll threshold at which the sidebar switches to its solid state. */
 const HEADER_SOLID_AFTER_PX = 12;
 const headerSolid = ref(false);
 
