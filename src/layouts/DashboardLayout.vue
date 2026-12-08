@@ -2,13 +2,14 @@
   <q-layout view="hHh Lpr lFf" class="dashboard-bg dash-app">
     <q-header elevated class="dash-header">
       <q-toolbar class="dash-toolbar">
-        <router-link
+        <a
           class="dash-logo-link"
-          :to="{ name: 'editor-home' }"
-          aria-label="Dashboard"
+          :href="SITE_URL"
+          aria-label="Go to the Ruzivoflow home page"
         >
           <q-img class="dash-logo" src="../assets/logo/logo.png" />
-        </router-link>
+          <q-tooltip>Back to home</q-tooltip>
+        </a>
 
         <WorkflowSwitcher
           v-if="hasWorkflows && route.name !== 'workflows'"
@@ -113,6 +114,19 @@
                   </q-item-section>
                   <q-item-section>Usage</q-item-section>
                 </q-item>
+
+                <q-item
+                  v-close-popup
+                  clickable
+                  tag="a"
+                  class="dash-account-menu__item"
+                  :href="SITE_URL"
+                >
+                  <q-item-section avatar>
+                    <q-icon name="home" />
+                  </q-item-section>
+                  <q-item-section>Home page</q-item-section>
+                </q-item>
               </q-list>
 
               <div class="dash-account-menu__footer">
@@ -151,6 +165,7 @@ import { useAuthStore } from '../stores/auth-store';
 import { useEditorStore } from '../stores/editor-store';
 import { useDashboardNav } from '../composables/use-dashboard-nav';
 import WorkflowSwitcher from '../components/Editor/NodeEditor/WorkflowSwitcher.vue';
+import { SITE_URL } from '../utils/siteUrl';
 
 const authStore = useAuthStore();
 const editorStore = useEditorStore();

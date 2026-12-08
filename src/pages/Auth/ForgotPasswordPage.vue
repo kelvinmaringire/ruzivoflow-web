@@ -10,11 +10,12 @@
         class="col-12 col-md-6 flex content-center">
      <q-card v-bind:style="$q.screen.lt.sm ? {'width': '80%'} : {'width': '50%'}">
        <q-card-section>
-        <router-link to="/">
+        <a :href="SITE_URL" aria-label="Go to the Ruzivoflow home page">
          <q-avatar size="103px" class="absolute-center shadow-10">
            <img src="~assets/auth/avatar.svg" alt="avatar">
          </q-avatar>
-        </router-link>
+         <q-tooltip>Back to home</q-tooltip>
+        </a>
        </q-card-section>
        <q-card-section>
          <div class="q-pt-lg">
@@ -48,6 +49,7 @@
 
 <script setup>
 import { useMeta } from 'quasar';
+import { SITE_URL } from '../../utils/siteUrl';
 
 useMeta({ title: 'Forgot password' });
 </script>

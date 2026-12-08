@@ -13,11 +13,12 @@
        v-bind:style="$q.screen.lt.sm ? {'width': '86%'} : {'width': '54%'}"
      >
        <q-card-section class="q-pt-md q-pb-sm flex flex-center">
-         <router-link to="/">
+         <a :href="SITE_URL" aria-label="Go to the Ruzivoflow home page">
            <q-avatar :size="$q.screen.lt.sm ? '84px' : '96px'" class="shadow-10">
              <img src="~assets/auth/avatar.svg" alt="avatar">
            </q-avatar>
-         </router-link>
+           <q-tooltip>Back to home</q-tooltip>
+         </a>
        </q-card-section>
        <q-card-section class="q-pt-sm q-px-md q-pb-none">
          <div class="q-pt-sm">
@@ -147,6 +148,7 @@ import { useQuasar, useMeta } from 'quasar';
 import { useAuthStore } from '../../stores/auth-store';
 import { startGoogleLogin } from '../../utils/socialAuth';
 import GoogleIcon from '../../components/Auth/GoogleIcon.vue';
+import { SITE_URL } from '../../utils/siteUrl';
 
 defineOptions({
   name: 'RegisterPage',
