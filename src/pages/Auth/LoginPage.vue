@@ -32,16 +32,16 @@
             class="q-gutter-md"
             @submit.prevent="onLogin"
             toolname="login"
-            tooldescription="Log in with an existing username and password. User must confirm."
+            tooldescription="Log in with a username or email and a password. User must confirm."
           >
             <q-input
               dark
               filled
               standout
               dense
-              label="Username"
+              label="Username or email"
               name="username"
-              toolparamdescription="Account username"
+              toolparamdescription="Account username or email address"
               v-model="credentials.username"
               autocomplete="username"
             />

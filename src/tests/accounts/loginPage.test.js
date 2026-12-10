@@ -136,6 +136,17 @@ describe('successful login', () => {
     expect(doLogin).toHaveBeenCalledWith({ username: 'janedoe', password: 'Secret123' });
   });
 
+  it('sends an email address in the same identifier field', async () => {
+    // One field, either identifier - accounts/backends.py resolves an email
+    // server-side, so the form just passes along what was typed.
+    await submitLogin({ username: 'Jane.Doe@Example.com', password: 'Secret123' });
+
+    expect(doLogin).toHaveBeenCalledWith({
+      username: 'jane.doe@example.com',
+      password: 'Secret123',
+    });
+  });
+
   it('lands on the workflow list when the account has no workflows', async () => {
     await submitLogin({ username: 'jane', password: 'secret123' });
 
