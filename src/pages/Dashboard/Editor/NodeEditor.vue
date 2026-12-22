@@ -5,9 +5,10 @@
     <div v-else class="editor-shell">
       <NodeEditorLibrary
         :workflow-id="workflowId"
+        :node-items="workflow?.node_items"
         :categories="editorStore.node_categories_chunk"
         @drag-start="onDragStart"
-        @assistant-response="onAssistantResponse"
+        @ai-apply-change="applyAiChange"
       />
 
       <NodeEditorCanvas
@@ -65,13 +66,6 @@
       v-if="nodeInfoDialogShellMounted"
       v-model="nodeInfoDialog"
       :nodeItem="nodeItemInfo"
-    />
-
-    <AIAssistant
-      v-model="aiAssistantDialog"
-      :message="aiAssistantMessage"
-      :summary="aiAssistantSummary"
-      :graph-changed="aiAssistantGraphChanged"
     />
 
     <SaveCode
@@ -140,7 +134,6 @@ import { useRouter } from 'vue-router';
 import { useQuasar, useMeta } from 'quasar';
 import NodeContextMenu from 'src/components/Editor/NodeContextMenu.vue';
 import CanvasContextMenu from 'src/components/Editor/CanvasContextMenu.vue';
-import AIAssistant from 'src/components/Editor/MiscellaneousData/AIAssistant.vue';
 import NodeEditorMobileGate from 'src/components/Editor/NodeEditor/NodeEditorMobileGate.vue';
 import NodeEditorLibrary from 'src/components/Editor/NodeEditor/NodeEditorLibrary.vue';
 import NodeEditorCanvas from 'src/components/Editor/NodeEditor/NodeEditorCanvas.vue';
@@ -153,7 +146,6 @@ import { useNodeEditorRoute } from 'src/composables/nodeEditor/useNodeEditorRout
 import { useNodeRunVisuals } from 'src/composables/nodeEditor/useNodeRunVisuals';
 import { useWorkflowTransport } from 'src/composables/nodeEditor/useWorkflowTransport';
 import { useJsPlumbCanvas } from 'src/composables/nodeEditor/useJsPlumbCanvas';
-import { useNodeEditorAssistant } from 'src/composables/nodeEditor/useNodeEditorAssistant';
 
 const loadNodeInfoDialog = () => import('src/components/Editor/NodeInfoDialog.vue');
 const NodeInfoDialog = defineAsyncComponent(loadNodeInfoDialog);
@@ -213,25 +205,17 @@ const {
 const {
   isCanvasDragOver,
   initJsPlumb,
-  applyAssistantGraph,
   onDragStart,
   onDragOver,
   onDragEnter,
   onDragLeave,
   onDrop,
   addNodeToCanvas,
+  applyAiChange,
   deleteNodeFromCanvas,
   duplicateNodeOnCanvas,
   executeClearWorkflowCanvas,
 } = useJsPlumbCanvas({ workflowId, getWorkflow });
-
-const {
-  aiAssistantDialog,
-  aiAssistantMessage,
-  aiAssistantSummary,
-  aiAssistantGraphChanged,
-  onAssistantResponse,
-} = useNodeEditorAssistant({ applyAssistantGraph });
 
 const isMobile = computed(() => $q.screen.lt.md);
 

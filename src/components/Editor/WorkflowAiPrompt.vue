@@ -9,9 +9,21 @@
         }"
       >
         <div
-          v-if="attachedDocuments.length"
+          v-if="attachedDocuments.length || extraCanvasSources.length"
           class="ai-prompt-attachments"
         >
+          <q-chip
+            v-for="source in extraCanvasSources"
+            :key="`canvas-${source.fileId}`"
+            dense
+            class="ai-prompt-attachment-chip ai-prompt-attachment-chip--canvas"
+            icon="mdi-database-arrow-right-outline"
+          >
+            <span class="ai-prompt-attachment-chip__label">{{ source.label }}</span>
+            <q-tooltip class="bg-grey-10 text-grey-2">
+              Data from the {{ source.nodeName }} node on the canvas
+            </q-tooltip>
+          </q-chip>
           <q-chip
             v-for="doc in attachedDocuments"
             :key="doc.id"
@@ -57,21 +69,6 @@
               {{ aiPromptDisabled ? 'AI assistant disabled' : 'Attach from Documents' }}
             </q-tooltip>
           </q-btn>
-          <q-btn
-            flat
-            round
-            dense
-            size="xs"
-            icon="history"
-            class="ai-prompt-history"
-            aria-label="View prompt history"
-            :disable="!history.length"
-            @click="openHistoryDialog"
-          >
-            <q-tooltip class="bg-grey-10 text-grey-2">
-              {{ history.length ? 'View prompt history' : 'No prompt history yet' }}
-            </q-tooltip>
-          </q-btn>
           <span
             v-if="!aiPromptDisabled && promptCharCount < MIN_PROMPT_LENGTH"
             class="ai-prompt-min-hint"
@@ -85,12 +82,30 @@
             {{ prompt.length }}/{{ MAX_PROMPT_LENGTH }}
           </span>
           <span
+            v-else-if="!aiPromptDisabled && !hasData"
+            class="ai-prompt-min-hint"
+          >
+            Attach a file
+          </span>
+          <span
             v-else-if="aiPromptDisabled"
             class="ai-prompt-disabled-hint"
           >
             Disabled
           </span>
           <q-space />
+          <q-btn
+            flat
+            round
+            dense
+            size="xs"
+            icon="history"
+            class="ai-prompt-history"
+            aria-label="Conversation history"
+            @click="openHistory"
+          >
+            <q-tooltip class="bg-grey-10 text-grey-2">Conversation history</q-tooltip>
+          </q-btn>
           <q-btn
             round
             unelevated
@@ -171,110 +186,51 @@
       </q-card>
     </q-dialog>
 
-    <q-dialog
-      v-model="showHistoryDialog"
-      :maximized="historyMaximized"
-      transition-show="slide-up"
-      transition-hide="slide-down"
-    >
-      <q-card
-        class="ai-history-dialog node-info-dialog"
-        :class="{ 'node-info-dialog--maximized': historyMaximized }"
-      >
-        <q-bar class="node-info-dialog__bar">
-          <q-icon name="history" class="q-mr-xs" />
-          <div class="ai-history-dialog__bar-title">AI Assistant History</div>
-          <q-space />
-          <q-btn
-            dense
-            flat
-            :icon="historyMaximized ? 'filter_none' : 'crop_square'"
-            @click="historyMaximized = !historyMaximized"
-          >
-            <q-tooltip class="bg-white text-primary">
-              {{ historyMaximized ? 'Restore down' : 'Maximize' }}
-            </q-tooltip>
-          </q-btn>
-          <q-btn dense flat icon="close" v-close-popup>
-            <q-tooltip class="bg-white text-primary">Close</q-tooltip>
-          </q-btn>
-        </q-bar>
-
-        <q-card-section class="node-info-dialog__head">
-          <div class="node-info-dialog__kicker">AI Assistant</div>
-          <div class="text-subtitle2 node-info-dialog__title">
-            Prompt history ({{ history.length }})
-          </div>
-        </q-card-section>
-
-        <q-card-section class="node-info-dialog__body ai-history-dialog__body">
-          <div v-if="!history.length" class="text-grey-5 text-center q-pa-lg">
-            No prompts yet.
-          </div>
-          <q-list v-else bordered separator class="ai-history-list">
-            <q-expansion-item
-              v-for="entry in orderedHistory"
-              :key="entry.id"
-              group="ai-history"
-              class="ai-history-entry"
-              header-class="ai-history-entry__header"
-            >
-              <template #header>
-                <q-item-section>
-                  <q-item-label class="ai-history-entry__prompt ellipsis">
-                    {{ entry.prompt }}
-                  </q-item-label>
-                  <q-item-label caption class="ai-history-entry__meta">
-                    {{ formatHistoryDate(entry.createdAt) }}
-                  </q-item-label>
-                </q-item-section>
-              </template>
-
-              <q-card flat class="ai-history-entry__card">
-                <q-card-section class="ai-history-entry__prompt-section">
-                  <div class="ai-history-entry__label">Prompt</div>
-                  <div class="ai-history-entry__prompt-full">{{ entry.prompt }}</div>
-                </q-card-section>
-
-                <q-card-section class="ai-history-entry__response-section">
-                  <div v-if="entry.message" class="ai-history-entry__label">Response</div>
-                  <div
-                    v-if="entry.message"
-                    class="ai-history-entry__message"
-                    v-html="renderHistoryMessage(entry.message)"
-                  />
-                  <div v-else class="text-grey-6">No response recorded.</div>
-                </q-card-section>
-              </q-card>
-            </q-expansion-item>
-          </q-list>
-        </q-card-section>
-      </q-card>
-    </q-dialog>
+    <NodeInfoDialog
+      v-if="historyMounted"
+      v-model="showHistory"
+      :node-item="HISTORY_ITEM"
+      kicker="AI assistant"
+      clear-label="Clear history"
+      :panel-props="historyPanelProps"
+    />
   </q-card>
 </template>
 
 <script setup>
 import {
-  ref, computed, watch, onMounted, onUnmounted, nextTick,
+  ref, computed, watch, onMounted, onUnmounted, nextTick, defineAsyncComponent,
 } from 'vue';
 import { useQuasar, date } from 'quasar';
 import { useContentapiStore } from 'src/stores/contentapi-store';
 import { useAuthStore } from 'src/stores/auth-store';
 import { usePricingStore } from 'src/stores/pricing-store';
 import { api } from 'src/boot/axios';
-import { sanitizeAssistantHtml } from 'src/utils/assistantMarkdown';
-import { aiHistoryStorageKey } from 'src/utils/aiAssistantHistory';
 import DocumentFilePickerList from 'src/components/Files/DocumentFilePickerList.vue';
+
+// Loaded on the first click of the history button, like the node dialogs in NodeEditor.vue.
+const NodeInfoDialog = defineAsyncComponent(() => import('src/components/Editor/NodeInfoDialog.vue'));
 
 const props = defineProps({
   workflowId: {
     type: Number,
     required: true,
   },
+  /** The canvas's node items: read nodes with a file give the prompt data without an attachment. */
+  nodeItems: {
+    type: Array,
+    default: () => [],
+  },
 });
 
-const emit = defineEmits(['assistant-response']);
+/**
+ * Sends the prompt and attached document ids to POST api/node_editor/ai_assistant/.
+ * The backend also uses the files the workflow's read nodes load (canvasSources),
+ * so a canvas that already has data needs no attachment.
+ * When the assistant proposes nodes, emits `apply-change` with `result.change`
+ * (create_node / connect_nodes edits) for the canvas to draw and save.
+ */
+const emit = defineEmits(['apply-change']);
 
 const $q = useQuasar();
 const contentapiStore = useContentapiStore();
@@ -284,22 +240,24 @@ const pricingStore = usePricingStore();
 const promptRef = ref(null);
 const prompt = ref('');
 const focused = ref(false);
-const sending = ref(false);
 const loading = ref(false);
+const sending = ref(false);
 const showDocumentsDialog = ref(false);
 const attachedDocuments = ref([]);
 const dialogSelection = ref([]);
 const promotedFileId = ref(null);
-const showHistoryDialog = ref(false);
-const historyMaximized = ref(false);
-const history = ref([]);
+
+/** The history dialog: NodeInfoDialog showing the AIAssistant.vue panel. */
+const HISTORY_ITEM = Object.freeze({ id: 'ai-history', name: 'Conversation history', original_id: 'ai_assistant' });
+const historyMounted = ref(false);
+const showHistory = ref(false);
+/** Bumped after each answer, so the history reloads if it is open. */
+const historyVersion = ref(0);
 
 const storageKey = computed(() => `workflow-ai-prompt:${props.workflowId}`);
-const historyStorageKey = computed(() => aiHistoryStorageKey(props.workflowId));
 
 const MIN_PROMPT_LENGTH = 20;
 const MAX_PROMPT_LENGTH = 2000;
-const MAX_HISTORY_ENTRIES = 100;
 const MAX_ATTACHED_DOCUMENTS = 3;
 
 /** Base height of the prompt box and the gap it must keep above the library panel's border. */
@@ -314,8 +272,40 @@ const aiPromptDisabled = computed(() => pricingStore.workflowAiPromptDisabled);
 
 const promptCharCount = computed(() => prompt.value.trim().length);
 
+/** Source nodes that read a document: FILE_SOURCE_TYPES in ai_assistant/service.py. */
+const FILE_SOURCE_NODE_IDS = new Set(['read_csv', 'read_excel', 'read_json', 'text_loader']);
+
+/** Files the canvas's read nodes already load, one entry per file. */
+const canvasSources = computed(() => {
+  const byFile = new Map();
+  (props.nodeItems || []).forEach((item) => {
+    if (!FILE_SOURCE_NODE_IDS.has(String(item?.original_id || '').toLowerCase())) return;
+    const fileId = Number(item?.formData?.file_id);
+    if (!Number.isInteger(fileId) || fileId < 1 || byFile.has(fileId)) return;
+    const doc = contentapiStore.documents.find((d) => d.id === fileId);
+    byFile.set(fileId, {
+      fileId,
+      nodeName: item.name || item.original_name,
+      label: doc?.title || item.name || item.original_name,
+    });
+  });
+  return [...byFile.values()];
+});
+
+/** Canvas files not also attached, so a file never shows twice. */
+const extraCanvasSources = computed(() => {
+  const attached = new Set(attachedDocuments.value.map((doc) => doc.id));
+  return canvasSources.value.filter((source) => !attached.has(source.fileId));
+});
+
+const hasData = computed(
+  () => attachedDocuments.value.length > 0 || canvasSources.value.length > 0,
+);
+
 const canSend = computed(() => {
   if (aiPromptDisabled.value || sending.value) return false;
+  // Nodes are built from data: an attached file or one a read node on the canvas loads.
+  if (!hasData.value) return false;
   const count = promptCharCount.value;
   return count >= MIN_PROMPT_LENGTH && count <= MAX_PROMPT_LENGTH;
 });
@@ -347,53 +337,6 @@ function loadPersistedPrompt() {
   }
 }
 
-function loadHistory() {
-  try {
-    const saved = localStorage.getItem(historyStorageKey.value);
-    if (saved) history.value = JSON.parse(saved);
-  } catch {
-    // ignore storage/parse errors
-  }
-}
-
-function persistHistory() {
-  try {
-    localStorage.setItem(historyStorageKey.value, JSON.stringify(history.value));
-  } catch {
-    // ignore storage errors
-  }
-}
-
-function recordHistoryEntry(promptText, data) {
-  history.value.push({
-    id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-    prompt: promptText,
-    message: data?.message || '',
-    summary: data?.summary || '',
-    createdAt: new Date().toISOString(),
-  });
-  if (history.value.length > MAX_HISTORY_ENTRIES) {
-    history.value.splice(0, history.value.length - MAX_HISTORY_ENTRIES);
-  }
-  persistHistory();
-}
-
-function openHistoryDialog() {
-  showHistoryDialog.value = true;
-}
-
-/** Newest first — the list can grow long over the life of a workflow. */
-const orderedHistory = computed(() => [...history.value].reverse());
-
-function formatHistoryDate(iso) {
-  if (!iso) return '';
-  return date.formatDate(iso, 'MMM DD, YYYY HH:mm');
-}
-
-function renderHistoryMessage(message) {
-  return sanitizeAssistantHtml(message);
-}
-
 /**
  * Available room between the textarea's top and the library panel's bottom
  * border, minus the toolbar below it and a small gap — so the box can grow
@@ -414,7 +357,7 @@ function computeMaxPromptHeight(el) {
 
 /**
  * Grows the textarea to fit its content but never shrinks it while there's
- * text — a prompt reloaded from storage/backend must not visually collapse
+ * text — a prompt reloaded from storage must not visually collapse
  * the box below whatever height it already grew to. Resets to the base
  * height only once the prompt is fully cleared.
  */
@@ -453,72 +396,46 @@ async function refreshDocuments() {
   }
 }
 
-async function loadSavedAssistantState() {
-  const authHeaders = getBearerAuthHeaders();
-  if (!authHeaders) return;
-
-  try {
-    const { data } = await api.get(
-      `api/node_editor/${props.workflowId}/assistant/`,
-      { headers: authHeaders },
-    );
-    if (data?.status !== 'saved') return;
-
-    if (data.prompt) prompt.value = data.prompt;
-
-    if (data.file_id && !attachedDocuments.value.some((doc) => doc.id === data.file_id)) {
-      await refreshDocuments();
-      const savedDoc = documents.value.find((doc) => doc.id === data.file_id);
-      if (savedDoc) {
-        attachedDocuments.value = [savedDoc];
-      }
-    }
-    nextTick(autoResize);
-  } catch {
-    // Fall back silently to whatever localStorage already restored.
-  }
+function notifyLong(type, message) {
+  $q.notify({
+    type, message, multiLine: true, timeout: 8000,
+  });
 }
 
 async function handleSend() {
   const trimmed = prompt.value.trim();
-  if (
-    aiPromptDisabled.value
-    || trimmed.length < MIN_PROMPT_LENGTH
-    || trimmed.length > MAX_PROMPT_LENGTH
-    || sending.value
-  ) return;
-
-  const authHeaders = getBearerAuthHeaders();
-  if (!authHeaders) {
-    $q.notify({
-      type: 'negative',
-      message: 'You must be logged in to use the AI assistant',
-    });
-    return;
-  }
+  if (!canSend.value) return;
 
   sending.value = true;
   try {
-    const { data } = await api.post(
-      `api/node_editor/${props.workflowId}/assistant/`,
-      {
-        prompt: trimmed,
-        document_ids: attachedDocuments.value.map((doc) => doc.id),
-      },
-      { headers: authHeaders },
-    );
+    const { data } = await api.post('api/node_editor/ai_assistant/', {
+      message: trimmed,
+      file_ids: attachedDocuments.value.map((doc) => doc.id),
+      workflow_id: props.workflowId,
+    });
+    const { result } = data;
+    historyVersion.value += 1;
 
-    recordHistoryEntry(trimmed, data);
-    emit('assistant-response', data);
-
-    if (data.node_items?.length) {
-      attachedDocuments.value = [];
+    // No files attached: a plain chat answer.
+    if (!result) {
+      notifyLong('info', data.answer);
+      return;
     }
-  } catch (error) {
+
+    // clarify / unsupported: keep the prompt so the user can rephrase it.
+    if (result.status !== 'workflow' || !result.change) {
+      notifyLong('warning', result.message);
+      return;
+    }
+
+    emit('apply-change', result.change);
+    notifyLong('positive', result.message);
+    prompt.value = '';
+    attachedDocuments.value = [];
+  } catch (err) {
     $q.notify({
       type: 'negative',
-      message: 'Failed to send prompt',
-      caption: error?.response?.data?.detail || error?.message || undefined,
+      message: err?.response?.data?.detail || 'The AI assistant could not answer.',
     });
   } finally {
     sending.value = false;
@@ -543,9 +460,15 @@ watch(showDocumentsDialog, (open) => {
   }
 });
 
+// Titles for the canvas chips; the node name stands in until they load.
+watch(() => canvasSources.value.length, (count) => {
+  if (count && !contentapiStore.documents.length) {
+    contentapiStore.fetchDocuments().catch(() => null);
+  }
+}, { immediate: true });
+
 onMounted(() => {
   loadPersistedPrompt();
-  loadHistory();
   nextTick(autoResize);
   window.addEventListener('resize', handleWindowResize);
   void (async () => {
@@ -558,7 +481,6 @@ onMounted(() => {
       // Entitlements fall back to default plan from catalog.
     }
   })();
-  void loadSavedAssistantState();
 });
 
 onUnmounted(() => {
@@ -580,6 +502,26 @@ function onKeydown(event) {
     if (canSend.value) handleSend();
   }
 }
+
+function openHistory() {
+  historyMounted.value = true;
+  showHistory.value = true;
+}
+
+/** "Ask again" in the history: the question goes back in the box; nothing is sent. */
+function askAgain(question) {
+  if (aiPromptDisabled.value) return;
+  prompt.value = question;
+  showHistory.value = false;
+  nextTick(() => promptRef.value?.focus());
+}
+
+const historyPanelProps = computed(() => ({
+  workflowId: props.workflowId,
+  refreshKey: historyVersion.value,
+  allowAskAgain: !aiPromptDisabled.value,
+  onAskAgain: askAgain,
+}));
 
 function removeAttachment(id) {
   attachedDocuments.value = attachedDocuments.value.filter((doc) => doc.id !== id);
@@ -660,6 +602,13 @@ const handleUploadSuccess = (info) => {
     if (!dialogSelection.value.some((doc) => doc.id === newDoc.id)) {
       dialogSelection.value.push(newDoc);
     }
+    // Attach it right away, so closing the dialog with ✕ doesn't lose it.
+    if (
+      attachedDocuments.value.length < MAX_ATTACHED_DOCUMENTS
+      && !attachedDocuments.value.some((doc) => doc.id === newDoc.id)
+    ) {
+      attachedDocuments.value.push({ ...newDoc });
+    }
   });
 };
 
@@ -731,6 +680,11 @@ const handleUploadError = () => {
   background: rgba(2, 6, 23, 0.55) !important;
   border: 1px solid rgba(148, 163, 184, 0.2);
   color: #e2e8f0 !important;
+}
+
+.ai-prompt-attachment-chip--canvas {
+  border-style: dashed;
+  border-color: rgba(56, 189, 248, 0.35);
 }
 
 .ai-prompt-attachment-chip__label {
@@ -849,140 +803,5 @@ const handleUploadError = () => {
   font-size: 0.75rem;
   font-weight: 500;
   color: rgba(148, 163, 184, 0.75);
-}
-
-// Only caps the size in the default (non-maximized) state — .node-info-dialog--maximized
-// (node-panel-shared.scss) sets width/height: 100% for the maximized state, but ties on
-// specificity with the plain .ai-history-dialog rule below it in source order, so without
-// this exclusion the fixed 640px/80vh cap kept winning and the dialog never went full screen.
-.ai-history-dialog:not(.node-info-dialog--maximized) {
-  width: min(640px, 94vw);
-  max-width: 640px;
-  height: min(80vh, 640px);
-}
-
-.ai-history-dialog__bar-title {
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-}
-
-.ai-history-dialog__body {
-  overflow-y: auto;
-}
-
-.ai-history-list {
-  background: transparent;
-  border-radius: 10px;
-  border-color: rgba(148, 163, 184, 0.18) !important;
-}
-
-.ai-history-entry :deep(.q-expansion-item__container) {
-  background: rgba(2, 6, 23, 0.4);
-}
-
-.ai-history-entry :deep(.ai-history-entry__header) {
-  min-height: 44px;
-  padding: 6px 12px;
-}
-
-.ai-history-entry__prompt {
-  font-size: 13px;
-  font-weight: 600;
-  color: #f8fafc;
-}
-
-.ai-history-entry__meta {
-  font-size: 11px;
-  color: rgba(148, 163, 184, 0.7);
-}
-
-.ai-history-entry__card {
-  background: rgba(2, 6, 23, 0.3) !important;
-  border-top: 1px solid rgba(148, 163, 184, 0.1);
-}
-
-.ai-history-entry__label {
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: rgba(148, 163, 184, 0.6);
-  margin-bottom: 6px;
-}
-
-.ai-history-entry__card .ai-history-entry__prompt-section {
-  padding: 10px 12px;
-  background: rgba(15, 23, 42, 0.4);
-  border-left: 2px solid rgba(56, 189, 248, 0.35);
-  border-bottom: 1px solid rgba(148, 163, 184, 0.1);
-}
-
-.ai-history-entry__prompt-full {
-  font-size: 12.5px;
-  line-height: 1.5;
-  color: #cbd5e1;
-  white-space: pre-wrap;
-  word-break: break-word;
-  max-height: 220px;
-  overflow-y: auto;
-}
-
-.ai-history-entry__card .ai-history-entry__response-section {
-  padding: 10px 12px;
-}
-
-.ai-history-entry__message {
-  font-size: 13px;
-  line-height: 1.5;
-  color: #cbd5e1;
-
-  :deep(p) {
-    margin: 0 0 8px;
-  }
-
-  :deep(ul) {
-    margin: 0 0 8px;
-    padding-left: 1.1rem;
-  }
-
-  :deep(li) {
-    margin-bottom: 3px;
-  }
-
-  :deep(strong) {
-    color: #f8fafc;
-  }
-
-  // Assistant messages open with a "## Plan"-style heading; left at browser
-  // defaults (~1.5em/2em) it dwarfed the rest of this compact dialog, so these
-  // read as emphasized labels in scale with the surrounding 13px body text.
-  :deep(h1),
-  :deep(h2),
-  :deep(h3) {
-    margin: 10px 0 6px;
-    font-weight: 700;
-    line-height: 1.3;
-    color: #f8fafc;
-  }
-
-  :deep(h1:first-child),
-  :deep(h2:first-child),
-  :deep(h3:first-child) {
-    margin-top: 0;
-  }
-
-  :deep(h1) {
-    font-size: 14px;
-  }
-
-  :deep(h2) {
-    font-size: 13px;
-  }
-
-  :deep(h3) {
-    font-size: 12.5px;
-    color: rgba(226, 232, 240, 0.9);
-  }
 }
 </style>

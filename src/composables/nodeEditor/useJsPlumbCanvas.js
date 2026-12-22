@@ -14,7 +14,6 @@ import { usePricingStore } from 'src/stores/pricing-store';
 import { api } from 'src/boot/axios';
 import { DEFAULT_SOURCE_MAX_CONNECTIONS } from 'src/utils/editorNodeUtils';
 import { evaluateConnection, maxIncomingConnections } from 'src/utils/nodeConnectionEngine';
-import { clearAiAssistantHistory } from 'src/utils/aiAssistantHistory';
 
 /**
  * jsPlumb canvas: endpoints, connections, drag-drop node creation, position sync.
@@ -167,121 +166,6 @@ export function useJsPlumbCanvas({ workflowId, getWorkflow }) {
     return false;
   }
 
-  /** Detach a node from jsPlumb and drop it from the store, canvas-side only.
-   *  The Assistant's edits are already committed server-side by the time the
-   *  response lands, so this is pure local reconciliation — no API call. */
-  function removeNodeFromCanvasState(nodeItem) {
-    const nodeEl = document.getElementById(nodeItem.html_id);
-    if (nodeEl) {
-      jsPlumbInstance.value.removeAllEndpoints(nodeEl);
-      jsPlumbInstance.value.unmanage(nodeEl);
-    }
-    const index = (editorStore.node_items || []).findIndex((n) => n.id === nodeItem.id);
-    if (index >= 0) editorStore.node_items.splice(index, 1);
-  }
-
-  /**
-   * Replays the AI Assistant's proposed edits onto the canvas.
-   *
-   * The Assistant edits an existing graph rather than only appending to it, so
-   * a response can remove nodes and connections and reconfigure nodes in place
-   * as well as add them. All of it is already persisted by the time we get
-   * here; this only brings the canvas back in step, and must handle an
-   * edit-only response that adds nothing at all.
-   *
-   * Invalid edges (port cardinality, type mismatch, etc.) are skipped silently —
-   * unlike interactive drag-connect, this isn't a user action, so a rule
-   * violation isn't worth a disruptive toast. Reasons are returned instead so
-   * the caller can fold them into the assistant's own message/history.
-   */
-  async function applyAssistantGraph(nodeItems = [], connections = [], edits = {}) {
-    const removedNodeIds = new Set(edits.removedNodeIds || []);
-    const removedConnectionIds = new Set(edits.removedConnectionIds || []);
-    const updatedItems = (edits.updatedNodeItems || []).filter(
-      (item) => !isHiddenCanvasNodeItem(item),
-    );
-
-    const hasWork = nodeItems.length
-      || removedNodeIds.size
-      || removedConnectionIds.size
-      || updatedItems.length
-      || (connections || []).length;
-    if (!hasWork || !jsPlumbInstance.value) {
-      return { graphChanged: false, skippedConnections: [] };
-    }
-
-    const existingIds = new Set(
-      (getWorkflow()?.node_items || []).map((item) => item.id),
-    );
-
-    const newItems = nodeItems.filter(
-      (item) => !existingIds.has(item.id) && !isHiddenCanvasNodeItem(item),
-    );
-
-    jsPlumbInstance.value.setSuspendDrawing(true);
-
-    // Removals first, mirroring the order the backend applied them: a rewire
-    // arrives as "old wire removed" plus "new wire added", and drawing the new
-    // one before dropping the old would briefly leave the target over its input
-    // limit and the two wires stacked on the same anchor.
-    (getWorkflow()?.connections || [])
-      .filter((conn) => removedConnectionIds.has(conn.id))
-      .forEach((conn) => {
-        const sourceEl = document.getElementById(conn.sourceId);
-        const targetEl = document.getElementById(conn.targetId);
-        if (sourceEl && targetEl) {
-          jsPlumbInstance.value.select({ source: sourceEl, target: targetEl }).deleteAll();
-        }
-        editorStore.deleteConnection(conn);
-      });
-
-    (getWorkflow()?.node_items || [])
-      .filter((item) => removedNodeIds.has(item.id))
-      .forEach(removeNodeFromCanvasState);
-
-    updatedItems.forEach((item) => {
-      editorStore.editNodeItem(item);
-    });
-
-    newItems.forEach((item) => {
-      editorStore.addNodeItem(item);
-    });
-
-    await nextTick();
-
-    newItems.forEach((item) => {
-      const nodeEl = document.getElementById(item.html_id);
-      addEndpointsToNode(nodeEl, item);
-    });
-
-    const existingConnKeys = new Set(
-      (getWorkflow()?.connections || []).map(
-        (conn) => `${conn.sourceId}->${conn.targetId}`,
-      ),
-    );
-
-    const skippedConnections = [];
-
-    (connections || []).forEach((conn) => {
-      const key = `${conn.sourceId}->${conn.targetId}`;
-      if (existingConnKeys.has(key)) return;
-
-      const result = evaluateNodeConnection(conn.sourceId, conn.targetId);
-      if (!result.allowed) {
-        if (result.reason) skippedConnections.push(result.reason);
-        return;
-      }
-
-      editorStore.addConnection(conn);
-      existingConnKeys.add(key);
-
-      drawConnection(conn.sourceId, conn.targetId);
-    });
-
-    jsPlumbInstance.value.setSuspendDrawing(false, true);
-    return { graphChanged: true, skippedConnections };
-  }
-
   function initJsPlumb(container) {
     jsPlumbInstance.value = newInstance({
       container,
@@ -342,8 +226,6 @@ export function useJsPlumbCanvas({ workflowId, getWorkflow }) {
 
     // Gate interactive drag-to-connect before jsPlumb ever draws the wire (see
     // https://community.jsplumbtoolkit.com/docs/6.x/ — Endpoint/Connection `beforeDrop` interceptor).
-    // Programmatic connect() calls (applyAssistantGraph) don't go through this, so they use
-    // rejectInvalidConnection directly instead.
     jsPlumbInstance.value.bind(INTERCEPT_BEFORE_DROP, (params) => (
       !rejectInvalidConnection(params.sourceId, params.targetId)
     ));
@@ -414,7 +296,8 @@ export function useJsPlumbCanvas({ workflowId, getWorkflow }) {
     }
   }
 
-  async function addNodeToCanvas(node, position) {
+  /** `extra.name` / `extra.formData` let the AI assistant set the label and settings. */
+  async function addNodeToCanvas(node, position, extra = {}) {
     if (!node || !workflowId.value) return null;
     const pricing = usePricingStore();
     const disabledIds = new Set(
@@ -431,7 +314,7 @@ export function useJsPlumbCanvas({ workflowId, getWorkflow }) {
       node: node.id,
       original_name: node.name,
       original_id: node.html_id,
-      name: node.name,
+      name: extra.name || node.name,
       html_id: node.html_id + new Date().getTime(),
       icon: node.icon,
       icon_url: node.icon_url,
@@ -440,7 +323,7 @@ export function useJsPlumbCanvas({ workflowId, getWorkflow }) {
         left: `${position.left}px`,
         top: `${position.top}px`,
       },
-      formData: {},
+      formData: extra.formData || {},
       response_data: {},
       workflow: workflowId.value,
     };
@@ -461,6 +344,56 @@ export function useJsPlumbCanvas({ workflowId, getWorkflow }) {
         position: 'top',
       });
       return null;
+    }
+  }
+
+  /**
+   * Draw and save the AI assistant's proposed change (result.change from
+   * POST api/node_editor/ai_assistant/).
+   *
+   * create_node edits use a temporary `ref` (new_1, new_2…); once a node is
+   * saved, `refs` maps that ref to its real html_id so the connect_nodes edits
+   * can find it. A source/target that isn't a ref is an existing node's html_id.
+   *
+   * drawConnection fires jsPlumb's connection event, whose handler (in
+   * initJsPlumb) checks the connection rules and POSTs the connection.
+   */
+  async function applyAiChange(change) {
+    const edits = change?.edits || [];
+    const refs = {};
+    let skipped = 0;
+
+    // 1. Create the nodes one after another (each POST must finish before the next).
+    const createEdits = edits.filter((edit) => edit.action === 'create_node');
+    await createEdits.reduce(async (previous, edit) => {
+      await previous;
+      const node = editorStore.nodes.find((nod) => nod.html_id === edit.node_type);
+      const nodeItem = node && await addNodeToCanvas(
+        node,
+        { left: edit.position?.x ?? 40, top: edit.position?.y ?? 40 },
+        { name: edit.name, formData: edit.settings },
+      );
+      if (nodeItem) refs[edit.ref] = nodeItem.html_id;
+      else skipped += 1;
+    }, Promise.resolve());
+
+    await nextTick();
+
+    // 2. Connect them. update_node, delete_node, disconnect_nodes: not supported yet.
+    edits.filter((edit) => edit.action !== 'create_node').forEach((edit) => {
+      const drawn = edit.action === 'connect_nodes' && drawConnection(
+        refs[edit.source] ?? edit.source,
+        refs[edit.target] ?? edit.target,
+      );
+      if (!drawn) skipped += 1;
+    });
+
+    if (skipped) {
+      $q.notify({
+        type: 'warning',
+        message: `Some AI changes were skipped (${skipped}).`,
+        position: 'top',
+      });
     }
   }
 
@@ -512,7 +445,6 @@ export function useJsPlumbCanvas({ workflowId, getWorkflow }) {
       await Promise.all(
         items.map((item) => api.delete(`api/node_editor/node_item/${item.id}/`)),
       );
-      clearAiAssistantHistory(workflowId.value);
       window.location.reload();
       return true;
     } catch (err) {
@@ -564,13 +496,13 @@ export function useJsPlumbCanvas({ workflowId, getWorkflow }) {
     jsPlumbInstance,
     isCanvasDragOver,
     initJsPlumb,
-    applyAssistantGraph,
     onDragStart,
     onDragOver,
     onDragEnter,
     onDragLeave,
     onDrop,
     addNodeToCanvas,
+    applyAiChange,
     deleteNodeFromCanvas,
     duplicateNodeOnCanvas,
     executeClearWorkflowCanvas,

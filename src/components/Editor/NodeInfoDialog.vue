@@ -30,7 +30,7 @@
       <q-card-section class="node-info-dialog__head">
         <div class="row items-center no-wrap">
           <div class="col min-width-0">
-            <div class="node-info-dialog__kicker">Configuration</div>
+            <div class="node-info-dialog__kicker">{{ kicker }}</div>
             <div class="text-subtitle2 node-info-dialog__title">{{ nodeItem.name }}</div>
           </div>
           <q-btn
@@ -39,7 +39,7 @@
             no-caps
             color="warning"
             icon="clear_all"
-            label="Clear"
+            :label="clearLabel"
             class="node-info-dialog__clear q-ml-sm"
             :loading="clearingPanel"
             @click="onClearPanelConfiguration"
@@ -53,6 +53,7 @@
           ref="panelRef"
           :is="panelComponent"
           :nodeItemId="nodeItem.id"
+          v-bind="panelProps"
         />
         <div
           v-else
@@ -86,6 +87,12 @@ import { resolvePanelKey, panelLoaders } from 'src/components/Editor/nodePanels'
 const props = defineProps({
   modelValue: Boolean,
   nodeItem: Object,
+  /** Small heading above the title. */
+  kicker: { type: String, default: 'Configuration' },
+  /** Label of the button that calls the panel's `clearConfiguration`. */
+  clearLabel: { type: String, default: 'Clear' },
+  /** Extra props and listeners (onX) for the panel, beyond nodeItemId. */
+  panelProps: { type: Object, default: () => ({}) },
 });
 
 const maximizedToggle = ref(false);
@@ -147,11 +154,12 @@ const panelComponent = computed(() => {
   return key ? getAsyncPanel(key) : null;
 });
 
-function onClearPanelConfiguration() {
+/** A panel's clearConfiguration may return a promise (e.g. it asks first). */
+async function onClearPanelConfiguration() {
   if (clearingPanel.value || !panelRef.value?.clearConfiguration) return;
   clearingPanel.value = true;
   try {
-    panelRef.value.clearConfiguration();
+    await panelRef.value.clearConfiguration();
   } finally {
     clearingPanel.value = false;
   }

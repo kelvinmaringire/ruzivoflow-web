@@ -27,7 +27,7 @@ const panelKeys = Object.keys(panelLoaders);
 
 describe('node panel registry', () => {
   it('covers every panel the editor can open', () => {
-    expect(panelKeys.length).toBe(45);
+    expect(panelKeys.length).toBe(46);
   });
 
   // The first of these pays to transform a panel and everything it pulls in,

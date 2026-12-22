@@ -26,6 +26,8 @@ const panelLoaders = {
   Report: () => import('src/components/Editor/MiscellaneousData/Report.vue'),
   'Rest API': () => import('src/components/Editor/MiscellaneousData/RestAPI.vue'),
   'Python Code': () => import('src/components/Editor/MiscellaneousData/PythonCode.vue'),
+  // The AI assistant's conversation history, opened from WorkflowAiPrompt.vue.
+  'AI Assistant': () => import('src/components/Editor/MiscellaneousData/AIAssistant.vue'),
   'Bar Chart': () => import('src/components/Editor/Visualization/BarChart.vue'),
   'Box Plot': () => import('src/components/Editor/Visualization/BoxPlot.vue'),
   Heatmap: () => import('src/components/Editor/Visualization/Heatmap.vue'),
@@ -62,6 +64,8 @@ const panelLoaders = {
 
 /** Backend may send snake_case or legacy labels; normalize to `panelLoaders` keys. */
 const PANEL_ALIASES = {
+  ai_assistant: 'AI Assistant',
+  aiAssistant: 'AI Assistant',
   get_api: 'Get API',
   API: 'Get API',
   api: 'Get API',

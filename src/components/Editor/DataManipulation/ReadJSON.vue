@@ -3,7 +3,7 @@
     <!-- Compact File Picker Section -->
     <div class="row items-center q-gutter-sm q-mb-sm">
       <q-input
-        v-model="selectedFileName"
+        :model-value="selectedFile?.title ?? ''"
         label="JSON File"
         readonly
         filled
@@ -13,7 +13,7 @@
       >
         <template #prepend>
           <q-icon
-            :name="selectedFile ? getFileIcon(selectedFile.file) : 'mdi-file-document-outline'"
+            :name="selectedFile ? getFileIcon() : 'mdi-file-document-outline'"
           />
         </template>
         <template #append>
@@ -54,7 +54,7 @@
     <div v-if="selectedFile" class="file-metadata q-mb-sm">
       <q-chip
         dense
-        :icon="getFileIcon(selectedFile.file)"
+        :icon="getFileIcon()"
         :label="formatFileSize(selectedFile.file_size)"
         color="grey-8"
         text-color="white"
@@ -134,11 +134,9 @@
     </q-dialog>
 
     <PlotlyTablePreview
-      ref="tablePreviewRef"
       class="q-mt-sm"
       :response-data="nodeItem?.response_data"
       :loading="previewRefreshing || applying"
-      show-row-toggle
       v-model:preview-max-rows="previewMaxRows"
       :toggle-disabled="previewRefreshing || applying"
     />
@@ -222,18 +220,13 @@ const showFileDialog = ref(false);
 const selectedFile = ref(null);
 const dialogSelectedFile = ref(null);
 const promotedFileId = ref(null);
-const selectedFileName = ref('');
 const loading = ref(false);
 const applying = ref(false);
 const previewRefreshing = ref(false);
 const previewMaxRows = ref(5);
-const tablePreviewRef = ref(null);
-let skipPreviewRefresh = false;
 
 const formData = ref({
   file_id: null,
-  node_item_id: props.nodeItemId,
-  preview_max_rows: 5,
   max_rows: null,
 });
 
@@ -243,7 +236,6 @@ const nodeItem = computed(() => editorStore.node_items.find(
 
 const hasTablePreview = computed(() => hasTablePreviewData(nodeItem.value?.response_data));
 
-const documents = computed(() => contentapiStore.documents);
 const currentUserId = computed(() => Number(authStore.userId));
 
 const getFileExtension = (fileUrl) => {
@@ -252,15 +244,14 @@ const getFileExtension = (fileUrl) => {
   return parts.length > 1 ? parts.pop().toLowerCase() : '';
 };
 
-const jsonFiles = computed(() => documents.value.filter(
+const jsonFiles = computed(() => contentapiStore.documents.filter(
   (doc) => doc.uploaded_by_user === currentUserId.value
     && doc.collection === 4
     && getFileExtension(doc.file) === 'json',
 ));
 
 function syncFormDataFromNode(fd) {
-  if (!fd || typeof fd !== 'object') return;
-  if (fd.file_id) {
+  if (fd?.file_id) {
     formData.value.file_id = fd.file_id;
   }
   const maxRows = readMaxRowsFromFormData(fd);
@@ -268,11 +259,9 @@ function syncFormDataFromNode(fd) {
     formData.value.max_rows = maxRows;
   }
   const previewRows = readPreviewMaxRowsFromFormData(fd);
-  if (previewRows == null) return;
-  skipPreviewRefresh = true;
-  previewMaxRows.value = previewRows;
-  formData.value.preview_max_rows = previewRows;
-  skipPreviewRefresh = false;
+  if (previewRows != null) {
+    previewMaxRows.value = previewRows;
+  }
 }
 
 watch(
@@ -283,7 +272,6 @@ watch(
 
 watch(selectedFile, (file) => {
   formData.value.file_id = file?.id ?? null;
-  selectedFileName.value = file?.title ?? '';
 });
 
 watch(
@@ -298,28 +286,21 @@ watch(
   { immediate: true },
 );
 
-async function renderTablePreview() {
-  if (tablePreviewRef.value?.hasPlotlyTable) {
-    await tablePreviewRef.value.renderPlot();
-  }
-}
-
 const formatDate = (dateStr) => {
   if (!dateStr) return '';
   return date.formatDate(dateStr, 'MMM DD, YYYY HH:mm');
 };
 
 const formatFileSize = (bytes) => {
-  if (!bytes || bytes === 0) return '0 Bytes';
+  if (!bytes) return '0 Bytes';
   const k = 1024;
   const sizes = ['Bytes', 'KB', 'MB', 'GB'];
   const i = Math.floor(Math.log(bytes) / Math.log(k));
   return `${parseFloat((bytes / k ** i).toFixed(2))} ${sizes[i]}`;
 };
 
-const getFileIcon = (fileUrl) => (
-  getFileExtension(fileUrl) === 'json' ? 'mdi-code-json' : 'mdi-file-document-outline'
-);
+// The picker only lists and accepts .json files.
+const getFileIcon = () => 'mdi-code-json';
 
 function buildFormPayload() {
   const payload = {
@@ -346,9 +327,8 @@ const refreshDocuments = async () => {
 
 const clearSelection = () => {
   selectedFile.value = null;
-  dialogSelectedFile.value = null;
+  // Explicit: the watcher won't fire if the saved file never resolved to a selection.
   formData.value.file_id = null;
-  selectedFileName.value = '';
 };
 
 function confirmFileSelection(file) {
@@ -392,12 +372,7 @@ const handleUploadSuccess = (info) => {
     promotedFileId.value = doc.id;
     dialogSelectedFile.value = doc;
   }
-  refreshDocuments().then(() => {
-    const uploadedFileId = uploaded?.id;
-    if (!uploadedFileId) return;
-    const newFile = jsonFiles.value.find((f) => f.id === uploadedFileId);
-    if (newFile) dialogSelectedFile.value = newFile;
-  });
+  refreshDocuments();
 };
 
 const handleUploadError = () => {
@@ -411,7 +386,6 @@ async function refreshPreview() {
   try {
     nodeItem.value.formData = buildFormPayload();
     await editorStore.editNodeItemFormData(nodeItem.value);
-    await renderTablePreview();
   } catch {
     $q.notify({ type: 'negative', message: 'Failed to refresh table preview' });
   } finally {
@@ -419,11 +393,8 @@ async function refreshPreview() {
   }
 }
 
-watch(previewMaxRows, async (value) => {
-  if (skipPreviewRefresh) return;
-  formData.value.preview_max_rows = normalizePreviewRows(value);
-  if (!formData.value.file_id || !nodeItem.value?.response_data) return;
-  await refreshPreview();
+watch(previewMaxRows, () => {
+  if (nodeItem.value?.response_data) refreshPreview();
 });
 
 watch(showFileDialog, (isOpen) => {
@@ -440,7 +411,6 @@ async function handleApply() {
   try {
     nodeItem.value.formData = buildFormPayload();
     await editorStore.editNodeItemFormData(nodeItem.value);
-    await renderTablePreview();
     $q.notify({ type: 'positive', message: 'JSON applied successfully' });
   } catch {
     $q.notify({ type: 'negative', message: 'Failed to apply JSON' });
@@ -457,7 +427,6 @@ const { clearConfiguration } = useNodePanelClear({
   resetLocalState: () => {
     clearSelection();
     previewMaxRows.value = 5;
-    formData.value.preview_max_rows = 5;
   },
   buildFormPayload: () => buildFormPayload(),
   isBusy: applying,

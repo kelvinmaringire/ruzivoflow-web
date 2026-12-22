@@ -61,7 +61,8 @@
             <WorkflowAiPrompt
               v-if="workflowId"
               :workflow-id="workflowId"
-              @assistant-response="$emit('assistant-response', $event)"
+              :node-items="nodeItems"
+              @apply-change="emit('ai-apply-change', $event)"
             />
           </q-expansion-item>
         </template>
@@ -82,9 +83,14 @@ defineProps({
     type: Array,
     default: () => [],
   },
+  /** The canvas's node items, so the AI prompt can use the data its read nodes load. */
+  nodeItems: {
+    type: Array,
+    default: () => [],
+  },
 });
 
-const emit = defineEmits(['drag-start', 'assistant-response']);
+const emit = defineEmits(['drag-start', 'ai-apply-change']);
 
 function isMiscellaneousCategory(cat) {
   return /miscellaneous/i.test(String(cat?.name ?? ''));

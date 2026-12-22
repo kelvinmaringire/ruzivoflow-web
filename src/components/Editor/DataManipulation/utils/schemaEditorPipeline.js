@@ -11,6 +11,7 @@ export const SCHEMA_VERSION = 1;
 
 /** Deterministic server-side execution order (not UI list order). */
 export const EXECUTION_ORDER = [
+  'add_rows',
   'rename',
   'drop',
   'duplicate',
@@ -20,6 +21,8 @@ export const EXECUTION_ORDER = [
   'rank',
   'calculate',
 ];
+
+export const ADD_ROWS_LIMIT = 200;
 
 export const PANDAS_DTYPE_MAP = {
   string: 'string',
@@ -181,12 +184,14 @@ export function defaultStepFlags(step) {
 
 function defaultStepConfig(step) {
   switch (step) {
+    case 'add_rows':
+      return { rows: [] };
     case 'rename':
       return { renames: [] };
     case 'reorder':
       return { column_order: [] };
     case 'drop':
-      return { columns: [] };
+      return { mode: 'drop', columns: [] };
     case 'duplicate':
       return { duplicates: [] };
     case 'dtypes':
@@ -212,6 +217,10 @@ export function defaultPipeline() {
 }
 
 const SAVED_CONFIG_MERGE_HANDLERS = {
+  add_rows(found) {
+    if (!Array.isArray(found.config?.rows)) return null;
+    return { rows: found.config.rows.map((row) => ({ ...row })) };
+  },
   rename(found) {
     if (!Array.isArray(found.config?.renames)) return null;
     return {
@@ -227,7 +236,10 @@ const SAVED_CONFIG_MERGE_HANDLERS = {
   },
   drop(found) {
     if (!Array.isArray(found.config?.columns)) return null;
-    return { columns: uniqueStrings(found.config.columns) };
+    return {
+      mode: found.config.mode === 'keep' ? 'keep' : 'drop',
+      columns: uniqueStrings(found.config.columns),
+    };
   },
   duplicate(found) {
     if (!Array.isArray(found.config?.duplicates)) return null;
@@ -318,14 +330,115 @@ export function mergePipelineFromSaved(saved) {
   });
 }
 
+// ---------------------------------------------------------------------------
+// Column tracking: which names exist by the time a later step runs
+// ---------------------------------------------------------------------------
+
+function enabledStep(pipeline, step) {
+  return (pipeline || []).find((e) => e.step === step && e.enabled);
+}
+
+/**
+ * Upstream names after the Rename step, position for position. A rename that
+ * would collide is left at its old name (the run rejects it anyway), so the
+ * names stay unique while the user is still typing.
+ * @param {object[]} pipeline
+ * @param {string[]} upstreamColumns
+ * @returns {string[]}
+ */
+export function columnsAfterRename(pipeline, upstreamColumns) {
+  const columns = upstreamColumns || [];
+  const mapping = new Map();
+  (enabledStep(pipeline, 'rename')?.config?.renames || []).forEach((r) => {
+    const to = sanitizeColumnName(r.to);
+    if (r.from && to) mapping.set(r.from, to);
+  });
+  const renamed = columns.map((c) => mapping.get(c) ?? c);
+  return renamed.map((name, i) => (
+    renamed.indexOf(name) === renamed.lastIndexOf(name) ? name : columns[i]
+  ));
+}
+
+/**
+ * The columns that reach the Reorder step: after rename, drop/keep and duplicate.
+ * @param {object[]} pipeline
+ * @param {string[]} upstreamColumns
+ * @returns {string[]}
+ */
+export function columnsBeforeReorder(pipeline, upstreamColumns) {
+  let columns = columnsAfterRename(pipeline, upstreamColumns);
+
+  const drop = enabledStep(pipeline, 'drop')?.config;
+  if (drop?.columns?.length) {
+    const listed = new Set(drop.columns);
+    const keep = drop.mode === 'keep';
+    columns = columns.filter((c) => listed.has(c) === keep);
+  }
+
+  const copies = (enabledStep(pipeline, 'duplicate')?.config?.duplicates || [])
+    .filter((d) => d.column)
+    .map((d) => sanitizeColumnName(d.new_name))
+    .filter(Boolean);
+  return uniqueStrings([...columns, ...copies]);
+}
+
+/**
+ * Keep the user's order, drop names that are gone, and put each new name after
+ * its neighbour in `columns` (so an untouched order stays the table's order).
+ */
+function syncColumnOrder(order, columns) {
+  if (!order?.length) return [...columns];
+  const result = order.filter((c) => columns.includes(c));
+  columns.forEach((column, i) => {
+    if (result.includes(column)) return;
+    const at = i === 0 ? 0 : result.indexOf(columns[i - 1]) + 1;
+    result.splice(at, 0, column);
+  });
+  return result;
+}
+
+/**
+ * Update the drop/keep and reorder selections, in place, to names that still exist.
+ * @param {object[]} pipeline
+ * @param {string[]} upstreamColumns
+ */
+export function syncColumnReferences(pipeline, upstreamColumns) {
+  const drop = (pipeline || []).find((e) => e.step === 'drop');
+  if (drop) {
+    const available = new Set(columnsAfterRename(pipeline, upstreamColumns));
+    const kept = (drop.config.columns || []).filter((c) => available.has(c));
+    if (kept.length !== (drop.config.columns || []).length) drop.config.columns = kept;
+  }
+  const reorder = (pipeline || []).find((e) => e.step === 'reorder');
+  if (reorder) {
+    reorder.config.column_order = syncColumnOrder(
+      reorder.config.column_order,
+      columnsBeforeReorder(pipeline, upstreamColumns),
+    );
+  }
+}
+
+/**
+ * Carry the drop/keep and reorder selections across a change of rename rules.
+ * `before` and `after` are columnsAfterRename() results for the same table.
+ * @param {object[]} pipeline
+ * @param {string[]} before
+ * @param {string[]} after
+ */
+export function followRenames(pipeline, before, after) {
+  const names = new Map(before.map((name, i) => [name, after[i]]));
+  const follow = (list) => (list || []).map((c) => names.get(c) ?? c);
+  (pipeline || []).forEach((entry) => {
+    if (entry.step === 'drop') entry.config.columns = follow(entry.config.columns);
+    if (entry.step === 'reorder') entry.config.column_order = follow(entry.config.column_order);
+  });
+}
+
 const PRUNE_STEP_HANDLERS = {
   rename(entry, cols) {
     entry.config.renames = (entry.config.renames || []).filter(
       (r) => !r.from || cols.has(r.from),
     );
-  },
-  drop(entry, cols) {
-    entry.config.columns = (entry.config.columns || []).filter((c) => cols.has(c));
   },
   duplicate(entry, cols) {
     entry.config.duplicates = (entry.config.duplicates || []).map((d) => ({
@@ -352,16 +465,6 @@ const PRUNE_STEP_HANDLERS = {
       partition_by: (r.partition_by || []).filter((c) => cols.has(c)),
     }));
   },
-  reorder(entry, cols, upstreamColumns) {
-    const order = entry.config.column_order || [];
-    if (!order.length && upstreamColumns?.length) {
-      entry.config.column_order = [...upstreamColumns];
-      return;
-    }
-    const kept = order.filter((c) => cols.has(c));
-    const added = upstreamColumns.filter((c) => !kept.includes(c));
-    entry.config.column_order = [...kept, ...added];
-  },
 };
 
 /**
@@ -373,7 +476,7 @@ export function prunePipelineForColumns(pipeline, upstreamColumns, options = {})
   const { knownDtypeMap = null } = options;
   const cols = new Set(upstreamColumns || []);
 
-  return (pipeline || []).map((entry) => {
+  const pruned = (pipeline || []).map((entry) => {
     const next = cloneJson(entry);
     const prune = PRUNE_STEP_HANDLERS[entry.step];
     if (prune) {
@@ -381,11 +484,46 @@ export function prunePipelineForColumns(pipeline, upstreamColumns, options = {})
     }
     return next;
   });
+  // Drop/keep and reorder run after rename, so they check against its output.
+  syncColumnReferences(pruned, upstreamColumns || []);
+  return pruned;
 }
 
 // ---------------------------------------------------------------------------
 // Validation
 // ---------------------------------------------------------------------------
+
+/**
+ * The typed rows with blank cells removed, leaving out rows that are all blank.
+ * @param {object[]|null|undefined} rows
+ * @returns {object[]}
+ */
+export function filledRows(rows) {
+  return (rows || [])
+    .map((row) => Object.fromEntries(
+      Object.entries(row || {}).filter(([, v]) => String(v ?? '').trim() !== ''),
+    ))
+    .filter((row) => Object.keys(row).length > 0);
+}
+
+/**
+ * Columns that have typed values but are no longer in the input.
+ * @param {object[]|null|undefined} rows
+ * @param {string[]} columns
+ * @returns {string[]}
+ */
+export function staleRowColumns(rows, columns) {
+  const known = new Set(columns || []);
+  const used = filledRows(rows).flatMap((row) => Object.keys(row));
+  return [...new Set(used)].filter((c) => !known.has(c));
+}
+
+function validateAddRowsStep(entry) {
+  const count = filledRows(entry.config?.rows).length;
+  if (!count) return 'Add rows: type at least one value.';
+  if (count > ADD_ROWS_LIMIT) return `Add rows: at most ${ADD_ROWS_LIMIT} rows.`;
+  return null;
+}
 
 function validateRenameStep(entry) {
   const renames = entry.config?.renames || [];
@@ -413,7 +551,11 @@ function validateRenameStep(entry) {
 
 function validateDropStep(entry) {
   const columns = uniqueStrings(entry.config?.columns);
-  if (!columns.length) return 'Drop: select at least one column to remove.';
+  if (!columns.length) {
+    return entry.config?.mode === 'keep'
+      ? 'Keep: select at least one column to keep.'
+      : 'Drop: select at least one column to remove.';
+  }
   return null;
 }
 
@@ -503,6 +645,7 @@ function validateCalculateStep(entry) {
 }
 
 const STEP_VALIDATORS = {
+  add_rows: validateAddRowsStep,
   rename: validateRenameStep,
   drop: validateDropStep,
   duplicate: validateDuplicateStep,
@@ -532,6 +675,12 @@ export function validatePipeline(pipeline) {
 // Backend compilation
 // ---------------------------------------------------------------------------
 
+function compileAddRowsOp(entry) {
+  const rows = filledRows(entry.config?.rows);
+  if (!rows.length) return null;
+  return { op: 'add_rows', rows, strict: entry.strict !== false };
+}
+
 function compileRenameOp(entry) {
   const mapping = {};
   (entry.config?.renames || []).forEach((r) => {
@@ -554,6 +703,7 @@ function compileDropOp(entry) {
     op: 'drop',
     columns,
     strict: entry.strict !== false,
+    ...(entry.config.mode === 'keep' ? { mode: 'keep' } : {}),
   };
 }
 
@@ -658,6 +808,7 @@ function compileCalculateOp(entry) {
 }
 
 const COMPILE_OPS = {
+  add_rows: compileAddRowsOp,
   rename: compileRenameOp,
   drop: compileDropOp,
   duplicate: compileDuplicateOp,

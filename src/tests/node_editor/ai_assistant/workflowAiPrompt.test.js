@@ -5,16 +5,10 @@ import { mount } from '@vue/test-utils';
 import { reactive, nextTick } from 'vue';
 
 /**
- * The workflow AI prompt box. A prompt here builds nodes on the user's canvas,
- * so the guards in front of the request are the substance: too-short prompts
- * waste a paid model call, a signed-out send would 401 silently, and a plan
- * without the assistant must not reach the endpoint at all.
- *
- * Mounted rather than unit-tested because the behaviour worth pinning lives in
- * lifecycle and watchers — the prompt is restored from localStorage on mount
- * and re-persisted on every keystroke, and losing a half-written prompt on a
- * page reload is the kind of bug that only shows up once the component is
- * actually mounted.
+ * The workflow AI prompt box. The assistant backend was removed (it will be
+ * rebuilt on LangChain), so this component is UI only: a textarea with
+ * attachments, length guards and a plan gate. Send emits `submit` and must
+ * never talk to the server itself.
  *
  * Quasar components are left unregistered so they render as inert custom
  * elements: slot content (the real <textarea>) still renders and click
@@ -44,7 +38,6 @@ import WorkflowAiPrompt from 'src/components/Editor/WorkflowAiPrompt.vue';
 
 const WORKFLOW_ID = 42;
 const PROMPT_KEY = `workflow-ai-prompt:${WORKFLOW_ID}`;
-const HISTORY_KEY = `workflow-ai-history:${WORKFLOW_ID}`;
 
 /** Comfortably over the 20-character minimum. */
 const VALID_PROMPT = 'Read sales.csv and chart revenue by region';
@@ -94,7 +87,6 @@ beforeEach(() => {
   notify.mockClear();
   api.get.mockReset();
   api.post.mockReset();
-  api.get.mockResolvedValue({ data: { status: 'none' } });
 });
 
 afterEach(() => {
@@ -125,25 +117,7 @@ describe('mounting', () => {
     expect(wrapper.find('textarea').element.value).toBe('a prompt I was still writing');
   });
 
-  it('restores prompt history', async () => {
-    window.localStorage.setItem(HISTORY_KEY, JSON.stringify([{
-      id: '1', prompt: 'older', message: '', createdAt: '2026-06-01T07:00:00Z',
-    }]));
-    const wrapper = mountPrompt();
-    await nextTick();
-
-    expect(wrapper.vm.history).toHaveLength(1);
-  });
-
-  it('survives corrupt stored history', async () => {
-    window.localStorage.setItem(HISTORY_KEY, 'not json');
-    const wrapper = mountPrompt();
-    await nextTick();
-
-    expect(wrapper.vm.history).toEqual([]);
-  });
-
-  it('loads the plan entitlements that gate the assistant', async () => {
+  it('loads the plan entitlements that gate the prompt', async () => {
     const wrapper = mountPrompt();
     await settle();
 
@@ -152,11 +126,31 @@ describe('mounting', () => {
     expect(wrapper.vm.aiPromptDisabled).toBe(false);
   });
 
-  it('does not call the assistant endpoint while signed out', async () => {
-    mountPrompt({ token: null });
+  it('makes no API call of its own on mount', async () => {
+    mountPrompt();
     await settle();
 
     expect(api.get).not.toHaveBeenCalled();
+    expect(api.post).not.toHaveBeenCalled();
+  });
+
+  it('offers the conversation history, which opens the history dialog', async () => {
+    const wrapper = mountPrompt();
+    const button = wrapper.find('.ai-prompt-history');
+    expect(button.exists()).toBe(true);
+    expect(button.attributes('aria-label')).toBe('Conversation history');
+
+    await button.trigger('click');
+    expect(wrapper.vm.showHistory).toBe(true);
+  });
+
+  it('puts an "ask again" question back in the box without sending it', async () => {
+    const wrapper = mountPrompt();
+    wrapper.vm.askAgain('Chart revenue by region for each quarter');
+    await nextTick();
+
+    expect(wrapper.vm.prompt).toBe('Chart revenue by region for each quarter');
+    expect(api.post).not.toHaveBeenCalled();
   });
 });
 
@@ -175,8 +169,8 @@ describe('the plan gate', () => {
     await nextTick();
 
     expect(wrapper.vm.canSend).toBe(false);
-    await wrapper.vm.handleSend();
-    expect(api.post).not.toHaveBeenCalled();
+    wrapper.vm.handleSend();
+    expect(wrapper.emitted('submit')).toBeUndefined();
   });
 
   it('does not open the documents picker', () => {
@@ -211,8 +205,8 @@ describe('send guards', () => {
     await nextTick();
 
     expect(wrapper.vm.canSend).toBe(false);
-    await wrapper.vm.handleSend();
-    expect(api.post).not.toHaveBeenCalled();
+    wrapper.vm.handleSend();
+    expect(wrapper.emitted('submit')).toBeUndefined();
   });
 
   it('counts trimmed characters, so whitespace does not unlock send', async () => {
@@ -239,166 +233,43 @@ describe('send guards', () => {
 
     expect(wrapper.find('.ai-prompt-min-hint').text()).toBe('5/20');
   });
-
-  it('refuses to send while signed out and says so', async () => {
-    const wrapper = mountPrompt({ token: null });
-    wrapper.vm.prompt = VALID_PROMPT;
-    await nextTick();
-
-    await wrapper.vm.handleSend();
-
-    expect(api.post).not.toHaveBeenCalled();
-    expect(notify).toHaveBeenCalledWith({
-      type: 'negative',
-      message: 'You must be logged in to use the AI assistant',
-    });
-  });
-
-  it('will not fire a second request while one is in flight', async () => {
-    const wrapper = mountPrompt();
-    api.post.mockReturnValue(new Promise(() => {}));
-    wrapper.vm.prompt = VALID_PROMPT;
-    await nextTick();
-
-    void wrapper.vm.handleSend();
-    await nextTick();
-    await wrapper.vm.handleSend();
-
-    expect(api.post).toHaveBeenCalledTimes(1);
-    expect(wrapper.vm.canSend).toBe(false);
-  });
 });
 
 describe('sending', () => {
-  it('posts the trimmed prompt to the workflow assistant endpoint', async () => {
+  it('emits the trimmed prompt and attached document ids without calling the API', async () => {
     const wrapper = mountPrompt();
-    api.post.mockResolvedValue({ data: { message: 'done' } });
+    wrapper.vm.attachedDocuments = [doc(7), doc(9)];
     wrapper.vm.prompt = `  ${VALID_PROMPT}  `;
     await nextTick();
 
-    await wrapper.vm.handleSend();
+    wrapper.vm.handleSend();
 
-    const [url, body, config] = api.post.mock.calls[0];
-    expect(url).toBe(`api/node_editor/${WORKFLOW_ID}/assistant/`);
-    expect(body).toEqual({ prompt: VALID_PROMPT, document_ids: [] });
-    expect(config.headers.Authorization).toBe('Bearer access-token');
-  });
-
-  it('sends the attached document ids', async () => {
-    const wrapper = mountPrompt();
-    api.post.mockResolvedValue({ data: {} });
-    wrapper.vm.attachedDocuments = [doc(7), doc(9)];
-    wrapper.vm.prompt = VALID_PROMPT;
-    await nextTick();
-
-    await wrapper.vm.handleSend();
-
-    expect(api.post.mock.calls[0][1].document_ids).toEqual([7, 9]);
-  });
-
-  it('hands the response to the canvas', async () => {
-    const wrapper = mountPrompt();
-    const data = { message: 'Created 3 nodes', node_items: [{ id: 1 }] };
-    api.post.mockResolvedValue({ data });
-    wrapper.vm.prompt = VALID_PROMPT;
-    await nextTick();
-
-    await wrapper.vm.handleSend();
-
-    expect(wrapper.emitted('assistant-response')).toHaveLength(1);
-    expect(wrapper.emitted('assistant-response')[0][0]).toEqual(data);
-  });
-
-  it('clears attachments once they have been turned into nodes', async () => {
-    const wrapper = mountPrompt();
-    api.post.mockResolvedValue({ data: { node_items: [{ id: 1 }] } });
-    wrapper.vm.attachedDocuments = [doc(7)];
-    wrapper.vm.prompt = VALID_PROMPT;
-    await nextTick();
-
-    await wrapper.vm.handleSend();
-
-    expect(wrapper.vm.attachedDocuments).toEqual([]);
-  });
-
-  it('keeps attachments when the assistant built nothing', async () => {
-    /** The user will likely retry with the same file rather than reattach it. */
-    const wrapper = mountPrompt();
-    api.post.mockResolvedValue({ data: { message: 'I need more detail' } });
-    wrapper.vm.attachedDocuments = [doc(7)];
-    wrapper.vm.prompt = VALID_PROMPT;
-    await nextTick();
-
-    await wrapper.vm.handleSend();
-
-    expect(wrapper.vm.attachedDocuments).toHaveLength(1);
-  });
-
-  it('reports a failure with the reason the server gave', async () => {
-    const wrapper = mountPrompt();
-    api.post.mockRejectedValue({ response: { data: { detail: 'Prompt was rejected' } } });
-    wrapper.vm.prompt = VALID_PROMPT;
-    await nextTick();
-
-    await wrapper.vm.handleSend();
-
-    expect(notify).toHaveBeenCalledWith({
-      type: 'negative',
-      message: 'Failed to send prompt',
-      caption: 'Prompt was rejected',
-    });
-  });
-
-  it('falls back to the transport error when the server explained nothing', async () => {
-    const wrapper = mountPrompt();
-    api.post.mockRejectedValue(new Error('Network Error'));
-    wrapper.vm.prompt = VALID_PROMPT;
-    await nextTick();
-
-    await wrapper.vm.handleSend();
-
-    expect(notify.mock.calls[0][0].caption).toBe('Network Error');
-  });
-
-  it('emits nothing and re-enables send after a failure', async () => {
-    const wrapper = mountPrompt();
-    api.post.mockRejectedValue(new Error('Network Error'));
-    wrapper.vm.prompt = VALID_PROMPT;
-    await nextTick();
-
-    await wrapper.vm.handleSend();
-
-    expect(wrapper.emitted('assistant-response')).toBeUndefined();
-    expect(wrapper.vm.sending).toBe(false);
-    expect(wrapper.vm.canSend).toBe(true);
+    expect(wrapper.emitted('submit')).toEqual([[{ prompt: VALID_PROMPT, documentIds: [7, 9] }]]);
+    expect(api.post).not.toHaveBeenCalled();
   });
 
   it('sends when the send button is clicked', async () => {
     const wrapper = mountPrompt();
-    api.post.mockResolvedValue({ data: {} });
     wrapper.vm.prompt = VALID_PROMPT;
     await nextTick();
 
     await wrapper.find('.ai-prompt-send').trigger('click');
-    await nextTick();
 
-    expect(api.post).toHaveBeenCalledTimes(1);
+    expect(wrapper.emitted('submit')).toHaveLength(1);
   });
 });
 
 describe('keyboard', () => {
   it('Enter sends', async () => {
     const wrapper = mountPrompt();
-    api.post.mockResolvedValue({ data: {} });
     wrapper.vm.prompt = VALID_PROMPT;
     await nextTick();
 
     const event = { key: 'Enter', shiftKey: false, preventDefault: vi.fn() };
     wrapper.vm.onKeydown(event);
-    await nextTick();
 
     expect(event.preventDefault).toHaveBeenCalled();
-    expect(api.post).toHaveBeenCalledTimes(1);
+    expect(wrapper.emitted('submit')).toHaveLength(1);
   });
 
   it('Shift+Enter writes a newline instead of sending', async () => {
@@ -408,10 +279,9 @@ describe('keyboard', () => {
 
     const event = { key: 'Enter', shiftKey: true, preventDefault: vi.fn() };
     wrapper.vm.onKeydown(event);
-    await nextTick();
 
     expect(event.preventDefault).not.toHaveBeenCalled();
-    expect(api.post).not.toHaveBeenCalled();
+    expect(wrapper.emitted('submit')).toBeUndefined();
   });
 
   it('Enter on a too-short prompt does nothing', async () => {
@@ -420,9 +290,8 @@ describe('keyboard', () => {
     await nextTick();
 
     wrapper.vm.onKeydown({ key: 'Enter', shiftKey: false, preventDefault: vi.fn() });
-    await nextTick();
 
-    expect(api.post).not.toHaveBeenCalled();
+    expect(wrapper.emitted('submit')).toBeUndefined();
   });
 });
 
@@ -452,103 +321,6 @@ describe('prompt persistence', () => {
     await nextTick();
 
     expect(wrapper.vm.prompt).toBe('still typing');
-  });
-});
-
-describe('history', () => {
-  it('records the prompt and reply after a send', async () => {
-    const wrapper = mountPrompt();
-    api.post.mockResolvedValue({ data: { message: 'Created 3 nodes', summary: 'a summary' } });
-    wrapper.vm.prompt = VALID_PROMPT;
-    await nextTick();
-
-    await wrapper.vm.handleSend();
-
-    expect(wrapper.vm.history).toHaveLength(1);
-    expect(wrapper.vm.history[0]).toMatchObject({
-      prompt: VALID_PROMPT,
-      message: 'Created 3 nodes',
-      summary: 'a summary',
-    });
-  });
-
-  it('persists history so it survives a reload', async () => {
-    const wrapper = mountPrompt();
-    api.post.mockResolvedValue({ data: { message: 'done' } });
-    wrapper.vm.prompt = VALID_PROMPT;
-    await nextTick();
-
-    await wrapper.vm.handleSend();
-
-    const stored = JSON.parse(window.localStorage.getItem(HISTORY_KEY));
-    expect(stored).toHaveLength(1);
-    expect(stored[0].prompt).toBe(VALID_PROMPT);
-  });
-
-  it('records nothing when the send failed', async () => {
-    const wrapper = mountPrompt();
-    api.post.mockRejectedValue(new Error('Network Error'));
-    wrapper.vm.prompt = VALID_PROMPT;
-    await nextTick();
-
-    await wrapper.vm.handleSend();
-
-    expect(wrapper.vm.history).toEqual([]);
-  });
-
-  it('shows the newest prompt first', async () => {
-    const wrapper = mountPrompt();
-    wrapper.vm.history = [
-      { id: '1', prompt: 'first', createdAt: '2026-06-01T07:00:00Z' },
-      { id: '2', prompt: 'second', createdAt: '2026-06-02T07:00:00Z' },
-    ];
-    await nextTick();
-
-    expect(wrapper.vm.orderedHistory.map((h) => h.prompt)).toEqual(['second', 'first']);
-  });
-
-  it('drops the oldest entries past the cap', async () => {
-    const wrapper = mountPrompt();
-    api.post.mockResolvedValue({ data: { message: 'done' } });
-    wrapper.vm.history = Array.from({ length: 100 }, (_, i) => ({
-      id: `${i}`, prompt: `prompt ${i}`, createdAt: '2026-06-01T07:00:00Z',
-    }));
-    wrapper.vm.prompt = VALID_PROMPT;
-    await nextTick();
-
-    await wrapper.vm.handleSend();
-
-    expect(wrapper.vm.history).toHaveLength(100);
-    expect(wrapper.vm.history[0].prompt).toBe('prompt 1');
-    expect(wrapper.vm.history[99].prompt).toBe(VALID_PROMPT);
-  });
-
-  it('sanitizes a stored reply before it is rendered', () => {
-    const wrapper = mountPrompt();
-    const html = wrapper.vm.renderHistoryMessage('<script>alert(1)</script>');
-    expect(html).not.toContain('<script');
-  });
-
-  it('renders markdown in a stored reply', () => {
-    const wrapper = mountPrompt();
-    expect(wrapper.vm.renderHistoryMessage('# Plan')).toContain('<h1>Plan</h1>');
-  });
-
-  it('formats timestamps and tolerates a missing one', () => {
-    const wrapper = mountPrompt();
-    expect(wrapper.vm.formatHistoryDate('2026-06-01T07:00:00Z'))
-      .toBe('formatted(2026-06-01T07:00:00Z)');
-    expect(wrapper.vm.formatHistoryDate(null)).toBe('');
-  });
-
-  it('offers the history dialog only once there is history', async () => {
-    const wrapper = mountPrompt();
-    expect(wrapper.find('.ai-prompt-history').attributes('disable')).toBe('true');
-
-    wrapper.vm.history = [{ id: '1', prompt: 'a', createdAt: '2026-06-01T07:00:00Z' }];
-    await nextTick();
-
-    expect(wrapper.find('.ai-prompt-history').attributes('disable')).toBe('false');
   });
 });
 
@@ -628,50 +400,6 @@ describe('attachments', () => {
       type: 'negative', message: 'Failed to load documents',
     });
     expect(wrapper.vm.loading).toBe(false);
-  });
-});
-
-describe('restoring a saved assistant session', () => {
-  it('restores the prompt the backend had saved', async () => {
-    api.get.mockResolvedValue({ data: { status: 'saved', prompt: 'saved on the server' } });
-    const wrapper = mountPrompt();
-    await settle();
-
-    expect(api.get).toHaveBeenCalledWith(
-      `api/node_editor/${WORKFLOW_ID}/assistant/`,
-      { headers: { Authorization: 'Bearer access-token' } },
-    );
-    expect(wrapper.vm.prompt).toBe('saved on the server');
-  });
-
-  it('reattaches the saved document', async () => {
-    api.get.mockResolvedValue({ data: { status: 'saved', prompt: 'x', file_id: 7 } });
-    const wrapper = mountPrompt();
-    stores.content.fetchDocuments = vi.fn().mockImplementation(() => {
-      stores.content.documents = [doc(7, 'sales')];
-      return Promise.resolve();
-    });
-    await settle();
-
-    expect(wrapper.vm.attachedDocuments.map((d) => d.id)).toEqual([7]);
-  });
-
-  it('ignores a response with nothing saved', async () => {
-    api.get.mockResolvedValue({ data: { status: 'none', prompt: 'ignore me' } });
-    const wrapper = mountPrompt();
-    await settle();
-
-    expect(wrapper.vm.prompt).toBe('');
-  });
-
-  it('keeps the locally restored prompt when the request fails', async () => {
-    window.localStorage.setItem(PROMPT_KEY, 'local draft');
-    api.get.mockRejectedValue(new Error('Network Error'));
-    const wrapper = mountPrompt();
-    await settle();
-
-    expect(wrapper.vm.prompt).toBe('local draft');
-    expect(notify).not.toHaveBeenCalled();
   });
 });
 

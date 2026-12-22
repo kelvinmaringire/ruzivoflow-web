@@ -138,14 +138,113 @@
                       />
                     </div>
                     <q-checkbox
-                      v-else-if="entry.enabled && entry.step !== 'dtypes'"
+                      v-else-if="entry.enabled && !['add_rows', 'dtypes'].includes(entry.step)"
                       v-model="entry.strict"
                       label="Strict mode (fail on invalid values)"
                       dark
                       class="schema-check"
                     />
 
-                    <template v-if="entry.step === 'rename'">
+                    <template v-if="entry.step === 'add_rows'">
+                      <p class="text-body2 text-grey-5 q-mb-none">
+                        New rows go below the input's rows, then through the other steps.
+                        Leave a field blank for no value.
+                      </p>
+                      <q-banner
+                        v-if="staleColumns(entry).length"
+                        dense
+                        rounded
+                        class="bg-warning text-black"
+                      >
+                        No longer in the input: {{ staleColumns(entry).join(', ') }}.
+                        The values typed for them are discarded when you apply.
+                      </q-banner>
+                      <div
+                        v-if="entry.config.rows.length"
+                        class="schema-rows-scroll"
+                      >
+                        <table class="schema-rows-table">
+                          <thead>
+                            <tr>
+                              <th scope="col">
+                                #
+                              </th>
+                              <th
+                                v-for="col in availableColumns"
+                                :key="col"
+                                scope="col"
+                              >
+                                {{ col }}
+                                <span
+                                  v-if="inputTypes[col]"
+                                  class="text-grey-6"
+                                >({{ TYPE_LABELS[inputTypes[col]] }})</span>
+                              </th>
+                              <th aria-label="Remove row" />
+                            </tr>
+                          </thead>
+                          <tbody>
+                            <tr
+                              v-for="(row, ri) in entry.config.rows"
+                              :key="`row-${ri}`"
+                            >
+                              <td class="text-grey-6">
+                                {{ ri + 1 }}
+                              </td>
+                              <td
+                                v-for="col in availableColumns"
+                                :key="col"
+                              >
+                                <q-select
+                                  v-if="inputTypes[col] === 'bool'"
+                                  v-model="row[col]"
+                                  :options="booleanOptions"
+                                  :aria-label="`${col}, new row ${ri + 1}`"
+                                  clearable
+                                  dense
+                                  outlined
+                                  dark
+                                  class="schema-field schema-rows-table__field"
+                                />
+                                <q-input
+                                  v-else
+                                  v-model="row[col]"
+                                  :type="INPUT_TYPES[inputTypes[col]] ?? 'text'"
+                                  :aria-label="`${col}, new row ${ri + 1}`"
+                                  dense
+                                  outlined
+                                  dark
+                                  class="schema-field schema-rows-table__field"
+                                />
+                              </td>
+                              <td>
+                                <q-btn
+                                  flat
+                                  round
+                                  icon="delete_outline"
+                                  color="grey-5"
+                                  padding="sm"
+                                  :aria-label="`Remove new row ${ri + 1}`"
+                                  @click="entry.config.rows.splice(ri, 1)"
+                                />
+                              </td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+                      <q-btn
+                        flat
+                        no-caps
+                        icon="add"
+                        label="Add row"
+                        padding="sm md"
+                        class="self-start"
+                        :disable="entry.config.rows.length >= ADD_ROWS_LIMIT"
+                        @click="addRow(entry)"
+                      />
+                    </template>
+
+                    <template v-else-if="entry.step === 'rename'">
                       <div
                         v-for="(row, ri) in entry.config.renames"
                         :key="`rename-${ri}`"
@@ -199,12 +298,29 @@
                     </template>
 
                     <template v-else-if="entry.step === 'drop'">
+                      <q-btn-toggle
+                        :model-value="entry.config.mode"
+                        :options="dropModeOptions"
+                        no-caps
+                        unelevated
+                        dense
+                        padding="xs md"
+                        toggle-color="primary"
+                        class="schema-mode-toggle self-start"
+                        aria-label="Drop or keep the selected columns"
+                        @update:model-value="setDropMode(entry, $event)"
+                      />
                       <q-select
                         v-model="entry.config.columns"
-                        :options="columnOptions"
-                        label="Columns to remove"
+                        :options="dropColumnOptions"
+                        :label="entry.config.mode === 'keep'
+                          ? 'Columns to keep' : 'Columns to remove'"
+                        :hint="dropSummary(entry)"
                         multiple
                         use-chips
+                        use-input
+                        input-debounce="0"
+                        @filter="filterDropColumns"
                         emit-value
                         map-options
                         dense
@@ -212,7 +328,15 @@
                         stack-label
                         dark
                         class="schema-field"
-                      />
+                      >
+                        <template #no-option>
+                          <q-item>
+                            <q-item-section class="text-grey-5">
+                              No matching columns
+                            </q-item-section>
+                          </q-item>
+                        </template>
+                      </q-select>
                     </template>
 
                     <template v-else-if="entry.step === 'duplicate'">
@@ -716,6 +840,13 @@ import {
   buildDtypeColumnMap,
   syncDtypeOverridesForColumns,
   countExplicitDtypeOverrides,
+  columnsAfterRename,
+  columnsBeforeReorder,
+  syncColumnReferences,
+  followRenames,
+  filledRows,
+  staleRowColumns,
+  ADD_ROWS_LIMIT,
 } from './utils/schemaEditorPipeline';
 
 defineOptions({ name: 'SchemaEditorNodePanel' });
@@ -733,8 +864,9 @@ const applying = ref(false);
 const dtypeOverridesExpanded = ref(true);
 
 const STEP_META = {
+  add_rows: { label: 'Add rows', icon: 'playlist_add' },
   rename: { label: 'Rename columns', icon: 'drive_file_rename_outline' },
-  drop: { label: 'Drop columns', icon: 'delete_outline' },
+  drop: { label: 'Drop or keep columns', icon: 'delete_outline' },
   duplicate: { label: 'Duplicate columns', icon: 'content_copy' },
   dtypes: { label: 'Change data types', icon: 'data_object' },
   reorder: { label: 'Reorder columns', icon: 'view_column' },
@@ -762,6 +894,29 @@ const dtypeTargetOptions = [
 const sortDirectionOptions = [
   { label: 'Ascending', value: true },
   { label: 'Descending', value: false },
+];
+
+const TYPE_LABELS = {
+  text: 'text',
+  int: 'whole number',
+  float: 'number',
+  decimal: 'number',
+  bool: 'true/false',
+  date: 'date',
+  datetime: 'date & time',
+  duration: 'duration',
+  category: 'category',
+  unsupported: 'leave blank',
+};
+
+// Numbers stay plain text so a typo is reported by name, not silently emptied.
+const INPUT_TYPES = { date: 'date', datetime: 'datetime-local' };
+
+const booleanOptions = ['true', 'false'];
+
+const dropModeOptions = [
+  { label: 'Drop selected', value: 'drop' },
+  { label: 'Keep selected', value: 'keep' },
 ];
 
 const rankMethodOptions = [
@@ -885,6 +1040,12 @@ function stepExpansionCaption(entry) {
   if (entry.enabled !== true) return 'Off — not included when pipeline runs';
 
   switch (entry.step) {
+    case 'add_rows': {
+      const n = filledRows(entry.config.rows).length;
+      return n
+        ? `On · ${n} new row${n === 1 ? '' : 's'}`
+        : 'On · no rows typed yet';
+    }
     case 'rename': {
       const n = entry.config.renames?.length ?? 0;
       return n
@@ -893,8 +1054,9 @@ function stepExpansionCaption(entry) {
     }
     case 'drop': {
       const n = entry.config.columns?.length ?? 0;
+      const verb = entry.config.mode === 'keep' ? 'keep' : 'drop';
       return n
-        ? `On · drop ${n} column${n === 1 ? '' : 's'}`
+        ? `On · ${verb} ${n} column${n === 1 ? '' : 's'}`
         : 'On · no columns selected';
     }
     case 'duplicate': {
@@ -943,6 +1105,39 @@ const columnOptions = computed(() => availableColumns.value.map(
   (col) => ({ label: col, value: col }),
 ));
 
+const renamedColumns = computed(
+  () => columnsAfterRename(pipeline.value, availableColumns.value),
+);
+
+const dropFilter = ref('');
+
+const dropColumnOptions = computed(() => {
+  const needle = dropFilter.value.trim().toLowerCase();
+  return renamedColumns.value
+    .filter((col) => String(col).toLowerCase().includes(needle))
+    .map((col) => ({ label: col, value: col }));
+});
+
+function filterDropColumns(value, update) {
+  update(() => {
+    dropFilter.value = value;
+  });
+}
+
+function setDropMode(entry, mode) {
+  // A "drop" list must never silently turn into a "keep" list.
+  entry.config.mode = mode;
+  entry.config.columns = [];
+}
+
+function dropSummary(entry) {
+  const selected = entry.config.columns?.length ?? 0;
+  const total = renamedColumns.value.length;
+  if (!selected) return `${total} column${total === 1 ? '' : 's'} available · type to search`;
+  const verb = entry.config.mode === 'keep' ? 'Keeps' : 'Drops';
+  return `${verb} ${selected} of ${total} column${total === 1 ? '' : 's'}`;
+}
+
 watch(
   () => props.nodeItemId,
   () => {
@@ -967,8 +1162,27 @@ watch(schemaEditorDtypeMap, () => {
   syncPipelineDtypeOverrides();
 });
 
+// Rename, drop/keep and duplicate change which names later steps can refer to.
+const columnState = computed(() => ({
+  pipeline: pipeline.value,
+  upstream: JSON.stringify(availableColumns.value),
+  renamed: renamedColumns.value,
+  remaining: JSON.stringify(columnsBeforeReorder(pipeline.value, availableColumns.value)),
+}));
+
+watch(columnState, (next, prev) => {
+  const sameTable = next.pipeline === prev.pipeline && next.upstream === prev.upstream;
+  const renamed = JSON.stringify(next.renamed) !== JSON.stringify(prev.renamed);
+  if (sameTable && renamed) {
+    followRenames(pipeline.value, prev.renamed, next.renamed);
+  } else if (next.remaining === prev.remaining) {
+    return;
+  }
+  syncColumnReferences(pipeline.value, availableColumns.value);
+});
+
 function resetColumnOrder(entry) {
-  entry.config.column_order = [...availableColumns.value];
+  entry.config.column_order = columnsBeforeReorder(pipeline.value, availableColumns.value);
 }
 
 function moveColumn(entry, index, delta) {
@@ -979,6 +1193,17 @@ function moveColumn(entry, index, delta) {
   const [item] = copy.splice(index, 1);
   copy.splice(next, 0, item);
   entry.config.column_order = copy;
+}
+
+/** Input column types, reported by this node once it has run. */
+const inputTypes = computed(() => nodeItem.value?.response_data?.stats?.input_types ?? {});
+
+function staleColumns(entry) {
+  return staleRowColumns(entry.config.rows, availableColumns.value);
+}
+
+function addRow(entry) {
+  entry.config.rows.push({});
 }
 
 function addRename(entry) {
@@ -1012,6 +1237,16 @@ function addCalculate(entry) {
 }
 
 async function handleApply() {
+  // The panel has already warned about these.
+  pipeline.value.filter((s) => s.step === 'add_rows').forEach((entry) => {
+    staleColumns(entry).forEach((col) => {
+      entry.config.rows.forEach((row) => {
+        // eslint-disable-next-line no-param-reassign
+        delete row[col];
+      });
+    });
+  });
+
   const validationError = validatePipeline(pipeline.value);
   if (validationError) {
     $q.notify({ type: 'warning', message: validationError });
@@ -1131,6 +1366,27 @@ defineExpose({
 .schema-reorder-list {
   max-height: 280px;
   overflow-y: auto;
+}
+
+.schema-rows-scroll {
+  overflow: auto;
+  max-height: 360px;
+}
+
+.schema-rows-table {
+  border-collapse: collapse;
+  font-size: 13px;
+
+  th,
+  td {
+    padding: 4px 6px;
+    text-align: left;
+    white-space: nowrap;
+  }
+}
+
+.schema-rows-table__field {
+  width: 160px;
 }
 
 .schema-rank-block {

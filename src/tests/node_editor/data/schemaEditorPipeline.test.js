@@ -5,15 +5,20 @@ import {
   SCHEMA_VERSION,
   buildBackendPayload,
   buildDtypeColumnMap,
+  columnsAfterRename,
+  columnsBeforeReorder,
   compilePipelineForBackend,
   countExplicitDtypeOverrides,
   defaultPipeline,
   defaultStepFlags,
+  followRenames,
   mergePipelineFromSaved,
   normalizeNull,
   pandasDtypeToUiType,
   prunePipelineForColumns,
   sanitizeColumnName,
+  staleRowColumns,
+  syncColumnReferences,
   syncDtypeOverridesForColumns,
   toPandasDtype,
   uniqueStrings,
@@ -465,5 +470,109 @@ describe('buildBackendPayload', () => {
 
     expect(stepEntry(reloaded, 'drop').enabled).toBe(true);
     expect(stepEntry(reloaded, 'drop').config.columns).toEqual(['a']);
+  });
+});
+
+describe('keep mode and column tracking', () => {
+  const upstream = ['a', 'b', 'c'];
+  const rename = { renames: [{ from: 'a', to: 'A' }] };
+
+  function renameAndKeep(columns) {
+    return pipelineWith('drop', { config: { mode: 'keep', columns } }).map((e) => (
+      e.step === 'rename' ? { ...e, enabled: true, config: rename } : e
+    ));
+  }
+
+  it('compiles keep mode into the operation', () => {
+    const compiled = compilePipelineForBackend(
+      pipelineWith('drop', { config: { mode: 'keep', columns: ['a'] } }),
+    );
+
+    expect(compiled).toEqual([{
+      op: 'drop', columns: ['a'], strict: true, mode: 'keep',
+    }]);
+  });
+
+  it('restores the mode, treating a step saved without one as drop', () => {
+    const load = (config) => stepEntry(
+      mergePipelineFromSaved([{ step: 'drop', enabled: true, config }]),
+      'drop',
+    ).config.mode;
+
+    expect(load({ mode: 'keep', columns: ['a'] })).toBe('keep');
+    expect(load({ columns: ['a'] })).toBe('drop');
+  });
+
+  it('asks for a column to keep when none is selected', () => {
+    expect(validatePipeline(pipelineWith('drop', { config: { mode: 'keep', columns: [] } })))
+      .toMatch(/keep/i);
+  });
+
+  it('lists the renamed names, leaving a colliding rename alone', () => {
+    expect(columnsAfterRename(renameAndKeep([]), upstream)).toEqual(['A', 'b', 'c']);
+    const colliding = pipelineWith('rename', { config: { renames: [{ from: 'a', to: 'b' }] } });
+    expect(columnsAfterRename(colliding, upstream)).toEqual(upstream);
+  });
+
+  it('keeps a selection of a renamed column when the panel reloads', () => {
+    const pruned = prunePipelineForColumns(renameAndKeep(['A']), upstream);
+
+    expect(stepEntry(pruned, 'drop').config.columns).toEqual(['A']);
+  });
+
+  it('limits reorder to the columns that remain', () => {
+    const pruned = prunePipelineForColumns(renameAndKeep(['c', 'A']), upstream);
+
+    expect(stepEntry(pruned, 'reorder').config.column_order).toEqual(['A', 'c']);
+    expect(columnsBeforeReorder(pruned, upstream)).toEqual(['A', 'c']);
+  });
+
+  it('puts a restored column back where the table has it', () => {
+    const pipeline = pipelineWith('reorder', { config: { column_order: ['a', 'c'] } });
+
+    syncColumnReferences(pipeline, upstream);
+
+    expect(stepEntry(pipeline, 'reorder').config.column_order).toEqual(upstream);
+  });
+
+  it('carries selections across a rename', () => {
+    const pipeline = pipelineWith('drop', { config: { columns: ['a'] } });
+
+    followRenames(pipeline, upstream, ['A', 'b', 'c']);
+
+    expect(stepEntry(pipeline, 'drop').config.columns).toEqual(['A']);
+  });
+});
+
+describe('add rows', () => {
+  const rows = [{ a: '1', b: '' }, { a: ' ', b: null }];
+
+  it('compiles only the typed values', () => {
+    const compiled = compilePipelineForBackend(pipelineWith('add_rows', { config: { rows } }));
+
+    expect(compiled).toEqual([{ op: 'add_rows', rows: [{ a: '1' }], strict: true }]);
+  });
+
+  it('asks for a value when every row is blank', () => {
+    const pipeline = pipelineWith('add_rows', { config: { rows: [{}] } });
+
+    expect(validatePipeline(pipeline)).toMatch(/add rows/i);
+  });
+
+  it('survives being posted and read back', () => {
+    const pipeline = pipelineWith('add_rows', { config: { rows: [{ a: '1' }] } });
+
+    const reloaded = mergePipelineFromSaved(buildBackendPayload(pipeline, 1).schema_pipeline);
+
+    expect(stepEntry(reloaded, 'add_rows').config.rows).toEqual([{ a: '1' }]);
+  });
+
+  it('names typed columns the input no longer has, without discarding them', () => {
+    const pipeline = pipelineWith('add_rows', { config: { rows: [{ a: '1', gone: '2' }] } });
+
+    const pruned = prunePipelineForColumns(pipeline, ['a']);
+
+    expect(stepEntry(pruned, 'add_rows').config.rows).toEqual([{ a: '1', gone: '2' }]);
+    expect(staleRowColumns(stepEntry(pruned, 'add_rows').config.rows, ['a'])).toEqual(['gone']);
   });
 });

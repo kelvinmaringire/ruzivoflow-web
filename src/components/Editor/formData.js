@@ -443,7 +443,8 @@ export const NODE_SCHEMAS = [
               step: {
                 type: 'string',
                 enum: [
-                  'rename', 'drop', 'duplicate', 'dtypes', 'reorder', 'sort', 'rank', 'calculate',
+                  'add_rows', 'rename', 'drop', 'duplicate', 'dtypes', 'reorder', 'sort', 'rank',
+                  'calculate',
                 ],
               },
               enabled: { type: 'boolean', default: false },
@@ -457,10 +458,13 @@ export const NODE_SCHEMAS = [
           },
           default: [
             {
+              step: 'add_rows', enabled: false, strict: true, config: { rows: [] },
+            },
+            {
               step: 'rename', enabled: false, strict: true, config: { renames: [] },
             },
             {
-              step: 'drop', enabled: false, strict: true, config: { columns: [] },
+              step: 'drop', enabled: false, strict: true, config: { mode: 'drop', columns: [] },
             },
             {
               step: 'duplicate', enabled: false, strict: true, config: { duplicates: [] },
@@ -485,9 +489,13 @@ export const NODE_SCHEMAS = [
               step: 'calculate', enabled: false, strict: true, config: { expressions: [] },
             },
           ],
-          description: 'Ordered column operations: rename, drop, duplicate, dtypes, reorder, sort, '
-            + 'rank, calculate. Always runs in that fixed order regardless of panel arrangement.',
+          description: 'Ordered column operations: add_rows, rename, drop, duplicate, dtypes, reorder, sort, '
+            + 'rank, calculate. Always runs in that fixed order regardless of panel arrangement. '
+            + 'The drop step removes its listed columns, or with mode "keep" removes all others. '
+            + 'The add_rows step appends up to 200 typed rows, each an object of input column '
+            + 'name to value text.',
           stepOptions: {
+            drop: { mode: ['drop', 'keep'] },
             dtypes: {
               target_type: [
                 'string', 'int', 'float', 'bool', 'datetime', 'date', 'categorical', 'json', 'list',
