@@ -3,7 +3,7 @@
     <!-- Compact File Picker Section -->
     <div class="row items-center q-gutter-sm q-mb-sm">
       <q-input
-        v-model="selectedFileName"
+        :model-value="selectedFile?.title ?? ''"
         label="CSV File"
         readonly
         filled
@@ -134,17 +134,14 @@
     </q-dialog>
 
     <PlotlyTablePreview
-      ref="tablePreviewRef"
+      v-model:preview-max-rows="previewMaxRows"
       class="q-mt-sm"
       :response-data="nodeItem?.response_data"
       :loading="previewRefreshing || applying"
-      show-row-toggle
-      v-model:preview-max-rows="previewMaxRows"
-      :toggle-disabled="previewRefreshing || applying"
     />
 
     <!-- Statistics (Compact) -->
-    <div v-if="nodeItem?.response_data?.stats" class="stats-container q-mt-sm">
+    <div v-if="stats" class="stats-container q-mt-sm">
       <q-list dense bordered separator dark>
         <q-item>
           <q-item-section>
@@ -154,18 +151,18 @@
         <q-item>
           <q-item-section>
             <q-item-label caption>Rows</q-item-label>
-            <q-item-label>{{ nodeItem?.response_data?.stats?.rows }}</q-item-label>
+            <q-item-label>{{ stats.rows }}</q-item-label>
           </q-item-section>
           <q-item-section>
             <q-item-label caption>Columns</q-item-label>
-            <q-item-label>{{ nodeItem?.response_data?.stats?.columns }}</q-item-label>
+            <q-item-label>{{ stats.columns }}</q-item-label>
           </q-item-section>
         </q-item>
-        <q-item v-if="nodeItem?.response_data?.stats?.column_names?.length">
+        <q-item v-if="stats.column_names?.length">
           <q-item-section>
             <q-item-label caption>Column Names</q-item-label>
             <q-item-label class="text-caption">
-              {{ nodeItem.response_data.stats.column_names.join(', ') }}
+              {{ stats.column_names.join(', ') }}
             </q-item-label>
           </q-item-section>
         </q-item>
@@ -173,7 +170,7 @@
     </div>
 
     <div
-      v-if="!hasTablePreview && !nodeItem?.response_data?.stats"
+      v-if="!hasTablePreview && !stats"
       class="editor-node-placeholder q-mt-md"
     >
       <q-icon
@@ -202,7 +199,6 @@ import DocumentFilePickerList from 'src/components/Files/DocumentFilePickerList.
 import PlotlyTablePreview from '../PlotlyTable/PlotlyTablePreview.vue';
 import {
   normalizePreviewRows,
-  readMaxRowsFromFormData,
   readPreviewMaxRowsFromFormData,
   hasTablePreviewData,
 } from '../PlotlyTable/plotlyTable';
@@ -222,28 +218,20 @@ const showFileDialog = ref(false);
 const selectedFile = ref(null);
 const dialogSelectedFile = ref(null);
 const promotedFileId = ref(null);
-const selectedFileName = ref('');
 const loading = ref(false);
 const applying = ref(false);
 const previewRefreshing = ref(false);
 const previewMaxRows = ref(5);
-const tablePreviewRef = ref(null);
-let skipPreviewRefresh = false;
-
-const formData = ref({
-  file_id: null,
-  node_item_id: props.nodeItemId,
-  preview_max_rows: 5,
-  max_rows: null,
-});
+// Kept apart from selectedFile: the saved id is known before the document list loads.
+const fileId = ref(null);
 
 const nodeItem = computed(() => editorStore.node_items.find(
   (item) => item.id === props.nodeItemId,
 ));
 
+const stats = computed(() => nodeItem.value?.response_data?.stats);
 const hasTablePreview = computed(() => hasTablePreviewData(nodeItem.value?.response_data));
 
-const documents = computed(() => contentapiStore.documents);
 const currentUserId = computed(() => Number(authStore.userId));
 
 const getFileExtension = (fileUrl) => {
@@ -252,45 +240,30 @@ const getFileExtension = (fileUrl) => {
   return parts.length > 1 ? parts.pop().toLowerCase() : '';
 };
 
-const csvFiles = computed(() => documents.value.filter(
+const csvFiles = computed(() => contentapiStore.documents.filter(
   (doc) => doc.uploaded_by_user === currentUserId.value
     && doc.collection === 4
     && getFileExtension(doc.file) === 'csv',
 ));
 
-function syncFormDataFromNode(fd) {
-  if (!fd || typeof fd !== 'object') return;
-  if (fd.file_id) {
-    formData.value.file_id = fd.file_id;
-  }
-  const maxRows = readMaxRowsFromFormData(fd);
-  if (maxRows != null) {
-    formData.value.max_rows = maxRows;
-  }
-  const previewRows = readPreviewMaxRowsFromFormData(fd);
-  if (previewRows == null) return;
-  skipPreviewRefresh = true;
-  previewMaxRows.value = previewRows;
-  formData.value.preview_max_rows = previewRows;
-  skipPreviewRefresh = false;
-}
-
 watch(
   () => nodeItem.value?.formData,
-  (fd) => syncFormDataFromNode(fd),
+  (fd) => {
+    if (fd?.file_id) fileId.value = fd.file_id;
+    const previewRows = readPreviewMaxRowsFromFormData(fd);
+    if (previewRows != null) previewMaxRows.value = previewRows;
+  },
   { immediate: true },
 );
 
 watch(selectedFile, (file) => {
-  formData.value.file_id = file?.id ?? null;
-  selectedFileName.value = file?.title ?? '';
+  fileId.value = file?.id ?? null;
 });
 
 watch(
   () => [nodeItem.value?.formData?.file_id, csvFiles.value.length],
-  ([fileId]) => {
-    if (!fileId || csvFiles.value.length === 0) return;
-    const file = csvFiles.value.find((f) => f.id === fileId);
+  ([savedId]) => {
+    const file = csvFiles.value.find((f) => f.id === savedId);
     if (file && selectedFile.value?.id !== file.id) {
       selectedFile.value = file;
     }
@@ -298,19 +271,13 @@ watch(
   { immediate: true },
 );
 
-async function renderTablePreview() {
-  if (tablePreviewRef.value?.hasPlotlyTable) {
-    await tablePreviewRef.value.renderPlot();
-  }
-}
-
 const formatDate = (dateStr) => {
   if (!dateStr) return '';
   return date.formatDate(dateStr, 'MMM DD, YYYY HH:mm');
 };
 
 const formatFileSize = (bytes) => {
-  if (!bytes || bytes === 0) return '0 Bytes';
+  if (!bytes) return '0 Bytes';
   const k = 1024;
   const sizes = ['Bytes', 'KB', 'MB', 'GB'];
   const i = Math.floor(Math.log(bytes) / Math.log(k));
@@ -322,15 +289,16 @@ const getFileIcon = (fileUrl) => (
 );
 
 function buildFormPayload() {
-  const payload = {
-    file_id: formData.value.file_id,
+  return {
+    file_id: fileId.value,
     node_item_id: props.nodeItemId,
     preview_max_rows: normalizePreviewRows(previewMaxRows.value),
   };
-  if (formData.value.max_rows != null) {
-    payload.max_rows = formData.value.max_rows;
-  }
-  return payload;
+}
+
+async function saveFormData() {
+  nodeItem.value.formData = buildFormPayload();
+  await editorStore.editNodeItemFormData(nodeItem.value);
 }
 
 const refreshDocuments = async () => {
@@ -346,9 +314,7 @@ const refreshDocuments = async () => {
 
 const clearSelection = () => {
   selectedFile.value = null;
-  dialogSelectedFile.value = null;
-  formData.value.file_id = null;
-  selectedFileName.value = '';
+  fileId.value = null;
 };
 
 function confirmFileSelection(file) {
@@ -392,38 +358,24 @@ const handleUploadSuccess = (info) => {
     promotedFileId.value = doc.id;
     dialogSelectedFile.value = doc;
   }
-  refreshDocuments().then(() => {
-    const uploadedFileId = uploaded?.id;
-    if (!uploadedFileId) return;
-    const newFile = csvFiles.value.find((f) => f.id === uploadedFileId);
-    if (newFile) dialogSelectedFile.value = newFile;
-  });
+  refreshDocuments();
 };
 
 const handleUploadError = () => {
   $q.notify({ type: 'negative', message: 'Upload failed. Please try again.' });
 };
 
-async function refreshPreview() {
-  if (!nodeItem.value || !formData.value.file_id) return;
+watch(previewMaxRows, async () => {
+  if (!fileId.value || !nodeItem.value?.response_data) return;
 
   previewRefreshing.value = true;
   try {
-    nodeItem.value.formData = buildFormPayload();
-    await editorStore.editNodeItemFormData(nodeItem.value);
-    await renderTablePreview();
+    await saveFormData();
   } catch {
     $q.notify({ type: 'negative', message: 'Failed to refresh table preview' });
   } finally {
     previewRefreshing.value = false;
   }
-}
-
-watch(previewMaxRows, async (value) => {
-  if (skipPreviewRefresh) return;
-  formData.value.preview_max_rows = normalizePreviewRows(value);
-  if (!formData.value.file_id || !nodeItem.value?.response_data) return;
-  await refreshPreview();
 });
 
 watch(showFileDialog, (isOpen) => {
@@ -438,9 +390,7 @@ watch(showFileDialog, (isOpen) => {
 async function handleApply() {
   applying.value = true;
   try {
-    nodeItem.value.formData = buildFormPayload();
-    await editorStore.editNodeItemFormData(nodeItem.value);
-    await renderTablePreview();
+    await saveFormData();
     $q.notify({ type: 'positive', message: 'CSV applied successfully' });
   } catch {
     $q.notify({ type: 'negative', message: 'Failed to apply CSV' });
@@ -457,9 +407,8 @@ const { clearConfiguration } = useNodePanelClear({
   resetLocalState: () => {
     clearSelection();
     previewMaxRows.value = 5;
-    formData.value.preview_max_rows = 5;
   },
-  buildFormPayload: () => buildFormPayload(),
+  buildFormPayload,
   isBusy: applying,
 });
 

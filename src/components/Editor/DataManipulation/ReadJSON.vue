@@ -134,15 +134,14 @@
     </q-dialog>
 
     <PlotlyTablePreview
+      v-model:preview-max-rows="previewMaxRows"
       class="q-mt-sm"
       :response-data="nodeItem?.response_data"
       :loading="previewRefreshing || applying"
-      v-model:preview-max-rows="previewMaxRows"
-      :toggle-disabled="previewRefreshing || applying"
     />
 
     <!-- Statistics (Compact) -->
-    <div v-if="nodeItem?.response_data?.stats" class="stats-container q-mt-sm">
+    <div v-if="stats" class="stats-container q-mt-sm">
       <q-list dense bordered separator dark>
         <q-item>
           <q-item-section>
@@ -152,18 +151,18 @@
         <q-item>
           <q-item-section>
             <q-item-label caption>Rows</q-item-label>
-            <q-item-label>{{ nodeItem?.response_data?.stats?.rows }}</q-item-label>
+            <q-item-label>{{ stats.rows }}</q-item-label>
           </q-item-section>
           <q-item-section>
             <q-item-label caption>Columns</q-item-label>
-            <q-item-label>{{ nodeItem?.response_data?.stats?.columns }}</q-item-label>
+            <q-item-label>{{ stats.columns }}</q-item-label>
           </q-item-section>
         </q-item>
-        <q-item v-if="nodeItem?.response_data?.stats?.column_names?.length">
+        <q-item v-if="stats.column_names?.length">
           <q-item-section>
             <q-item-label caption>Column Names</q-item-label>
             <q-item-label class="text-caption">
-              {{ nodeItem.response_data.stats.column_names.join(', ') }}
+              {{ stats.column_names.join(', ') }}
             </q-item-label>
           </q-item-section>
         </q-item>
@@ -171,7 +170,7 @@
     </div>
 
     <div
-      v-if="!hasTablePreview && !nodeItem?.response_data?.stats"
+      v-if="!hasTablePreview && !stats"
       class="editor-node-placeholder q-mt-md"
     >
       <q-icon
@@ -200,7 +199,6 @@ import DocumentFilePickerList from 'src/components/Files/DocumentFilePickerList.
 import PlotlyTablePreview from '../PlotlyTable/PlotlyTablePreview.vue';
 import {
   normalizePreviewRows,
-  readMaxRowsFromFormData,
   readPreviewMaxRowsFromFormData,
   hasTablePreviewData,
 } from '../PlotlyTable/plotlyTable';
@@ -225,15 +223,14 @@ const applying = ref(false);
 const previewRefreshing = ref(false);
 const previewMaxRows = ref(5);
 
-const formData = ref({
-  file_id: null,
-  max_rows: null,
-});
+// Kept apart from selectedFile: the saved id is known before the document list loads.
+const fileId = ref(null);
 
 const nodeItem = computed(() => editorStore.node_items.find(
   (item) => item.id === props.nodeItemId,
 ));
 
+const stats = computed(() => nodeItem.value?.response_data?.stats);
 const hasTablePreview = computed(() => hasTablePreviewData(nodeItem.value?.response_data));
 
 const currentUserId = computed(() => Number(authStore.userId));
@@ -250,35 +247,24 @@ const jsonFiles = computed(() => contentapiStore.documents.filter(
     && getFileExtension(doc.file) === 'json',
 ));
 
-function syncFormDataFromNode(fd) {
-  if (fd?.file_id) {
-    formData.value.file_id = fd.file_id;
-  }
-  const maxRows = readMaxRowsFromFormData(fd);
-  if (maxRows != null) {
-    formData.value.max_rows = maxRows;
-  }
-  const previewRows = readPreviewMaxRowsFromFormData(fd);
-  if (previewRows != null) {
-    previewMaxRows.value = previewRows;
-  }
-}
-
 watch(
   () => nodeItem.value?.formData,
-  (fd) => syncFormDataFromNode(fd),
+  (fd) => {
+    if (fd?.file_id) fileId.value = fd.file_id;
+    const previewRows = readPreviewMaxRowsFromFormData(fd);
+    if (previewRows != null) previewMaxRows.value = previewRows;
+  },
   { immediate: true },
 );
 
 watch(selectedFile, (file) => {
-  formData.value.file_id = file?.id ?? null;
+  fileId.value = file?.id ?? null;
 });
 
 watch(
   () => [nodeItem.value?.formData?.file_id, jsonFiles.value.length],
-  ([fileId]) => {
-    if (!fileId || jsonFiles.value.length === 0) return;
-    const file = jsonFiles.value.find((f) => f.id === fileId);
+  ([savedId]) => {
+    const file = jsonFiles.value.find((f) => f.id === savedId);
     if (file && selectedFile.value?.id !== file.id) {
       selectedFile.value = file;
     }
@@ -303,15 +289,16 @@ const formatFileSize = (bytes) => {
 const getFileIcon = () => 'mdi-code-json';
 
 function buildFormPayload() {
-  const payload = {
-    file_id: formData.value.file_id,
+  return {
+    file_id: fileId.value,
     node_item_id: props.nodeItemId,
     preview_max_rows: normalizePreviewRows(previewMaxRows.value),
   };
-  if (formData.value.max_rows != null) {
-    payload.max_rows = formData.value.max_rows;
-  }
-  return payload;
+}
+
+async function saveFormData() {
+  nodeItem.value.formData = buildFormPayload();
+  await editorStore.editNodeItemFormData(nodeItem.value);
 }
 
 const refreshDocuments = async () => {
@@ -328,7 +315,7 @@ const refreshDocuments = async () => {
 const clearSelection = () => {
   selectedFile.value = null;
   // Explicit: the watcher won't fire if the saved file never resolved to a selection.
-  formData.value.file_id = null;
+  fileId.value = null;
 };
 
 function confirmFileSelection(file) {
@@ -379,22 +366,17 @@ const handleUploadError = () => {
   $q.notify({ type: 'negative', message: 'Upload failed. Please try again.' });
 };
 
-async function refreshPreview() {
-  if (!nodeItem.value || !formData.value.file_id) return;
+watch(previewMaxRows, async () => {
+  if (!fileId.value || !nodeItem.value?.response_data) return;
 
   previewRefreshing.value = true;
   try {
-    nodeItem.value.formData = buildFormPayload();
-    await editorStore.editNodeItemFormData(nodeItem.value);
+    await saveFormData();
   } catch {
     $q.notify({ type: 'negative', message: 'Failed to refresh table preview' });
   } finally {
     previewRefreshing.value = false;
   }
-}
-
-watch(previewMaxRows, () => {
-  if (nodeItem.value?.response_data) refreshPreview();
 });
 
 watch(showFileDialog, (isOpen) => {
@@ -409,8 +391,7 @@ watch(showFileDialog, (isOpen) => {
 async function handleApply() {
   applying.value = true;
   try {
-    nodeItem.value.formData = buildFormPayload();
-    await editorStore.editNodeItemFormData(nodeItem.value);
+    await saveFormData();
     $q.notify({ type: 'positive', message: 'JSON applied successfully' });
   } catch {
     $q.notify({ type: 'negative', message: 'Failed to apply JSON' });
@@ -428,7 +409,7 @@ const { clearConfiguration } = useNodePanelClear({
     clearSelection();
     previewMaxRows.value = 5;
   },
-  buildFormPayload: () => buildFormPayload(),
+  buildFormPayload,
   isBusy: applying,
 });
 

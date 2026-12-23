@@ -94,6 +94,25 @@ describe('canvas source data', () => {
     expect(wrapper.emitted('apply-change')).toHaveLength(1);
   });
 
+  it('sends when a source node without a file, such as Read SQL, has loaded a table', async () => {
+    const readSql = {
+      id: 5, type: 'sourceAnchor', original_id: 'read_sql', name: 'Read SQL', formData: {},
+    };
+    const nodeItems = reactive([{ ...readSql, response_data: null }]);
+    const wrapper = mountPrompt(nodeItems);
+    await wrapper.find('textarea').setValue(VALID_PROMPT);
+    expect(wrapper.vm.canSend).toBe(false);
+
+    nodeItems[0].response_data = { pipeline_status: 'error', error: 'SQL query failed' };
+    await nextTick();
+    expect(wrapper.vm.canSend).toBe(false);
+
+    nodeItems[0].response_data = { parquet_file_id: 9 };
+    await nextTick();
+    expect(wrapper.vm.canSend).toBe(true);
+    expect(wrapper.text()).toContain('Read SQL');
+  });
+
   it('shows each canvas file once and not again when it is also attached', async () => {
     const wrapper = mountPrompt([
       readNode('read_csv', 7), readNode('read_csv', 7), readNode('read_excel', 8, 'Read Excel'),

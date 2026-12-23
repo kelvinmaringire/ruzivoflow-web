@@ -6,17 +6,17 @@
         class="read-sql-expansion__header"
         role="button"
         tabindex="0"
-        @click="expandedSections.connection = !expandedSections.connection"
-        @keyup.enter="expandedSections.connection = !expandedSections.connection"
+        @click="connectionExpanded = !connectionExpanded"
+        @keyup.enter="connectionExpanded = !connectionExpanded"
       >
         <q-icon name="dns" size="20px" />
         <span class="read-sql-expansion__label">Connection</span>
         <q-space />
-        <q-icon :name="expandedSections.connection ? 'expand_less' : 'expand_more'" />
+        <q-icon :name="connectionExpanded ? 'expand_less' : 'expand_more'" />
       </div>
 
       <q-card
-        v-show="expandedSections.connection"
+        v-show="connectionExpanded"
         flat
         bordered
         class="read-sql-subcard"
@@ -130,19 +130,28 @@
 
       <q-select
         :model-value="formData.table"
-        :options="tableOptions"
+        :options="filteredTableOptions"
         label="Select a table"
         filled
         dense
         clearable
         hide-bottom-space
-        emit-value
-        map-options
+        use-input
+        fill-input
+        hide-selected
+        input-debounce="0"
         class="read-sql-compact-field q-mb-sm"
         :hint="!loadedTables.length ? 'Click Connect above to load available tables.' : undefined"
-        placeholder="No table selected"
+        placeholder="Type to search tables"
+        @filter="filterTables"
         @update:model-value="onSelectTable"
-      />
+      >
+        <template #no-option>
+          <q-item>
+            <q-item-section class="text-grey">No matching tables</q-item-section>
+          </q-item>
+        </template>
+      </q-select>
 
       <div
         v-if="formData.table && selectedTableColumns.length"
@@ -198,7 +207,7 @@
 
     <!-- Statistics (Compact) -->
     <div
-      v-if="nodeItem?.response_data?.stats"
+      v-if="stats"
       class="stats-container q-mt-sm"
     >
       <q-list
@@ -215,18 +224,18 @@
         <q-item>
           <q-item-section>
             <q-item-label caption>Rows</q-item-label>
-            <q-item-label>{{ nodeItem?.response_data?.stats?.rows }}</q-item-label>
+            <q-item-label>{{ stats.rows }}</q-item-label>
           </q-item-section>
           <q-item-section>
             <q-item-label caption>Columns</q-item-label>
-            <q-item-label>{{ nodeItem?.response_data?.stats?.columns }}</q-item-label>
+            <q-item-label>{{ stats.columns }}</q-item-label>
           </q-item-section>
         </q-item>
-        <q-item v-if="nodeItem?.response_data?.stats?.column_names?.length">
+        <q-item v-if="stats.column_names?.length">
           <q-item-section>
             <q-item-label caption>Column Names</q-item-label>
             <q-item-label class="text-caption">
-              {{ nodeItem.response_data.stats.column_names.join(', ') }}
+              {{ stats.column_names.join(', ') }}
             </q-item-label>
           </q-item-section>
         </q-item>
@@ -235,17 +244,14 @@
 
     <!-- Preview table (data rows) — shown below Dataset Statistics -->
     <PlotlyTablePreview
-      ref="tablePreviewRef"
+      v-model:preview-max-rows="previewMaxRows"
       class="q-mt-sm"
       :response-data="nodeItem?.response_data"
       :loading="previewRefreshing || applying"
-      show-row-toggle
-      v-model:preview-max-rows="previewMaxRows"
-      :toggle-disabled="previewRefreshing || applying"
     />
 
     <div
-      v-if="!hasTablePreview && !nodeItem?.response_data?.stats && !pipelineError"
+      v-if="!hasTablePreview && !stats && !pipelineError"
       class="editor-node-placeholder q-mt-md"
     >
       <q-icon
@@ -298,16 +304,12 @@ const isPwd = ref(true);
 const applying = ref(false);
 const previewRefreshing = ref(false);
 const previewMaxRows = ref(5);
-const tablePreviewRef = ref(null);
 const tablesLoading = ref(false);
 const loadedTables = ref([]);
+const tableSearch = ref('');
 const connectionStatus = ref('idle');
 const connectionError = ref('');
-let skipPreviewRefresh = false;
-
-const expandedSections = ref({
-  connection: true,
-});
+const connectionExpanded = ref(true);
 
 function defaultFormData() {
   return {
@@ -328,6 +330,7 @@ const nodeItem = computed(() => editorStore.node_items.find(
   (item) => item.id === props.nodeItemId,
 ));
 
+const stats = computed(() => nodeItem.value?.response_data?.stats);
 const hasTablePreview = computed(() => hasTablePreviewData(nodeItem.value?.response_data));
 
 const defaultPort = computed(() => defaultPorts[formData.value.db_type] || 5432);
@@ -343,6 +346,18 @@ const tableOptions = computed(() => {
   }
   return names;
 });
+
+const filteredTableOptions = computed(() => {
+  const needle = tableSearch.value.trim().toLowerCase();
+  if (!needle) return tableOptions.value;
+  return tableOptions.value.filter((name) => name.toLowerCase().includes(needle));
+});
+
+function filterTables(value, update) {
+  update(() => {
+    tableSearch.value = value;
+  });
+}
 
 const selectedTableColumns = computed(() => {
   const match = loadedTables.value.find((t) => t.name === formData.value.table);
@@ -378,7 +393,6 @@ watch(() => formData.value.query, (value) => {
 // holds the previous dialect's default (or is empty) — leave a
 // user-customized port alone.
 watch(() => formData.value.db_type, (newType, oldType) => {
-  if (!oldType) return;
   const oldDefault = defaultPorts[oldType];
   const newDefault = defaultPorts[newType];
   if (!formData.value.port || formData.value.port === oldDefault) {
@@ -437,7 +451,7 @@ async function loadTables() {
 }
 
 function syncFormDataFromNode(fd) {
-  if (!fd || typeof fd !== 'object') return;
+  if (!fd) return;
   formData.value.db_type = fd.db_type || 'postgresql';
   formData.value.host = fd.host || '';
   formData.value.port = fd.port ?? defaultPorts[formData.value.db_type];
@@ -448,23 +462,14 @@ function syncFormDataFromNode(fd) {
   formData.value.query = fd.query || '';
 
   const previewRows = readPreviewMaxRowsFromFormData(fd);
-  if (previewRows == null) return;
-  skipPreviewRefresh = true;
-  previewMaxRows.value = previewRows;
-  skipPreviewRefresh = false;
+  if (previewRows != null) previewMaxRows.value = previewRows;
 }
 
 watch(
   () => nodeItem.value?.formData,
-  (fd) => syncFormDataFromNode(fd),
+  syncFormDataFromNode,
   { immediate: true },
 );
-
-async function renderTablePreview() {
-  if (tablePreviewRef.value?.hasPlotlyTable) {
-    await tablePreviewRef.value.renderPlot();
-  }
-}
 
 function buildFormPayload() {
   return {
@@ -481,34 +486,29 @@ function buildFormPayload() {
   };
 }
 
-async function refreshPreview() {
-  if (!nodeItem.value || !canApply.value) return;
+async function saveFormData() {
+  nodeItem.value.formData = buildFormPayload();
+  await editorStore.editNodeItemFormData(nodeItem.value);
+}
+
+watch(previewMaxRows, async () => {
+  if (!canApply.value || !nodeItem.value?.response_data) return;
 
   previewRefreshing.value = true;
   try {
-    nodeItem.value.formData = buildFormPayload();
-    await editorStore.editNodeItemFormData(nodeItem.value);
-    await renderTablePreview();
+    await saveFormData();
   } catch {
     $q.notify({ type: 'negative', message: 'Failed to refresh table preview' });
   } finally {
     previewRefreshing.value = false;
   }
-}
-
-watch(previewMaxRows, async () => {
-  if (skipPreviewRefresh) return;
-  if (!canApply.value || !nodeItem.value?.response_data) return;
-  await refreshPreview();
 });
 
 async function handleApply() {
   applying.value = true;
   try {
-    nodeItem.value.formData = buildFormPayload();
-    await editorStore.editNodeItemFormData(nodeItem.value);
-    await renderTablePreview();
-    if (nodeItem.value?.response_data?.pipeline_status === 'error') {
+    await saveFormData();
+    if (pipelineError.value) {
       $q.notify({ type: 'negative', message: pipelineError.value });
     } else {
       $q.notify({ type: 'positive', message: 'SQL applied successfully' });
@@ -530,7 +530,7 @@ const { clearConfiguration } = useNodePanelClear({
     connectionError.value = '';
     previewMaxRows.value = 5;
   },
-  buildFormPayload: () => buildFormPayload(),
+  buildFormPayload,
   isBusy: applying,
 });
 

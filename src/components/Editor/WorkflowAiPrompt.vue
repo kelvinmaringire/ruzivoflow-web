@@ -14,7 +14,7 @@
         >
           <q-chip
             v-for="source in extraCanvasSources"
-            :key="`canvas-${source.fileId}`"
+            :key="source.key"
             dense
             class="ai-prompt-attachment-chip ai-prompt-attachment-chip--canvas"
             icon="mdi-database-arrow-right-outline"
@@ -216,7 +216,7 @@ const props = defineProps({
     type: Number,
     required: true,
   },
-  /** The canvas's node items: read nodes with a file give the prompt data without an attachment. */
+  /** The canvas's node items: source nodes with data give the prompt data without an attachment. */
   nodeItems: {
     type: Array,
     default: () => [],
@@ -225,7 +225,7 @@ const props = defineProps({
 
 /**
  * Sends the prompt and attached document ids to POST api/node_editor/ai_assistant/.
- * The backend also uses the files the workflow's read nodes load (canvasSources),
+ * The backend also uses what the workflow's source nodes load (canvasSources),
  * so a canvas that already has data needs no attachment.
  * When the assistant proposes nodes, emits `apply-change` with `result.change`
  * (create_node / connect_nodes edits) for the canvas to draw and save.
@@ -275,21 +275,34 @@ const promptCharCount = computed(() => prompt.value.trim().length);
 /** Source nodes that read a document: FILE_SOURCE_TYPES in ai_assistant/service.py. */
 const FILE_SOURCE_NODE_IDS = new Set(['read_csv', 'read_excel', 'read_json', 'text_loader']);
 
-/** Files the canvas's read nodes already load, one entry per file. */
+/**
+ * Data already on the canvas: one entry per file the read nodes load, and one per
+ * other source node (Read SQL, Get API) that has loaded a table.
+ */
 const canvasSources = computed(() => {
-  const byFile = new Map();
+  const sources = new Map();
   (props.nodeItems || []).forEach((item) => {
-    if (!FILE_SOURCE_NODE_IDS.has(String(item?.original_id || '').toLowerCase())) return;
-    const fileId = Number(item?.formData?.file_id);
-    if (!Number.isInteger(fileId) || fileId < 1 || byFile.has(fileId)) return;
-    const doc = contentapiStore.documents.find((d) => d.id === fileId);
-    byFile.set(fileId, {
-      fileId,
-      nodeName: item.name || item.original_name,
-      label: doc?.title || item.name || item.original_name,
-    });
+    const nodeName = item?.name || item?.original_name;
+    if (FILE_SOURCE_NODE_IDS.has(String(item?.original_id || '').toLowerCase())) {
+      const fileId = Number(item?.formData?.file_id);
+      if (!Number.isInteger(fileId) || fileId < 1) return;
+      const doc = contentapiStore.documents.find((d) => d.id === fileId);
+      const key = `file-${fileId}`;
+      if (!sources.has(key)) {
+        sources.set(key, {
+          key, fileId, nodeName, label: doc?.title || nodeName,
+        });
+      }
+    } else if (
+      item?.type === 'sourceAnchor'
+      && item.response_data?.parquet_file_id
+      && item.response_data.pipeline_status !== 'error'
+    ) {
+      const key = `node-${item.id}`;
+      sources.set(key, { key, nodeName, label: nodeName });
+    }
   });
-  return [...byFile.values()];
+  return [...sources.values()];
 });
 
 /** Canvas files not also attached, so a file never shows twice. */
